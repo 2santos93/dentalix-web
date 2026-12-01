@@ -79,6 +79,7 @@ function exam(overrides: Partial<PerioExamDetail> = {}): PerioExamDetail {
     thresholds: { pdAlertMm: 4, pdSevereMm: 6 },
     sites: [],
     teeth: [],
+    thresholds: { pdAlertMm: 4, pdSevereMm: 6 },
     ...overrides,
   };
 }
