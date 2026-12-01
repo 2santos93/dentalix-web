@@ -7,23 +7,25 @@ import {
   createInventoryItem,
   updateInventoryItem,
   deleteInventoryItem,
-  recordInventoryMovement,
+  recordInventoryMovementDetailed,
   listInventoryMovements,
   type InventoryItem,
-  type CreateInventoryItemInput,
-  type UpdateInventoryItemInput,
   type InventoryMovement,
-  type InventoryMovementType,
-  type RecordMovementInput,
 } from '@/lib/inventory/inventory-api';
+import {
+  buildMovementInput,
+  EMPTY_MOVEMENT_DRAFT,
+  inventoryErrorMessage,
+  stockSemaphore,
+  type MovementDraft,
+} from '@/lib/inventory/inventory-rules';
 import { useDebouncedValue } from '@/lib/hooks/use-debounced-value';
-import { ArrowLeftRight, History, Pencil, Plus, Trash2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { useLocationsState } from '@/lib/locations/use-locations-state';
+import Link from 'next/link';
+import { ArrowLeftRight, CalendarClock, History, Pencil, Plus, ShoppingCart, Trash2, Truck } from 'lucide-react';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { StatusBadge } from '@/components/ui/status-badge';
-import { NativeSelect } from '@/components/ui/native-select';
-import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { DataList, type DataListColumn } from '@/components/ui/data-list';
 import { FormField } from '@/components/shared/form-field';
@@ -36,6 +38,23 @@ import { ListToolbar, ResultCount } from '@/components/shared/list-toolbar';
 import type { RowAction } from '@/components/shared/row-actions';
 import { InventoryScopeMarker } from '@/components/inventory/inventory-scope-marker';
 import { MOVEMENT_TYPE_LABELS, MOVEMENT_TYPE_VARIANT, signedQuantity } from '@/components/inventory/movement-format';
+import {
+  useInventoryAbilities,
+  useInventoryCurrency,
+  useItemLots,
+  useLocationTodayResolver,
+  useSuppliers,
+} from '@/components/inventory/inventory-hooks';
+import {
+  buildCreateItemPayload,
+  buildUpdateItemPayload,
+  itemDraftFrom,
+  ItemFormFields,
+  type ItemDraft,
+} from '@/components/inventory/inventory-item-form';
+import { ConsumedLots, MovementFields } from '@/components/inventory/inventory-movement-form';
+import { NextExpiryCell } from '@/components/inventory/inventory-expiry';
+import { StockValuationSummary } from '@/components/inventory/inventory-valuation';
 import {
   Dialog,
   DialogContent,
@@ -60,19 +79,22 @@ const copy = {
   // de aquí.
   title: 'Inventario',
   description:
-    'Controla los insumos de tu clínica: stock actual, mínimos y movimientos.',
+    'Controla los insumos de tu clínica: stock actual, mínimos, lotes con su caducidad y movimientos.',
+  readOnlyDescription:
+    'Consulta los insumos de tu clínica: stock actual, mínimos y lotes con su caducidad. Solo lectura.',
+  expiringLink: 'Caducan pronto',
+  toOrderLink: 'Por pedir',
+  suppliersLink: 'Proveedores',
+  shortcutsLabel: 'Vistas del inventario',
+  colExpiry: 'Caduca',
+  movementDone: (name: string) => `Movimiento registrado en ${name}.`,
+  dismiss: 'Cerrar aviso',
   countNoun: 'insumo',
   countNounPlural: 'insumos',
   addToggle: 'Agregar insumo',
   createTitle: 'Agregar insumo',
   formDescription:
     'Registra un insumo para controlar su stock. El stock actual se calcula a partir de los movimientos (entradas, salidas y ajustes).',
-  nameLabel: 'Nombre',
-  unitLabel: 'Unidad',
-  unitPlaceholder: 'caja, unidad, ml',
-  skuLabel: 'SKU',
-  minStockLabel: 'Stock mínimo',
-  notesLabel: 'Notas',
   submit: 'Crear',
   tableLabel: 'Inventario',
   // Sin "Intenta de nuevo." — alimenta AsyncSection -> SectionError, que trae su propio botón.
@@ -120,12 +142,7 @@ const copy = {
   movementTitle: 'Registrar movimiento',
   movementDescription:
     'El stock se recalcula a partir de todos los movimientos registrados para este insumo.',
-  movementTypeLabel: 'Tipo',
-  movementQuantityLabel: 'Cantidad',
-  movementReasonLabel: 'Motivo',
   movementSubmit: 'Registrar',
-  invalidAdjustmentQuantity: 'La cantidad de un ajuste no puede ser 0.',
-  invalidMovementQuantity: 'La cantidad debe ser mayor a 0.',
   genericMovementError: 'No pudimos registrar el movimiento. Intenta de nuevo.',
 
   historyTitle: (name: string) => `Historial de movimientos — ${name}`,
@@ -135,13 +152,13 @@ const copy = {
   colMovementType: 'Tipo',
   colMovementQuantity: 'Cantidad',
   colMovementReason: 'Motivo',
+  colMovementLot: 'Lote',
+  movementLot: (n: string) => `Lote ${n}`,
   movementReasonFallback: '—',
   // Sin "Intenta de nuevo." — alimenta AsyncSection -> SectionError, que trae su propio botón.
   genericHistoryError: 'No pudimos cargar el historial.',
   emptyHistory: 'Este insumo todavía no tiene movimientos.',
 };
-
-const MOVEMENT_TYPE_OPTIONS: InventoryMovementType[] = ['IN', 'OUT', 'ADJUSTMENT'];
 
 // Diálogo de lectura a pantalla completa en el teléfono (el historial puede ser
 // largo y una tarjeta flotante con 2rem de margen lo deja en medio scroll).
@@ -204,11 +221,7 @@ export function InventoryView({ token }: InventoryViewProps) {
   // modal open with `editingItem === null`.
   const [showForm, setShowForm] = useState(false);
   const [editingItem, setEditingItem] = useState<InventoryItem | null>(null);
-  const [name, setName] = useState('');
-  const [unit, setUnit] = useState('');
-  const [sku, setSku] = useState('');
-  const [minStock, setMinStock] = useState('');
-  const [notes, setNotes] = useState('');
+  const [draft, setDraft] = useState<ItemDraft>(() => itemDraftFrom());
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -223,11 +236,24 @@ export function InventoryView({ token }: InventoryViewProps) {
   // modal's target insumo AND its open flag — same "record !== null is open"
   // convention as `TreatmentPlansTab`'s `receiptPayment`.
   const [movementItem, setMovementItem] = useState<InventoryItem | null>(null);
-  const [movementType, setMovementType] = useState<InventoryMovementType>('IN');
-  const [movementQuantity, setMovementQuantity] = useState('');
-  const [movementReason, setMovementReason] = useState('');
+  const [movementDraft, setMovementDraft] = useState<MovementDraft>(EMPTY_MOVEMENT_DRAFT);
   const [movementSubmitting, setMovementSubmitting] = useState(false);
   const [movementError, setMovementError] = useState<string | null>(null);
+  // DX-078: tras registrar, qué lotes se tocaron (una salida FEFO puede repartirse).
+  const [lastMovement, setLastMovement] = useState<{ name: string; unit: string; movements: InventoryMovement[] } | null>(
+    null,
+  );
+
+  const abilities = useInventoryAbilities(token);
+  const locations = useLocationsState(token);
+  const activeLocationId = locations.status === 'ready' ? locations.activeLocationId : null;
+  const todayFor = useLocationTodayResolver(token);
+  const suppliers = useSuppliers(token, showForm);
+  const formCurrency = useInventoryCurrency(token, editingItem?.locationId);
+  const movementCurrency = useInventoryCurrency(token, movementItem?.locationId);
+  const movementLots = useItemLots(token, movementItem?.id ?? null, {
+    enabled: movementItem !== null && movementItem.tracksLots && movementDraft.type !== 'IN',
+  });
 
   // Historial de movimientos: `historyItem` doubles as the panel's target
   // insumo AND its open flag, same convention as `movementItem` above. Owns
@@ -317,11 +343,7 @@ export function InventoryView({ token }: InventoryViewProps) {
   }
 
   function resetForm() {
-    setName('');
-    setUnit('');
-    setSku('');
-    setMinStock('');
-    setNotes('');
+    setDraft(itemDraftFrom());
   }
 
   function openCreate() {
@@ -332,61 +354,31 @@ export function InventoryView({ token }: InventoryViewProps) {
   }
 
   function openEdit(item: InventoryItem) {
-    setName(item.name);
-    setUnit(item.unit);
-    setSku(item.sku ?? '');
-    setMinStock(String(item.minStock));
-    setNotes(item.notes ?? '');
+    setDraft(itemDraftFrom(item));
     setEditingItem(item);
     setFormError(null);
     setShowForm(true);
   }
 
-  // Builds the CREATE payload. Empty optional fields are omitted (so a blank
-  // SKU/notes doesn't send anything) — same convention as
-  // `catalog-view.tsx`'s `buildPayload`. `minStock` always travels (number,
-  // default 0). `CreateInventoryItemDto` doesn't accept `null` for
-  // `sku`/`notes`, so omitting is the only way to say "not set" here.
-  function buildCreatePayload(): CreateInventoryItemInput {
-    const trimmedSku = sku.trim();
-    const trimmedNotes = notes.trim();
-    return {
-      name: name.trim(),
-      unit: unit.trim(),
-      minStock: minStock.trim() === '' ? 0 : Number(minStock),
-      ...(trimmedSku ? { sku: trimmedSku } : {}),
-      ...(trimmedNotes ? { notes: trimmedNotes } : {}),
-    };
-  }
-
-  // Builds the UPDATE payload. Unlike create, `UpdateInventoryItemDto`
-  // accepts `string | null` for `sku`/`notes`, and the backend's PATCH
-  // (`prisma-inventory.repository`) passes the payload straight to Prisma —
-  // where `undefined` means "leave the column alone" and only an explicit
-  // `null` clears it. So an omitted field here would silently keep the old
-  // value: clearing the input must send `null`, not omit the key.
-  function buildUpdatePayload(): UpdateInventoryItemInput {
-    const trimmedSku = sku.trim();
-    const trimmedNotes = notes.trim();
-    return {
-      name: name.trim(),
-      unit: unit.trim(),
-      minStock: minStock.trim() === '' ? 0 : Number(minStock),
-      sku: trimmedSku || null,
-      notes: trimmedNotes || null,
-    };
-  }
-
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setFormError(null);
+    const options = { canSeeCost: abilities.canSeeCost, currency: formCurrency };
+    // Vacíos: en el alta no viajan; en la edición viajan como `null` (un PATCH
+    // que omite el campo lo dejaría como estaba).
+    let save: () => Promise<unknown>;
+    if (editingItem) {
+      const built = buildUpdateItemPayload(draft, editingItem, options);
+      if (!built.ok) return setFormError(built.error);
+      save = () => updateInventoryItem(token, editingItem.id, built.payload);
+    } else {
+      const built = buildCreateItemPayload(draft, options);
+      if (!built.ok) return setFormError(built.error);
+      save = () => createInventoryItem(token, built.payload);
+    }
     setSaving(true);
     try {
-      if (editingItem) {
-        await updateInventoryItem(token, editingItem.id, buildUpdatePayload());
-      } else {
-        await createInventoryItem(token, buildCreatePayload());
-      }
+      await save();
       resetForm();
       setShowForm(false);
       setEditingItem(null);
@@ -395,7 +387,7 @@ export function InventoryView({ token }: InventoryViewProps) {
       // El texto del servidor solo si ya viene en español (p. ej. el 409 de
       // nombre repetido); si no, el genérico de la pantalla.
       setFormError(
-        apiErrorMessage(err, editingItem ? copy.genericEditError : copy.genericCreateError),
+        inventoryErrorMessage(err, editingItem ? copy.genericEditError : copy.genericCreateError),
       );
     } finally {
       setSaving(false);
@@ -441,10 +433,9 @@ export function InventoryView({ token }: InventoryViewProps) {
   }
 
   function openMovement(item: InventoryItem) {
-    setMovementType('IN');
-    setMovementQuantity('');
-    setMovementReason('');
+    setMovementDraft(EMPTY_MOVEMENT_DRAFT);
     setMovementError(null);
+    setLastMovement(null);
     setMovementItem(item);
   }
 
@@ -460,30 +451,20 @@ export function InventoryView({ token }: InventoryViewProps) {
     setMovementError(null);
     if (!movementItem) return;
 
-    const quantity = Number(movementQuantity);
-    // ADJUSTMENT allows negatives (a correction can go either way) but a 0
-    // adjustment is a no-op the backend would otherwise silently accept.
-    // IN/OUT must be strictly positive per the API contract — the `min={0}`
-    // on the input only blocks the stepper UI, not a typed/pasted value.
-    // Both are caught here client-side to avoid a guaranteed-400 round trip.
-    if (movementType === 'ADJUSTMENT' ? quantity === 0 : quantity <= 0) {
-      setMovementError(
-        movementType === 'ADJUSTMENT'
-          ? copy.invalidAdjustmentQuantity
-          : copy.invalidMovementQuantity,
-      );
+    const built = buildMovementInput(movementDraft, {
+      tracksLots: movementItem.tracksLots,
+      canSeeCost: abilities.canSeeCost,
+      currency: movementCurrency ?? '',
+    });
+    if (!built.ok) {
+      setMovementError(built.error);
       return;
     }
 
     setMovementSubmitting(true);
     try {
-      const trimmedReason = movementReason.trim();
-      const input: RecordMovementInput = {
-        type: movementType,
-        quantity,
-        ...(trimmedReason ? { reason: trimmedReason } : {}),
-      };
-      await recordInventoryMovement(token, movementItem.id, input);
+      const recorded = await recordInventoryMovementDetailed(token, movementItem.id, built.input);
+      setLastMovement({ name: movementItem.name, unit: movementItem.unit, movements: recorded.movements });
       setMovementItem(null);
       // Stock is recomputed server-side from the movement ledger — re-read
       // the list rather than adjusting any number locally, and await it
@@ -493,7 +474,7 @@ export function InventoryView({ token }: InventoryViewProps) {
     } catch (err) {
       // El mensaje del servidor en español (p. ej. stock insuficiente en una
       // salida) se conserva; el técnico se sustituye (apiErrorMessage).
-      setMovementError(apiErrorMessage(err, copy.genericMovementError));
+      setMovementError(inventoryErrorMessage(err, copy.genericMovementError));
     } finally {
       setMovementSubmitting(false);
     }
@@ -532,6 +513,26 @@ export function InventoryView({ token }: InventoryViewProps) {
     },
     { id: 'unit', header: copy.colUnit, cell: (item) => item.unit, cellClassName: 'text-muted' },
     {
+      id: 'expiry',
+      header: copy.colExpiry,
+      cell: (item) => (
+        <NextExpiryCell
+          nextExpiry={item.nextExpiry}
+          today={todayFor(item.locationId)}
+          civilDate={(day) => stamp.civilDate(day, item.locationId)}
+        />
+      ),
+      mobileCell: (item) =>
+        item.nextExpiry ? (
+          <NextExpiryCell
+            nextExpiry={item.nextExpiry}
+            today={todayFor(item.locationId)}
+            civilDate={(day) => stamp.civilDate(day, item.locationId)}
+            compact
+          />
+        ) : null,
+    },
+    {
       id: 'stock',
       header: copy.colStock,
       numeric: true,
@@ -545,18 +546,22 @@ export function InventoryView({ token }: InventoryViewProps) {
     {
       id: 'status',
       header: copy.colStatus,
-      cell: (item) =>
-        item.lowStock === undefined ? (
-          <StatusBadge kind="inventoryStock" status="UNKNOWN" />
-        ) : item.lowStock ? (
-          <StatusBadge kind="inventoryStock" status="LOW" />
-        ) : null,
-      mobileCell: (item) => (item.lowStock ? <StatusBadge kind="inventoryStock" status="LOW" /> : null),
+      // DX-078: semáforo completo (sin stock / bajo mínimo / suficiente). En el
+      // teléfono solo lo anómalo lleva chip: un «Suficiente» en cada fila es ruido.
+      cell: (item) => <StatusBadge kind="inventoryStock" status={stockSemaphore(item)} />,
+      mobileCell: (item) => {
+        const status = stockSemaphore(item);
+        return status === 'OUT' || status === 'LOW' ? <StatusBadge kind="inventoryStock" status={status} /> : null;
+      },
     },
   ];
 
   function rowActions(item: InventoryItem): RowAction[] {
     const updating = updatingId === item.id;
+    // RECEPTION: solo lectura (la API le daría 403 al ajustar).
+    if (!abilities.canWrite) {
+      return [{ label: copy.historyButtonLabel, icon: <History />, disabled: updating, onSelect: () => openHistory(item) }];
+    }
     return [
       { label: copy.movementButtonLabel, icon: <ArrowLeftRight />, disabled: updating, onSelect: () => openMovement(item) },
       { label: copy.historyButtonLabel, icon: <History />, disabled: updating, onSelect: () => openHistory(item) },
@@ -591,6 +596,12 @@ export function InventoryView({ token }: InventoryViewProps) {
     },
     { id: 'quantity', header: copy.colMovementQuantity, numeric: true, mobile: 'trailing', cell: (m) => signedQuantity(m) },
     {
+      id: 'lot',
+      header: copy.colMovementLot,
+      cell: (m) => (m.lotNumber ? <span className="t-id">{m.lotNumber}</span> : null),
+      mobileCell: (m) => (m.lotNumber ? copy.movementLot(m.lotNumber) : null),
+    },
+    {
       id: 'reason',
       header: copy.colMovementReason,
       cell: (m) => <span className="text-muted">{m.reason ?? copy.movementReasonFallback}</span>,
@@ -602,9 +613,24 @@ export function InventoryView({ token }: InventoryViewProps) {
     <>
       <PageHeader
         title={copy.title}
-        description={copy.description}
+        description={abilities.canWrite ? copy.description : copy.readOnlyDescription}
         meta={<InventoryScopeMarker token={token} />}
       />
+
+      {/* DX-078: las vistas del inventario (las tres abren a quien lee el inventario). */}
+      <nav aria-label={copy.shortcutsLabel} className="-mt-2 flex flex-wrap gap-2">
+        <Link href="/inventory/caducan-pronto" className={buttonVariants({ variant: 'secondary' })}>
+          <CalendarClock aria-hidden /> {copy.expiringLink}
+        </Link>
+        <Link href="/inventory/por-pedir" className={buttonVariants({ variant: 'secondary' })}>
+          <ShoppingCart aria-hidden /> {copy.toOrderLink}
+        </Link>
+        <Link href="/inventory/proveedores" className={buttonVariants({ variant: 'secondary' })}>
+          <Truck aria-hidden /> {copy.suppliersLink}
+        </Link>
+      </nav>
+
+      {abilities.canSeeCost ? <StockValuationSummary token={token} scopeKey={activeLocationId ?? 'all'} /> : null}
 
       <FormModal
         open={showForm}
@@ -618,59 +644,16 @@ export function InventoryView({ token }: InventoryViewProps) {
         size="lg"
         touchTargets
       >
-        <div className="grid gap-4 sm:grid-cols-2">
-          <FormField htmlFor="inventory-name" label={copy.nameLabel}>
-            <Input
-              id="inventory-name"
-              type="text"
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </FormField>
-          <FormField htmlFor="inventory-unit" label={copy.unitLabel}>
-            <Input
-              id="inventory-unit"
-              type="text"
-              required
-              placeholder={copy.unitPlaceholder}
-              value={unit}
-              onChange={(e) => setUnit(e.target.value)}
-            />
-          </FormField>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <FormField htmlFor="inventory-sku" label={copy.skuLabel}>
-            <Input
-              id="inventory-sku"
-              type="text"
-              value={sku}
-              onChange={(e) => setSku(e.target.value)}
-            />
-          </FormField>
-          <FormField htmlFor="inventory-min-stock" label={copy.minStockLabel}>
-            <Input
-              id="inventory-min-stock"
-              type="number"
-              min={0}
-              step="0.001"
-              required
-              value={minStock}
-              onChange={(e) => setMinStock(e.target.value)}
-            />
-          </FormField>
-        </div>
-
-        <FormField htmlFor="inventory-notes" label={copy.notesLabel}>
-          <Textarea
-            id="inventory-notes"
-            rows={3}
-            autoGrow
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-          />
-        </FormField>
+        <ItemFormFields
+          idPrefix="inventory"
+          draft={draft}
+          onChange={setDraft}
+          suppliers={suppliers}
+          canSeeCost={abilities.canSeeCost}
+          currency={formCurrency}
+          money={stamp.money}
+          currentStock={editingItem ? editingItem.stock : undefined}
+        />
       </FormModal>
 
       {/* Un solo bloque apretado (12px) para filtrar → contar → leer: los tres
@@ -683,9 +666,11 @@ export function InventoryView({ token }: InventoryViewProps) {
           value={query}
           onChange={setQuery}
           action={
-            <Button type="button" onClick={openCreate}>
-              <Plus /> {copy.addToggle}
-            </Button>
+            abilities.canWrite ? (
+              <Button type="button" onClick={openCreate}>
+                <Plus /> {copy.addToggle}
+              </Button>
+            ) : undefined
           }
         >
           {/* Filtro que se aplica al momento: un Switch, no una casilla suelta.
@@ -698,6 +683,15 @@ export function InventoryView({ token }: InventoryViewProps) {
             className="items-center sm:h-10 sm:py-0 sm:pointer-coarse:h-11"
           />
         </ListToolbar>
+
+        {lastMovement ? (
+          <div className="flex flex-col gap-2">
+            <p role="status" className="text-sm text-ink">
+              {copy.movementDone(lastMovement.name)}
+            </p>
+            <ConsumedLots movements={lastMovement.movements} unit={lastMovement.unit} />
+          </div>
+        ) : null}
 
         {!loading && !loadError ? (
           <ResultCount
@@ -747,38 +741,21 @@ export function InventoryView({ token }: InventoryViewProps) {
         error={movementError}
         touchTargets
       >
-        <FormField htmlFor="movement-type" label={copy.movementTypeLabel}>
-          <NativeSelect
-            id="movement-type"
-            value={movementType}
-            onChange={(e) => setMovementType(e.target.value as InventoryMovementType)}
-          >
-            {MOVEMENT_TYPE_OPTIONS.map((type) => (
-              <option key={type} value={type}>
-                {MOVEMENT_TYPE_LABELS[type]}
-              </option>
-            ))}
-          </NativeSelect>
-        </FormField>
-        <FormField htmlFor="movement-quantity" label={copy.movementQuantityLabel}>
-          <Input
-            id="movement-quantity"
-            type="number"
-            step="0.001"
-            min={movementType === 'ADJUSTMENT' ? undefined : 0}
-            required
-            value={movementQuantity}
-            onChange={(e) => setMovementQuantity(e.target.value)}
+        {movementItem ? (
+          <MovementFields
+            idPrefix="movement"
+            draft={movementDraft}
+            onChange={setMovementDraft}
+            tracksLots={movementItem.tracksLots}
+            canSeeCost={abilities.canSeeCost}
+            currency={movementCurrency}
+            unit={movementItem.unit}
+            lots={movementLots}
+            today={todayFor(movementItem.locationId)}
+            civilDate={(day) => stamp.civilDate(day, movementItem.locationId)}
+            money={stamp.money}
           />
-        </FormField>
-        <FormField htmlFor="movement-reason" label={copy.movementReasonLabel}>
-          <Input
-            id="movement-reason"
-            type="text"
-            value={movementReason}
-            onChange={(e) => setMovementReason(e.target.value)}
-          />
-        </FormField>
+        ) : null}
       </FormModal>
 
       <Dialog open={historyItem !== null} onOpenChange={handleHistoryOpenChange}>
