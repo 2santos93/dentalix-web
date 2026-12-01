@@ -1,4 +1,5 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { tokenForRole } from '@/lib/test/data-consents';
 import userEvent from '@testing-library/user-event';
 import { setupUser } from '@/lib/test/user';
 import { setActiveLocationId } from '@/lib/locations/location-store';
@@ -11,7 +12,7 @@ import {
   createInventoryItem,
   updateInventoryItem,
   deleteInventoryItem,
-  recordInventoryMovement,
+  recordInventoryMovementDetailed,
   listInventoryMovements,
   type InventoryItem,
 } from '@/lib/inventory/inventory-api';
@@ -21,30 +22,37 @@ jest.mock('../../lib/inventory/inventory-api', () => ({
   createInventoryItem: jest.fn(),
   updateInventoryItem: jest.fn(),
   deleteInventoryItem: jest.fn(),
-  recordInventoryMovement: jest.fn(),
+  recordInventoryMovementDetailed: jest.fn(),
+  listSuppliers: jest.fn().mockResolvedValue([]),
+  listInventoryLots: jest.fn().mockResolvedValue([]),
+  getStockValuation: jest.fn().mockResolvedValue({ locations: [] }),
   listInventoryMovements: jest.fn(),
 }));
 
 jest.mock('../../lib/locations/locations-api', () => ({ listLocations: jest.fn() }));
+const ADMIN_TOKEN = tokenForRole('ADMIN');
+
 const mockedLocations = listLocations as jest.MockedFunction<typeof listLocations>;
 
 const mockedList = listInventoryItems as jest.MockedFunction<typeof listInventoryItems>;
 const mockedCreate = createInventoryItem as jest.MockedFunction<typeof createInventoryItem>;
 const mockedUpdate = updateInventoryItem as jest.MockedFunction<typeof updateInventoryItem>;
 const mockedDelete = deleteInventoryItem as jest.MockedFunction<typeof deleteInventoryItem>;
-const mockedRecord = recordInventoryMovement as jest.MockedFunction<typeof recordInventoryMovement>;
+const mockedRecord = recordInventoryMovementDetailed as jest.MockedFunction<typeof recordInventoryMovementDetailed>;
 const mockedListMovements = listInventoryMovements as jest.MockedFunction<typeof listInventoryMovements>;
 
 const guantes = {
   id: 'i1', name: 'Guantes de nitrilo', sku: 'GUA-N', unit: 'caja', minStock: 5,
   notes: null, createdById: null, createdAt: '2026-07-31T10:00:00.000Z',
   updatedAt: '2026-07-31T10:00:00.000Z', stock: 2, lowStock: true,
+  locationId: 'sede-norte', supplierId: null, supplierName: null, maxStock: null, tracksLots: false,
 };
 const gasa = { ...guantes, id: 'i2', name: 'Gasa estéril', sku: null, unit: 'unidad', minStock: 10, stock: 40, lowStock: false };
 const algodon = {
   id: 'i3', name: 'Algodón', sku: null, unit: 'unidad', minStock: 3,
   notes: null, createdById: null, createdAt: '2026-07-31T10:00:00.000Z',
   updatedAt: '2026-07-31T10:00:00.000Z',
+  locationId: 'sede-norte', supplierId: null, supplierName: null, maxStock: null, tracksLots: false,
   // stock/lowStock intentionally absent: item with no movements yet.
 };
 
@@ -87,7 +95,7 @@ function mockPhone() {
 describe('alcance de sede', () => {
   it('en «Todas las sedes» dice que el stock es de cada sede, sin sumar', async () => {
     mockedList.mockResolvedValue(page([guantes]));
-    render(<InventoryView token="tok" />);
+    render(<InventoryView token={ADMIN_TOKEN} />);
     expect(
       await screen.findByText('Todas las sedes · cada insumo con el stock de su sede, sin sumar'),
     ).toBeInTheDocument();
@@ -96,14 +104,14 @@ describe('alcance de sede', () => {
   it('con una sede activa la nombra', async () => {
     setActiveLocationId('sede-sur');
     mockedList.mockResolvedValue(page([guantes]));
-    render(<InventoryView token="tok" />);
+    render(<InventoryView token={ADMIN_TOKEN} />);
     expect(await screen.findByText('Sede Sur · stock de esta sede')).toBeInTheDocument();
   });
 });
 
 it('cada fila abre la ficha del insumo', async () => {
   mockedList.mockResolvedValue(page([guantes]));
-  render(<InventoryView token="tok" />);
+  render(<InventoryView token={ADMIN_TOKEN} />);
   const table = await screen.findByRole('table', { name: /inventario/i });
   expect(within(table).getByRole('link', { name: 'Guantes de nitrilo' })).toHaveAttribute('href', '/inventory/i1');
 });
@@ -112,13 +120,13 @@ it('en el teléfono cada insumo es una tarjeta compacta, sin filas «ACCIONES»'
   const restore = mockPhone();
   try {
     mockedList.mockResolvedValue(page([guantes, gasa]));
-    render(<InventoryView token="tok" />);
+    render(<InventoryView token={ADMIN_TOKEN} />);
     const list = await screen.findByRole('list', { name: /inventario/i });
     const card = within(list).getByRole('link', { name: /guantes de nitrilo/i });
     expect(card).toHaveAttribute('href', '/inventory/i1');
     expect(card).toHaveTextContent('2 / 5');
     expect(card).toHaveTextContent('GUA-N · caja');
-    expect(card).toHaveTextContent('Bajo stock');
+    expect(card).toHaveTextContent('Bajo mínimo');
     expect(within(list).queryByText(/^acciones$/i)).not.toBeInTheDocument();
     expect(within(list).getByRole('button', { name: 'Acciones de Guantes de nitrilo' })).toBeInTheDocument();
   } finally {
@@ -128,7 +136,7 @@ it('en el teléfono cada insumo es una tarjeta compacta, sin filas «ACCIONES»'
 
 it('muestra los insumos con su stock y marca los que están bajo el mínimo', async () => {
   mockedList.mockResolvedValue(page([guantes, gasa]));
-  render(<InventoryView token="tok" />);
+  render(<InventoryView token={ADMIN_TOKEN} />);
 
   const table = await screen.findByRole('table', { name: /inventario/i });
   const lowRow = within(table).getByRole('row', { name: /guantes de nitrilo/i });
@@ -136,18 +144,18 @@ it('muestra los insumos con su stock y marca los que están bajo el mínimo', as
   const lowStock = within(lowRow).getByText('2 / 5');
   expect(lowStock).toHaveAccessibleName('Stock 2, mínimo 5');
   expect(lowStock.closest('td')).toHaveClass('text-right', 'tabular-nums');
-  expect(within(lowRow).getByText(/bajo stock/i)).toBeInTheDocument();
+  expect(within(lowRow).getByText(/bajo mínimo/i)).toBeInTheDocument();
 
   const okRow = within(table).getByRole('row', { name: /gasa estéril/i });
   expect(within(okRow).getByText('40 / 10')).toBeInTheDocument();
-  expect(within(okRow).queryByText(/bajo stock/i)).not.toBeInTheDocument();
+  expect(within(okRow).queryByText(/bajo mínimo/i)).not.toBeInTheDocument();
   // Solo lo anómalo lleva chip: nada de «OK» verde en cada fila sana.
   expect(within(okRow).queryByText(/^ok$/i)).not.toBeInTheDocument();
 });
 
 it('muestra un guion cuando stock/lowStock no vienen del API (sin ocultar que faltan)', async () => {
   mockedList.mockResolvedValue(page([algodon]));
-  render(<InventoryView token="tok" />);
+  render(<InventoryView token={ADMIN_TOKEN} />);
 
   const table = await screen.findByRole('table', { name: /inventario/i });
   const row = within(table).getByRole('row', { name: /algodón/i });
@@ -155,7 +163,7 @@ it('muestra un guion cuando stock/lowStock no vienen del API (sin ocultar que fa
   expect(within(row).getByText('— / 3')).toBeInTheDocument();
   expect(within(row).getByText('—')).toBeInTheDocument();
   expect(within(row).queryByText(/^ok$/i)).not.toBeInTheDocument();
-  expect(within(row).queryByText(/bajo stock/i)).not.toBeInTheDocument();
+  expect(within(row).queryByText(/bajo mínimo/i)).not.toBeInTheDocument();
 });
 
 it('crea un insumo con el payload correcto y refresca la lista', async () => {
@@ -164,18 +172,18 @@ it('crea un insumo con el payload correcto y refresca la lista', async () => {
   mockedList.mockResolvedValueOnce(page([guantes]));
 
   const user = setupUser();
-  render(<InventoryView token="tok" />);
+  render(<InventoryView token={ADMIN_TOKEN} />);
   await screen.findByText(/todavía no hay insumos/i);
 
   await user.click(screen.getByRole('button', { name: /agregar insumo/i }));
   await user.type(screen.getByLabelText(/^nombre$/i), 'Guantes de nitrilo');
-  await user.type(screen.getByLabelText(/unidad/i), 'caja');
+  await user.type(screen.getByLabelText(/^unidad$/i), 'caja');
   await user.type(screen.getByLabelText(/stock mínimo/i), '5');
   await user.click(screen.getByRole('button', { name: /^crear$/i }));
 
   await waitFor(() =>
-    expect(mockedCreate).toHaveBeenCalledWith('tok', {
-      name: 'Guantes de nitrilo', unit: 'caja', minStock: 5,
+    expect(mockedCreate).toHaveBeenCalledWith(ADMIN_TOKEN, {
+      name: 'Guantes de nitrilo', unit: 'caja', minStock: 5, tracksLots: false,
     }),
   );
   await waitFor(() => expect(mockedList).toHaveBeenCalledTimes(2));
@@ -185,13 +193,13 @@ it('crea un insumo con el payload correcto y refresca la lista', async () => {
 it('registra una salida y refresca el stock', async () => {
   mockedList.mockResolvedValueOnce(page([guantes]));
   mockedRecord.mockResolvedValue({
-    id: 'm1', itemId: 'i1', type: 'OUT', quantity: 1, reason: 'Uso en consulta',
-    occurredAt: '2026-07-31T12:00:00.000Z', createdById: null, createdAt: '2026-07-31T12:00:00.000Z',
+    id: 'm1', itemId: 'i1', type: 'OUT', quantity: 1, reason: 'Uso en consulta', lotId: null, lotNumber: null, lotExpiresOn: null,
+    occurredAt: '2026-07-31T12:00:00.000Z', createdById: null, createdAt: '2026-07-31T12:00:00.000Z', movements: [],
   });
   mockedList.mockResolvedValueOnce(page([{ ...guantes, stock: 1 }]));
 
   const user = setupUser();
-  render(<InventoryView token="tok" />);
+  render(<InventoryView token={ADMIN_TOKEN} />);
   await screen.findByRole('table', { name: /inventario/i });
 
   await user.click(screen.getByRole('button', { name: /acciones de guantes/i }));
@@ -206,7 +214,7 @@ it('registra una salida y refresca el stock', async () => {
   await user.click(screen.getByRole('button', { name: /^registrar$/i }));
 
   await waitFor(() =>
-    expect(mockedRecord).toHaveBeenCalledWith('tok', 'i1', {
+    expect(mockedRecord).toHaveBeenCalledWith(ADMIN_TOKEN, 'i1', {
       type: 'OUT', quantity: 1, reason: 'Uso en consulta',
     }),
   );
@@ -217,7 +225,7 @@ it('rechaza una entrada con cantidad 0 sin llamar al API', async () => {
   mockedList.mockResolvedValueOnce(page([guantes]));
 
   const user = setupUser();
-  render(<InventoryView token="tok" />);
+  render(<InventoryView token={ADMIN_TOKEN} />);
   await screen.findByRole('table', { name: /inventario/i });
 
   await user.click(screen.getByRole('button', { name: /acciones de guantes/i }));
@@ -229,21 +237,21 @@ it('rechaza una entrada con cantidad 0 sin llamar al API', async () => {
   await user.type(screen.getByLabelText(/cantidad/i), '0');
   await user.click(screen.getByRole('button', { name: /^registrar$/i }));
 
-  expect(await screen.findByText(/la cantidad debe ser mayor a 0/i)).toBeInTheDocument();
+  expect(await screen.findByText(/la cantidad debe ser mayor que 0/i)).toBeInTheDocument();
   expect(mockedRecord).not.toHaveBeenCalled();
 });
 
 it('muestra el historial de movimientos de un insumo', async () => {
   mockedList.mockResolvedValue(page([guantes]));
   mockedListMovements.mockResolvedValue([
-    { id: 'm1', itemId: 'i1', type: 'IN', quantity: 10, reason: 'Compra',
+    { id: 'm1', itemId: 'i1', type: 'IN', quantity: 10, reason: 'Compra', lotId: null, lotNumber: null, lotExpiresOn: null,
       occurredAt: '2026-07-30T10:00:00.000Z', createdById: null, createdAt: '2026-07-30T10:00:00.000Z' },
-    { id: 'm2', itemId: 'i1', type: 'OUT', quantity: 8, reason: null,
+    { id: 'm2', itemId: 'i1', type: 'OUT', quantity: 8, reason: null, lotId: null, lotNumber: null, lotExpiresOn: null,
       occurredAt: '2026-07-31T10:00:00.000Z', createdById: null, createdAt: '2026-07-31T10:00:00.000Z' },
   ]);
 
   const user = setupUser();
-  render(<InventoryView token="tok" />);
+  render(<InventoryView token={ADMIN_TOKEN} />);
   await screen.findByRole('table', { name: /inventario/i });
 
   await user.click(screen.getByRole('button', { name: /acciones de /i }));
@@ -264,7 +272,7 @@ it('editar abre el modal prellenado y hace PATCH', async () => {
   mockedList.mockResolvedValueOnce(page([{ ...guantes, minStock: 8 }]));
 
   const user = setupUser();
-  render(<InventoryView token="tok" />);
+  render(<InventoryView token={ADMIN_TOKEN} />);
   await screen.findByRole('table', { name: /inventario/i });
 
   await user.click(screen.getByRole('button', { name: /acciones de /i }));
@@ -280,7 +288,7 @@ it('editar abre el modal prellenado y hace PATCH', async () => {
   await user.click(screen.getByRole('button', { name: /^guardar$/i }));
 
   await waitFor(() =>
-    expect(mockedUpdate).toHaveBeenCalledWith('tok', 'i1', expect.objectContaining({ minStock: 8 })),
+    expect(mockedUpdate).toHaveBeenCalledWith(ADMIN_TOKEN, 'i1', expect.objectContaining({ minStock: 8 })),
   );
   await waitFor(() => expect(mockedList).toHaveBeenCalledTimes(2));
 });
@@ -292,7 +300,7 @@ it('editar limpia sku y notas enviando null explícito', async () => {
   mockedList.mockResolvedValueOnce(page([{ ...conNotas, sku: null, notes: null }]));
 
   const user = setupUser();
-  render(<InventoryView token="tok" />);
+  render(<InventoryView token={ADMIN_TOKEN} />);
   await screen.findByRole('table', { name: /inventario/i });
 
   await user.click(screen.getByRole('button', { name: /acciones de /i }));
@@ -307,7 +315,7 @@ it('editar limpia sku y notas enviando null explícito', async () => {
 
   await waitFor(() =>
     expect(mockedUpdate).toHaveBeenCalledWith(
-      'tok',
+      ADMIN_TOKEN,
       'i1',
       expect.objectContaining({ sku: null, notes: null }),
     ),
@@ -320,7 +328,7 @@ it('eliminar pide confirmación y luego llama al API', async () => {
   mockedList.mockResolvedValueOnce(page([]));
 
   const user = setupUser();
-  render(<InventoryView token="tok" />);
+  render(<InventoryView token={ADMIN_TOKEN} />);
   await screen.findByRole('table', { name: /inventario/i });
 
   await user.click(screen.getByRole('button', { name: /acciones de /i }));
@@ -331,7 +339,7 @@ it('eliminar pide confirmación y luego llama al API', async () => {
     );
   await user.click(screen.getByRole('button', { name: /sí, eliminar/i }));
 
-  await waitFor(() => expect(mockedDelete).toHaveBeenCalledWith('tok', 'i1'));
+  await waitFor(() => expect(mockedDelete).toHaveBeenCalledWith(ADMIN_TOKEN, 'i1'));
   await waitFor(() => expect(mockedList).toHaveBeenCalledTimes(2));
   expect(await screen.findByText(/todavía no hay insumos/i)).toBeInTheDocument();
 });
@@ -343,7 +351,7 @@ describe('buscador, filtro de bajo mínimo y paginación', () => {
 
   it('escribir en el buscador dispara una sola petición tras el retardo, con query y page 1', async () => {
     mockedList.mockResolvedValueOnce(page([guantes, gasa]));
-    render(<InventoryView token="tok" />);
+    render(<InventoryView token={ADMIN_TOKEN} />);
     await screen.findByRole('table', { name: /inventario/i });
 
     jest.useFakeTimers({ advanceTimers: true });
@@ -362,45 +370,45 @@ describe('buscador, filtro de bajo mínimo y paginación', () => {
     });
 
     await waitFor(() =>
-      expect(mockedList).toHaveBeenCalledWith('tok', expect.objectContaining({ query: 'guantes', page: 1 })),
+      expect(mockedList).toHaveBeenCalledWith(ADMIN_TOKEN, expect.objectContaining({ query: 'guantes', page: 1 })),
     );
     expect(mockedList).toHaveBeenCalledTimes(1);
   });
 
   it('marcar "Solo bajo mínimo" pide lowStockOnly y vuelve a la página 1', async () => {
     mockedList.mockResolvedValueOnce(page([guantes, gasa], { total: 25 }));
-    render(<InventoryView token="tok" />);
+    render(<InventoryView token={ADMIN_TOKEN} />);
     await screen.findByRole('table', { name: /inventario/i });
 
     // Move off page 1 first, so toggling the filter has to reset it.
     mockedList.mockResolvedValueOnce(page([guantes], { total: 25, page: 2 }));
     await userEvent.click(screen.getByRole('button', { name: /siguiente/i }));
-    await waitFor(() => expect(mockedList).toHaveBeenCalledWith('tok', expect.objectContaining({ page: 2 })));
+    await waitFor(() => expect(mockedList).toHaveBeenCalledWith(ADMIN_TOKEN, expect.objectContaining({ page: 2 })));
 
     mockedList.mockClear();
     mockedList.mockResolvedValueOnce(page([guantes], { total: 1 }));
     await userEvent.click(screen.getByLabelText(/solo bajo mínimo/i));
 
     await waitFor(() =>
-      expect(mockedList).toHaveBeenCalledWith('tok', expect.objectContaining({ lowStockOnly: true, page: 1 })),
+      expect(mockedList).toHaveBeenCalledWith(ADMIN_TOKEN, expect.objectContaining({ lowStockOnly: true, page: 1 })),
     );
   });
 
   it('pulsar "Siguiente" pide la página 2', async () => {
     mockedList.mockResolvedValueOnce(page([guantes, gasa], { total: 40 }));
-    render(<InventoryView token="tok" />);
+    render(<InventoryView token={ADMIN_TOKEN} />);
     await screen.findByRole('table', { name: /inventario/i });
 
     mockedList.mockClear();
     mockedList.mockResolvedValueOnce(page([guantes], { total: 40, page: 2 }));
     await userEvent.click(screen.getByRole('button', { name: /siguiente/i }));
 
-    await waitFor(() => expect(mockedList).toHaveBeenCalledWith('tok', expect.objectContaining({ page: 2 })));
+    await waitFor(() => expect(mockedList).toHaveBeenCalledWith(ADMIN_TOKEN, expect.objectContaining({ page: 2 })));
   });
 
   it('con filtros y cero resultados muestra "ningún insumo coincide", distinto del inventario vacío', async () => {
     mockedList.mockResolvedValueOnce(page([guantes]));
-    render(<InventoryView token="tok" />);
+    render(<InventoryView token={ADMIN_TOKEN} />);
     await screen.findByRole('table', { name: /inventario/i });
 
     mockedList.mockResolvedValueOnce(page([], { total: 0 }));
@@ -414,7 +422,7 @@ describe('buscador, filtro de bajo mínimo y paginación', () => {
 describe('contrato de vista de listado', () => {
   it('la accion primaria vive en la barra de filtros, no colgada del titulo', async () => {
     mockedList.mockResolvedValueOnce(page([guantes]));
-    render(<InventoryView token="tok" />);
+    render(<InventoryView token={ADMIN_TOKEN} />);
 
     // El h1 lo pinta la vista, no `page.tsx`, porque el estado que abre el
     // formulario es de la vista; la cabecera, en cambio, es solo identidad.
@@ -437,7 +445,7 @@ describe('contrato de vista de listado', () => {
 
   it('dice cuantos insumos hay, y concuerda el singular', async () => {
     mockedList.mockResolvedValueOnce(page([guantes], { total: 1 }));
-    render(<InventoryView token="tok" />);
+    render(<InventoryView token={ADMIN_TOKEN} />);
 
     expect(await screen.findByText('1 insumo')).toBeInTheDocument();
   });
@@ -449,10 +457,10 @@ describe('historial de movimientos con el formato de la sede (DX-354b)', () => {
   async function openHistory() {
     mockedList.mockResolvedValue(page([guantes]));
     mockedListMovements.mockResolvedValue([
-      { id: 'm1', itemId: 'i1', type: 'IN', quantity: 10, reason: 'Compra', occurredAt: at, createdById: null, createdAt: at },
+      { id: 'm1', itemId: 'i1', type: 'IN', quantity: 10, reason: 'Compra', lotId: null, lotNumber: null, lotExpiresOn: null, occurredAt: at, createdById: null, createdAt: at },
     ]);
     const user = setupUser();
-    render(<InventoryView token="tok" />);
+    render(<InventoryView token={ADMIN_TOKEN} />);
     await screen.findByRole('table', { name: /inventario/i });
     await user.click(screen.getByRole('button', { name: /acciones de /i }));
     await user.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: /historial/i }));

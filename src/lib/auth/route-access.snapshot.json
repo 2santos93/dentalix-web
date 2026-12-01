@@ -304,11 +304,21 @@
       ],
       "permissions": []
     },
+    "GET /inventory/expiring": {
+      "kind": "roles",
+      "roles": [
+        "ADMIN",
+        "ASSISTANT",
+        "RECEPTION"
+      ],
+      "permissions": []
+    },
     "GET /inventory/items": {
       "kind": "roles",
       "roles": [
         "ADMIN",
-        "ASSISTANT"
+        "ASSISTANT",
+        "RECEPTION"
       ],
       "permissions": []
     },

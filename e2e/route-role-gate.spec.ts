@@ -36,10 +36,11 @@ for (const { width, height } of [
   { width: 1440, height: 900 },
   { width: 390, height: 844 },
 ]) {
-  test(`recepción abre Catálogo, Inventario y Personal por URL (${width} px)`, async ({ page }) => {
+  // DX-078: el Inventario ya no: recepción lo consulta en solo lectura (e2e/inventory-lots.spec.ts).
+  test(`recepción abre Catálogo y Personal por URL (${width} px)`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await loginAs(page, origin, reception.email, password);
-    for (const path of ['/catalog', '/inventory', '/staff']) {
+    for (const path of ['/catalog', '/staff']) {
       await page.goto(`${origin}${path}`);
       await expect(page.getByText('No tienes permiso para ver esta pantalla')).toBeVisible({ timeout: 15_000 });
       await expect(page.locator('main').getByRole('link', { name: 'Ir al inicio' })).toBeVisible();

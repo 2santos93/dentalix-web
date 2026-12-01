@@ -1,4 +1,5 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
+import { tokenForRole } from '@/lib/test/data-consents';
 import { clearSessionStore } from '@/lib/session/session-store';
 import userEvent from '@testing-library/user-event';
 import { InventoryItem } from './inventory-item-detail';
@@ -9,7 +10,7 @@ import { dateIn, STAMP_SEDES } from '@/lib/test/stamp';
 // mock debe resolver al mismo módulo absoluto que importa el componente.
 import {
   getInventoryItem,
-  recordInventoryMovement,
+  recordInventoryMovementDetailed,
   updateInventoryItem,
   deleteInventoryItem,
   type InventoryItem as ItemDetail,
@@ -20,16 +21,21 @@ jest.mock('next/navigation', () => ({
   useRouter: () => ({ push }),
 }));
 jest.mock('../../lib/locations/locations-api', () => ({ listLocations: jest.fn() }));
+const ADMIN_TOKEN = tokenForRole('ADMIN');
+
 const mockedLocations = listLocations as jest.MockedFunction<typeof listLocations>;
 jest.mock('../../lib/inventory/inventory-api', () => ({
   getInventoryItem: jest.fn(),
-  recordInventoryMovement: jest.fn(),
+  recordInventoryMovementDetailed: jest.fn(),
+  listSuppliers: jest.fn().mockResolvedValue([]),
+  listInventoryLots: jest.fn().mockResolvedValue([]),
+  getStockValuation: jest.fn().mockResolvedValue({ locations: [] }),
   updateInventoryItem: jest.fn(),
   deleteInventoryItem: jest.fn(),
 }));
 
 const mockedGetItem = getInventoryItem as jest.MockedFunction<typeof getInventoryItem>;
-const mockedRecord = recordInventoryMovement as jest.MockedFunction<typeof recordInventoryMovement>;
+const mockedRecord = recordInventoryMovementDetailed as jest.MockedFunction<typeof recordInventoryMovementDetailed>;
 const mockedUpdate = updateInventoryItem as jest.MockedFunction<typeof updateInventoryItem>;
 const mockedDelete = deleteInventoryItem as jest.MockedFunction<typeof deleteInventoryItem>;
 
@@ -46,10 +52,15 @@ function detail(overrides: Partial<ItemDetail> = {}): ItemDetail {
     updatedAt: '2026-07-01T00:00:00.000Z',
     stock: 7,
     lowStock: true,
+    locationId: 'loc-caracas',
+    supplierId: null,
+    supplierName: null,
+    maxStock: null,
+    tracksLots: false,
     movements: [
-      { id: 'm1', itemId: 'item1', type: 'IN', quantity: 5, reason: 'Compra', occurredAt: '2026-07-02T10:00:00.000Z', createdById: null, createdAt: '2026-07-02T10:00:00.000Z' },
-      { id: 'm2', itemId: 'item1', type: 'OUT', quantity: 3, reason: null, occurredAt: '2026-07-03T10:00:00.000Z', createdById: null, createdAt: '2026-07-03T10:00:00.000Z' },
-      { id: 'm3', itemId: 'item1', type: 'ADJUSTMENT', quantity: -2, reason: 'Merma', occurredAt: '2026-07-04T10:00:00.000Z', createdById: null, createdAt: '2026-07-04T10:00:00.000Z' },
+      { id: 'm1', itemId: 'item1', type: 'IN', quantity: 5, reason: 'Compra', lotId: null, lotNumber: null, lotExpiresOn: null, occurredAt: '2026-07-02T10:00:00.000Z', createdById: null, createdAt: '2026-07-02T10:00:00.000Z' },
+      { id: 'm2', itemId: 'item1', type: 'OUT', quantity: 3, reason: null, lotId: null, lotNumber: null, lotExpiresOn: null, occurredAt: '2026-07-03T10:00:00.000Z', createdById: null, createdAt: '2026-07-03T10:00:00.000Z' },
+      { id: 'm3', itemId: 'item1', type: 'ADJUSTMENT', quantity: -2, reason: 'Merma', lotId: null, lotNumber: null, lotExpiresOn: null, occurredAt: '2026-07-04T10:00:00.000Z', createdById: null, createdAt: '2026-07-04T10:00:00.000Z' },
     ],
     ...overrides,
   };
@@ -65,12 +76,12 @@ describe('InventoryItem', () => {
 
   it('loads the item and renders its ledger with signed quantities', async () => {
     mockedGetItem.mockResolvedValue(detail());
-    render(<InventoryItem token="tok" id="item1" />);
+    render(<InventoryItem token={ADMIN_TOKEN} id="item1" />);
 
     expect(await screen.findByText('Jeringas')).toBeInTheDocument();
     // Stock actual + badge de stock bajo.
     expect(screen.getByText('7')).toBeInTheDocument();
-    expect(screen.getByText(/bajo stock/i)).toBeInTheDocument();
+    expect(screen.getByText(/bajo mínimo/i)).toBeInTheDocument();
     // Ledger: IN suma (+), OUT resta (-), ADJUSTMENT tal cual (conserva su signo).
     expect(screen.getByText('+5')).toBeInTheDocument();
     expect(screen.getByText('-3')).toBeInTheDocument();
@@ -80,11 +91,11 @@ describe('InventoryItem', () => {
   it('records a valid movement and refreshes', async () => {
     mockedGetItem.mockResolvedValue(detail());
     mockedRecord.mockResolvedValue({
-      id: 'm3', itemId: 'item1', type: 'IN', quantity: 5, reason: null,
-      occurredAt: '2026-07-04T10:00:00.000Z', createdById: null, createdAt: '2026-07-04T10:00:00.000Z',
+      id: 'm3', itemId: 'item1', type: 'IN', quantity: 5, reason: null, lotId: null, lotNumber: null, lotExpiresOn: null,
+      occurredAt: '2026-07-04T10:00:00.000Z', createdById: null, createdAt: '2026-07-04T10:00:00.000Z', movements: [],
     });
     const user = userEvent.setup();
-    render(<InventoryItem token="tok" id="item1" />);
+    render(<InventoryItem token={ADMIN_TOKEN} id="item1" />);
     await screen.findByText('Jeringas');
 
     const form = screen.getByRole('form', { name: /registrar movimiento/i });
@@ -93,7 +104,7 @@ describe('InventoryItem', () => {
 
     await waitFor(() =>
       expect(mockedRecord).toHaveBeenCalledWith(
-        'tok',
+        ADMIN_TOKEN,
         'item1',
         expect.objectContaining({ type: 'IN', quantity: 5 }),
       ),
@@ -102,10 +113,10 @@ describe('InventoryItem', () => {
     await waitFor(() => expect(mockedGetItem).toHaveBeenCalledTimes(2));
   });
 
-  it('blocks an invalid quantity (IN with 0) with an inline error and does not call recordInventoryMovement', async () => {
+  it('blocks an invalid quantity (IN with 0) with an inline error and does not call recordInventoryMovementDetailed', async () => {
     mockedGetItem.mockResolvedValue(detail());
     const user = userEvent.setup();
-    render(<InventoryItem token="tok" id="item1" />);
+    render(<InventoryItem token={ADMIN_TOKEN} id="item1" />);
     await screen.findByText('Jeringas');
 
     const form = screen.getByRole('form', { name: /registrar movimiento/i });
@@ -121,7 +132,7 @@ describe('InventoryItem', () => {
     mockedGetItem.mockResolvedValueOnce(detail());
 
     const user = userEvent.setup();
-    render(<InventoryItem token="tok" id="item1" />);
+    render(<InventoryItem token={ADMIN_TOKEN} id="item1" />);
 
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /reintentar/i }));
@@ -135,7 +146,7 @@ describe('InventoryItem', () => {
 
   it('shows an empty-ledger message when there are no movements', async () => {
     mockedGetItem.mockResolvedValue(detail({ movements: [] }));
-    render(<InventoryItem token="tok" id="item1" />);
+    render(<InventoryItem token={ADMIN_TOKEN} id="item1" />);
     await screen.findByText('Jeringas');
 
     expect(screen.getByText(/sin movimientos aún/i)).toBeInTheDocument();
@@ -143,7 +154,7 @@ describe('InventoryItem', () => {
 
   it('the header names the item, links back and lists the data as a description list', async () => {
     mockedGetItem.mockResolvedValue(detail({ notes: 'Caja grande' }));
-    render(<InventoryItem token="tok" id="item1" />);
+    render(<InventoryItem token={ADMIN_TOKEN} id="item1" />);
     expect(await screen.findByRole('heading', { level: 1, name: 'Jeringas' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /inventario/i })).toHaveAttribute('href', '/inventory');
     expect(screen.getByText('Stock mínimo').tagName).toBe('DT');
@@ -154,7 +165,7 @@ describe('InventoryItem', () => {
     mockedGetItem.mockResolvedValue(detail());
     mockedUpdate.mockResolvedValue(detail({ name: 'Jeringas 5 ml' }));
     const user = userEvent.setup();
-    render(<InventoryItem token="tok" id="item1" />);
+    render(<InventoryItem token={ADMIN_TOKEN} id="item1" />);
     await screen.findByRole('heading', { level: 1, name: 'Jeringas' });
 
     await user.click(screen.getByRole('button', { name: /editar/i }));
@@ -164,7 +175,7 @@ describe('InventoryItem', () => {
     await user.type(name, 'Jeringas 5 ml');
     await user.click(within(dialog).getByRole('button', { name: 'Guardar' }));
     await waitFor(() =>
-      expect(mockedUpdate).toHaveBeenCalledWith('tok', 'item1', expect.objectContaining({ name: 'Jeringas 5 ml' })),
+      expect(mockedUpdate).toHaveBeenCalledWith(ADMIN_TOKEN, 'item1', expect.objectContaining({ name: 'Jeringas 5 ml' })),
     );
   });
 
@@ -172,14 +183,14 @@ describe('InventoryItem', () => {
     mockedGetItem.mockResolvedValue(detail());
     mockedDelete.mockResolvedValue(undefined);
     const user = userEvent.setup();
-    render(<InventoryItem token="tok" id="item1" />);
+    render(<InventoryItem token={ADMIN_TOKEN} id="item1" />);
     await screen.findByRole('heading', { level: 1, name: 'Jeringas' });
 
     await user.click(screen.getByRole('button', { name: /eliminar/i }));
     expect(mockedDelete).not.toHaveBeenCalled();
     const dialog = await screen.findByRole('dialog', { name: 'Eliminar insumo' });
     await user.click(within(dialog).getByRole('button', { name: 'Sí, eliminar' }));
-    await waitFor(() => expect(mockedDelete).toHaveBeenCalledWith('tok', 'item1'));
+    await waitFor(() => expect(mockedDelete).toHaveBeenCalledWith(ADMIN_TOKEN, 'item1'));
     expect(push).toHaveBeenCalledWith('/inventory');
   });
 
@@ -190,13 +201,13 @@ describe('InventoryItem', () => {
 
     it('Caracas y Berlín pintan la misma entrada con su día', async () => {
       mockedGetItem.mockResolvedValue(withDate());
-      const { unmount } = render(<InventoryItem token="tok" id="item1" />);
+      const { unmount } = render(<InventoryItem token={ADMIN_TOKEN} id="item1" />);
       await screen.findByText('Jeringas');
       expect(await screen.findByText(dateIn('caracas', at))).toBeInTheDocument();
       unmount();
       clearSessionStore(); // FE-031: la caché de sesión no pasa a la vista siguiente
       mockedLocations.mockResolvedValue([STAMP_SEDES.berlin]);
-      render(<InventoryItem token="tok" id="item1" />);
+      render(<InventoryItem token={ADMIN_TOKEN} id="item1" />);
       await screen.findByText('Jeringas');
       expect(await screen.findByText(dateIn('berlin', at))).toBeInTheDocument();
       expect(dateIn('berlin', at)).not.toBe(dateIn('caracas', at));
@@ -205,14 +216,14 @@ describe('InventoryItem', () => {
     it('sin formato de la sede: «—» (con texto para el lector) y un solo aviso; cargando, sin aviso', async () => {
       mockedGetItem.mockResolvedValue(withDate());
       mockedLocations.mockResolvedValue([clinicLocation({ locale: null, hourCycle: null })]);
-      const { unmount } = render(<InventoryItem token="tok" id="item1" />);
+      const { unmount } = render(<InventoryItem token={ADMIN_TOKEN} id="item1" />);
       await screen.findByText('Jeringas');
       expect(await screen.findAllByText(/No se pudo saber el formato regional o el reloj de la sede/)).toHaveLength(1);
       expect(screen.getByText('Sin dato')).toBeInTheDocument();
       unmount();
       clearSessionStore(); // FE-031: la caché de sesión no pasa a la vista siguiente
       mockedLocations.mockReturnValue(new Promise(() => undefined));
-      render(<InventoryItem token="tok" id="item1" />);
+      render(<InventoryItem token={ADMIN_TOKEN} id="item1" />);
       await screen.findByText('Jeringas');
       expect(screen.queryByText(/No se pudo saber el formato regional/)).not.toBeInTheDocument();
     });
