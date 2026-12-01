@@ -21,7 +21,7 @@ import { fillDate } from './support/dates';
  *  2. RECEPCIÓN, estado de cuenta: el aviso, una sola vez arriba, sin enlace
  *     y diciendo que lo pida a un administrador; «Ver por ítem» solo remite a
  *     él (DX-472-bis).
- *  3. DX-386, otra clínica con la fuente AUTOMÁTICA y sin tasa del proveedor
+ *  3. DX-386: otra clínica, con la fuente AUTOMÁTICA, que cobra en EUR (ver `AUTO_REGION`) y sin tasa del proveedor
  *     (la suite no tiene clave): el aviso del ADMIN no invita a registrar una
  *     tasa manual; dice que la del proveedor aún no está y explica pasar a
  *     manual. El importe del abono va con el código ISO de la sede.
@@ -44,8 +44,24 @@ let patientId: string;
 let autoOrigin: string;
 let autoAdminEmail: string;
 let autoPatientId: string;
+/**
+ * La clínica con la fuente AUTOMÁTICA cobra en EUR, no en VES.
+ *
+ * `exchange_rate_snapshots`, la caché del proveedor, es GLOBAL: no va por
+ * clínica. `cash-change` y `payment-other-currency` siembran en ella la tasa
+ * VES de hoy. Si este spec corría después de ellos en el mismo shard, el abono
+ * en VES de la clínica automática encontraba esa tasa y quedaba congelado
+ * (FROZEN) en vez de «sin tasa».
+ *
+ * Ningún spec siembra EUR (`git grep exchange_rate_snapshots e2e`). Un spec que
+ * siembre en esa caché debe usar otra moneda o avisar aquí. No se borran filas
+ * globales: otros specs corren en paralelo contra la misma base.
+ */
+const AUTO_REGION = { ...E2E_REGION, currency: 'EUR' };
 /** DX-386: el abono con el formato de la sede y el código ISO («VES 200.000,00»). */
 const PAYMENT_TEXT = moneyWithCode(200000, LOCAL, regionalFormat(REGION));
+/** Lo mismo en la clínica automática («EUR 200.000,00»). */
+const AUTO_PAYMENT_TEXT = moneyWithCode(200000, AUTO_REGION.currency, regionalFormat(AUTO_REGION));
 
 /** Hoy en la zona de la sede de e2e. */
 function sedeToday(): string {
@@ -75,7 +91,12 @@ async function patch(request: APIRequestContext, session: ApiSession, path: stri
 }
 
 /** Un paciente con un plan en USD y un abono de hoy en la moneda de la sede, que la API guarda «sin tasa». */
-async function seedPlanWithoutRate(request: APIRequestContext, admin: ApiSession, suffix: string): Promise<string> {
+async function seedPlanWithoutRate(
+  request: APIRequestContext,
+  admin: ApiSession,
+  suffix: string,
+  currency: string = LOCAL,
+): Promise<string> {
   const patient = await apiPost<{ id: string }>(request, admin, '/patients', {
     firstName: 'Ana',
     lastName: `SinTasa${suffix.slice(0, 6)}`,
@@ -107,7 +128,7 @@ async function seedPlanWithoutRate(request: APIRequestContext, admin: ApiSession
     request,
     admin,
     `/treatment-plans/${plan.id}/payments`,
-    { amount: 200000, currency: LOCAL, paidAt: sedeToday(), method: 'CASH' },
+    { amount: 200000, currency, paidAt: sedeToday(), method: 'CASH' },
   );
   expect(payment.exchangeRateStatus, 'el abono debía quedar «sin tasa»').toBe('MISSING');
   return patient.id;
@@ -148,10 +169,10 @@ test.beforeAll(async ({ playwright }) => {
       fullName: 'Dra Auto',
       email: autoAdminEmail,
       password,
-      location: REGION,
+      location: AUTO_REGION,
     });
     autoOrigin = autoAdmin.origin;
-    autoPatientId = await seedPlanWithoutRate(request, autoAdmin, `a${suffix}`);
+    autoPatientId = await seedPlanWithoutRate(request, autoAdmin, `a${suffix}`, AUTO_REGION.currency);
   } finally {
     await request.dispose();
   }
@@ -298,7 +319,7 @@ for (const viewport of VIEWPORTS) {
     await expect(notice).toContainText('La tasa del proveedor aún no está disponible; reintentamos solos', {
       timeout: 15_000,
     });
-    await expect(notice).toContainText(PAYMENT_TEXT);
+    await expect(notice).toContainText(AUTO_PAYMENT_TEXT);
     await expect(notice.getByRole('link', { name: 'Registrar la tasa en Ajustes › Tasa de cambio' })).toHaveCount(0);
     const toManual = notice.getByRole('link', { name: 'Pasar a tasa manual en Ajustes › Tasa de cambio' });
     await expect(toManual).toBeVisible();
