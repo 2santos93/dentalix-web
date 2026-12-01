@@ -41,13 +41,13 @@ describe('staff-api', () => {
     const spy = jest.fn().mockResolvedValue({ ok: true, json: async () => updated });
     global.fetch = spy as unknown as typeof fetch;
 
-    const out = await updateStaff('tok', 'u1', { fullName: 'Ana Ríos G.', role: 'ADMIN' });
+    const out = await updateStaff('tok', 'u1', { displayName: 'Ana Ríos G.', role: 'ADMIN' });
 
     expect(out).toEqual(updated);
     const [url, init] = spy.mock.calls[0];
     expect(String(url)).toMatch(/\/staff\/u1$/);
     expect(init.method).toBe('PATCH');
-    expect(JSON.parse(init.body)).toEqual({ fullName: 'Ana Ríos G.', role: 'ADMIN' });
+    expect(JSON.parse(init.body)).toEqual({ displayName: 'Ana Ríos G.', role: 'ADMIN' });
   });
 
   it('deactivateStaff: DELETE /staff/:userId, tolerating the 204 empty body', async () => {

@@ -751,6 +751,16 @@ describe('staffDetail (DX-359)', () => {
     ).toBe('Datos del miembro cambiados · Nombre · Rol: Recepción → Asistente');
   });
 
+  it('SEC-015: el nombre visible en la clínica también se nombra sin su valor', () => {
+    expect(
+      staffDetail({
+        reason: 'STAFF_UPDATED',
+        changedFields: ['displayName', 'role'],
+        staffAccess: { before: { role: 'RECEPTION' }, after: { role: 'ASSISTANT' } },
+      }),
+    ).toBe('Datos del miembro cambiados · Nombre visible en la clínica · Rol: Recepción → Asistente');
+  });
+
   it('sin los nombres de las sedes, las cuenta ([] = ninguna)', () => {
     expect(
       staffDetail({

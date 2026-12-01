@@ -2975,8 +2975,8 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Cambia nombre, rol, registro profesional o especialidad de un miembro
-         * @description Queda en la auditoría (STAFF_UPDATED) con los campos cambiados y, salvo el nombre, su valor anterior y nuevo. Ascender a ADMIN le da todas las sedes.
+         * Cambia el nombre visible en esta clínica, el rol, el registro profesional o la especialidad de un miembro
+         * @description SEC-015: el nombre que fija el ADMIN es el visible en ESTA clínica (displayName; fullName es su alias obsoleto) y nunca cambia el nombre de la cuenta ni lo que ven otras clínicas. Queda en la auditoría (STAFF_UPDATED) con los campos cambiados y, salvo el nombre, su valor anterior y nuevo. Ascender a ADMIN le da todas las sedes.
          */
         patch: operations["StaffController_update"];
         trace?: never;
@@ -18084,7 +18084,12 @@ export interface components {
         StaffMemberDto: {
             /** Format: uuid */
             userId: string;
+            /** @description Nombre con el que se ve en esta clínica: el visible (displayName) si lo hay, si no el de la cuenta (SEC-015). */
             fullName: string;
+            /** @description SEC-015: nombre visible fijado por el ADMIN de esta clínica; null = se usa el de la cuenta. Solo en el perfil y en la respuesta del PATCH. */
+            displayName?: string | null;
+            /** @description SEC-015: nombre de la cuenta (solo lo cambia su dueño en /me). Solo en el perfil y en la respuesta del PATCH. */
+            accountName?: string;
             email: string;
             /** @enum {string} */
             role: "DENTIST" | "ASSISTANT" | "RECEPTION" | "ADMIN";
@@ -18133,7 +18138,12 @@ export interface components {
         StaffMemberDetailDto: {
             /** Format: uuid */
             userId: string;
+            /** @description Nombre con el que se ve en esta clínica: el visible (displayName) si lo hay, si no el de la cuenta (SEC-015). */
             fullName: string;
+            /** @description SEC-015: nombre visible fijado por el ADMIN de esta clínica; null = se usa el de la cuenta. */
+            displayName: string | null;
+            /** @description SEC-015: nombre de la cuenta (solo lo cambia su dueño en /me); es al que se vuelve si se borra el visible. */
+            accountName: string;
             email: string;
             /** @enum {string} */
             role: "DENTIST" | "ASSISTANT" | "RECEPTION" | "ADMIN";
@@ -18150,6 +18160,12 @@ export interface components {
             loginBlockedUntil: string | null;
         };
         UpdateStaffDto: {
+            /** @description SEC-015: nombre visible del miembro SOLO en esta clínica (2..120 sin espacios en los extremos). `null` o cadena vacía lo borran y se vuelve a mostrar el nombre de su cuenta. No cambia su nombre en otras clínicas. */
+            displayName?: string | null;
+            /**
+             * @deprecated
+             * @description Obsoleto (SEC-015): alias de `displayName` para clientes anteriores; fija el nombre visible en esta clínica y ya NO cambia el nombre de la cuenta (eso solo lo hace su dueño en PATCH /me). No se puede mandar junto a `displayName`.
+             */
             fullName?: string;
             /** @enum {string} */
             role?: "DENTIST" | "ASSISTANT" | "RECEPTION" | "ADMIN";

@@ -585,7 +585,8 @@ const STAFF_ACCESS_FIELDS: {
  * dos lados, antes → después; con solo el de después (una alta), su valor; con
  * solo el de antes, «antes …». Las sedes van por nombre si llegan
  * `locationNames` (si no, se cuentan). El nombre del miembro solo se nombra
- * («Nombre»): su valor nunca viaja. null si el evento no es de personal.
+ * («Nombre», o «Nombre visible en la clínica» desde SEC-015): su valor nunca
+ * viaja. null si el evento no es de personal.
  */
 export function staffDetail(
   metadata: AuditMetadata,
@@ -594,8 +595,13 @@ export function staffDetail(
   const what = metadata.reason ? STAFF_REASONS[metadata.reason] : undefined;
   if (!what) return null;
   const parts = [what];
+  // `fullName`: eventos de antes de SEC-015, cuando el ADMIN cambiaba el
+  // nombre de la cuenta; desde SEC-015 cambia el visible en la clínica.
   if (metadata.reason === 'STAFF_UPDATED' && metadata.changedFields?.includes('fullName')) {
     parts.push('Nombre');
+  }
+  if (metadata.reason === 'STAFF_UPDATED' && metadata.changedFields?.includes('displayName')) {
+    parts.push('Nombre visible en la clínica');
   }
   // Aceptar una invitación puede devolver de alta una membresía desactivada.
   if (

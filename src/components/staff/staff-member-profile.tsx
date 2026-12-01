@@ -49,11 +49,15 @@ import { toast } from 'sonner';
 const copy = {
   // Mientras carga (o si falla) la cabecera no tiene nombre que poner.
   title: 'Perfil del miembro',
-  description: 'Cambia su nombre, su rol o su acceso a la clínica.',
+  description: 'Cambia cómo aparece aquí, su rol o su acceso a la clínica.',
   back: 'Personal',
   sedeLoading: 'Cargando la sede. Vuelve a intentarlo en un momento.',
   sectionTitle: 'Datos del miembro',
-  fullNameLabel: 'Nombre completo',
+  // SEC-015: el ADMIN no cambia el nombre de la cuenta (es de la persona y lo
+  // ven sus otras clínicas); solo cómo aparece aquí.
+  displayNameLabel: 'Nombre visible en esta clínica',
+  displayNameHint: (accountName: string) =>
+    `Solo cambia cómo aparece en esta clínica, no su nombre en otras clínicas ni en su cuenta. Vacío, se usa el de su cuenta: ${accountName}.`,
   emailLabel: 'Correo electrónico',
   emailHint: 'El correo identifica la cuenta y no se puede cambiar desde aquí.',
   roleLabel: 'Rol',
@@ -141,7 +145,8 @@ export function StaffMemberProfile({ token, userId }: StaffMemberProfileProps) {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
-  const [fullName, setFullName] = useState('');
+  // SEC-015: nombre visible en esta clínica; '' = usa el de su cuenta.
+  const [displayName, setDisplayName] = useState('');
   const [role, setRole] = useState<ClinicRole>('ASSISTANT');
   const [license, setLicense] = useState('');
   const [specialty, setSpecialty] = useState('');
@@ -189,7 +194,7 @@ export function StaffMemberProfile({ token, userId }: StaffMemberProfileProps) {
         const data = await getStaffMember(token, userId);
         if (cancelled) return;
         setMember(data);
-        setFullName(data.fullName);
+        setDisplayName(data.displayName ?? '');
         setRole(data.role);
         setLicense(data.professionalLicense ?? '');
         setSpecialty(data.professionalSpecialty ?? '');
@@ -218,7 +223,9 @@ export function StaffMemberProfile({ token, userId }: StaffMemberProfileProps) {
       // guardia de "último admin" del backend sin que el usuario haya tocado
       // el rol.
       const patch: UpdateStaffInput = {};
-      if (fullName !== member.fullName) patch.fullName = fullName;
+      if (displayName.trim() !== (member.displayName ?? '')) {
+        patch.displayName = displayName.trim() || null;
+      }
       if (role !== member.role) patch.role = role;
       if (license.trim() !== (member.professionalLicense ?? '')) {
         patch.professionalLicense = license.trim();
@@ -244,8 +251,12 @@ export function StaffMemberProfile({ token, userId }: StaffMemberProfileProps) {
           updated.professionalSpecialty !== undefined
             ? updated.professionalSpecialty
             : (member.professionalSpecialty ?? null),
+        displayName:
+          updated.displayName !== undefined ? updated.displayName : (member.displayName ?? null),
+        accountName: updated.accountName ?? member.accountName,
       };
       setMember(next);
+      setDisplayName(next.displayName ?? '');
       setLicense(next.professionalLicense ?? '');
       setSpecialty(next.professionalSpecialty ?? '');
     } catch (err) {
@@ -331,7 +342,7 @@ export function StaffMemberProfile({ token, userId }: StaffMemberProfileProps) {
 
   const isUnchanged =
     !!member &&
-    fullName === member.fullName &&
+    displayName.trim() === (member.displayName ?? '') &&
     role === member.role &&
     license.trim() === (member.professionalLicense ?? '') &&
     specialty.trim() === (member.professionalSpecialty ?? '');
@@ -373,13 +384,21 @@ export function StaffMemberProfile({ token, userId }: StaffMemberProfileProps) {
               <SectionHeader titleId="profile-data-title" title={copy.sectionTitle} />
               <form onSubmit={handleSubmit} className="flex flex-col gap-4">
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <FormField htmlFor="profile-full-name" label={copy.fullNameLabel}>
+                  <FormField
+                    htmlFor="profile-display-name"
+                    label={copy.displayNameLabel}
+                    hint={copy.displayNameHint(member.accountName ?? member.fullName)}
+                    hintId="profile-display-name-hint"
+                  >
                     <Input
-                      id="profile-full-name"
+                      id="profile-display-name"
                       type="text"
-                      required
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
+                      minLength={2}
+                      maxLength={120}
+                      aria-describedby="profile-display-name-hint"
+                      placeholder={member.accountName ?? member.fullName}
+                      value={displayName}
+                      onChange={(e) => setDisplayName(e.target.value)}
                     />
                   </FormField>
                   <FormField htmlFor="profile-role" label={copy.roleLabel}>

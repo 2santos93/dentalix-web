@@ -46,6 +46,8 @@ const activo = {
   status: 'ACTIVE' as const,
   locationIds: null,
   loginBlockedUntil: null,
+  displayName: null,
+  accountName: 'Ana Ríos',
 };
 
 describe('StaffMemberProfile', () => {
@@ -65,7 +67,14 @@ describe('StaffMemberProfile', () => {
     // Patrón de ficha: el nombre es el título de la página.
     expect(await screen.findByRole('heading', { level: 1, name: 'Ana Ríos' })).toBeInTheDocument();
     expect(screen.getByText('Activo')).toBeInTheDocument();
-    expect(screen.getByLabelText(/nombre completo/i)).toHaveValue('Ana Ríos');
+    // SEC-015: sin nombre visible, el campo va vacío con el de la cuenta de muestra.
+    const visible = screen.getByLabelText('Nombre visible en esta clínica');
+    expect(visible).toHaveValue('');
+    expect(visible).toHaveAttribute('placeholder', 'Ana Ríos');
+    expect(visible).toHaveAccessibleDescription(
+      'Solo cambia cómo aparece en esta clínica, no su nombre en otras clínicas ni en su cuenta. Vacío, se usa el de su cuenta: Ana Ríos.',
+    );
+    expect(screen.queryByLabelText(/nombre completo/i)).not.toBeInTheDocument();
   });
 
   it('el correo se ve pero no se edita: identifica la cuenta', async () => {
@@ -77,24 +86,44 @@ describe('StaffMemberProfile', () => {
     expect(screen.queryByRole('textbox', { name: /correo electrónico/i })).not.toBeInTheDocument();
   });
 
-  it('guardar solo manda lo que cambió', async () => {
-    mockedUpdate.mockResolvedValue({ ...activo, fullName: 'Ana Ríos Gómez' });
+  it('guardar solo manda lo que cambió: el nombre visible, recortado', async () => {
+    mockedUpdate.mockResolvedValue({ ...activo, fullName: 'Dra. Ana (Caracas)', displayName: 'Dra. Ana (Caracas)' });
     const user = userEvent.setup();
     render(<StaffMemberProfile token="tok" userId="u1" />);
     await screen.findByText('Ana Ríos');
 
-    const nombre = screen.getByLabelText(/nombre completo/i);
-    await user.clear(nombre);
-    await user.type(nombre, 'Ana Ríos Gómez');
+    const nombre = screen.getByLabelText('Nombre visible en esta clínica');
+    await user.type(nombre, '  Dra. Ana (Caracas) ');
     await user.click(screen.getByRole('button', { name: /guardar cambios/i }));
 
     // Sin `role`: mandarlo sin haberlo tocado dispararía la guardia de
     // "último admin" del backend sin que el usuario haya cambiado el rol.
     await waitFor(() =>
       expect(mockedUpdate).toHaveBeenCalledWith('tok', 'u1', {
-        fullName: 'Ana Ríos Gómez',
+        displayName: 'Dra. Ana (Caracas)',
       }),
     );
+    // La cabecera pasa al nombre efectivo y el formulario queda sin cambios.
+    expect(await screen.findByRole('heading', { level: 1, name: 'Dra. Ana (Caracas)' })).toBeInTheDocument();
+    expect(nombre).toHaveValue('Dra. Ana (Caracas)');
+    expect(screen.getByRole('button', { name: /guardar cambios/i })).toBeDisabled();
+  });
+
+  it('SEC-015: vaciar el nombre visible manda null y vuelve al de la cuenta', async () => {
+    mockedGet.mockResolvedValue({ ...activo, fullName: 'NO CONTRATAR', displayName: 'NO CONTRATAR' });
+    mockedUpdate.mockResolvedValue({ ...activo, displayName: null });
+    const user = userEvent.setup();
+    render(<StaffMemberProfile token="tok" userId="u1" />);
+    expect(await screen.findByRole('heading', { level: 1, name: 'NO CONTRATAR' })).toBeInTheDocument();
+
+    const nombre = screen.getByLabelText('Nombre visible en esta clínica');
+    expect(nombre).toHaveValue('NO CONTRATAR');
+    await user.clear(nombre);
+    await user.click(screen.getByRole('button', { name: /guardar cambios/i }));
+
+    await waitFor(() => expect(mockedUpdate).toHaveBeenCalledWith('tok', 'u1', { displayName: null }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Ana Ríos' })).toBeInTheDocument();
+    expect(nombre).toHaveValue('');
   });
 
   it('edita el nº de registro profesional (DX-013) y solo manda ese campo', async () => {
@@ -409,7 +438,7 @@ describe('StaffMemberProfile', () => {
       expect(alert).toHaveTextContent(OTRA);
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
       // La pantalla sigue entera: datos, espera y el resto del bloque Acceso.
-      expect(screen.getByLabelText(/nombre completo/i)).toHaveValue('Ana Ríos');
+      expect(screen.getByLabelText('Nombre visible en esta clínica')).toHaveAttribute('placeholder', 'Ana Ríos');
       expect(screen.getByText(/inicio de sesión bloqueado por intentos fallidos/i)).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /desactivar acceso/i })).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /reintentar/i })).not.toBeInTheDocument();
