@@ -97,19 +97,21 @@ export function SuppliersView({ token }: { token: string }) {
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    listSuppliers(token)
-      .then((data) => {
+    async function run() {
+      setLoading(true);
+      try {
+        const res = await listSuppliers(token);
         if (cancelled) return;
-        setSuppliers(data);
+        setSuppliers(res);
         setLoadError(null);
-      })
-      .catch((err: unknown) => {
+      } catch (err) {
         if (!cancelled) setLoadError(apiErrorMessage(err, copy.loadError));
-      })
-      .finally(() => {
+      }
+      finally {
         if (!cancelled) setLoading(false);
-      });
+      }
+    }
+    void run();
     return () => {
       cancelled = true;
     };

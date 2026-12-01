@@ -28,7 +28,6 @@ import { Badge } from '@/components/ui/badge';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { Switch } from '@/components/ui/switch';
 import { DataList, type DataListColumn } from '@/components/ui/data-list';
-import { FormField } from '@/components/shared/form-field';
 import { FormModal } from '@/components/shared/form-modal';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 import { AsyncSection, TableSkeleton } from '@/components/shared/async-section';
@@ -630,7 +629,9 @@ export function InventoryView({ token }: InventoryViewProps) {
         </Link>
       </nav>
 
-      {abilities.canSeeCost ? <StockValuationSummary token={token} scopeKey={activeLocationId ?? 'all'} /> : null}
+      {abilities.canSeeCost && locations.status !== 'loading' ? (
+        <StockValuationSummary token={token} scopeKey={activeLocationId ?? 'all'} />
+      ) : null}
 
       <FormModal
         open={showForm}

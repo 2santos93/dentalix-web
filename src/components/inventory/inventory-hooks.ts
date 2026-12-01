@@ -40,30 +40,34 @@ const suppliersCopy = { error: 'No pudimos cargar los proveedores.' };
 
 /** Los proveedores de la clínica para el selector del insumo (solo si `enabled`). */
 export function useSuppliers(token: string, enabled: boolean): SuppliersState {
-  const [state, setState] = useState<SuppliersState>({ status: 'loading' });
   const [reloadKey, setReloadKey] = useState(0);
+  const requestKey = `${token}#${reloadKey}`;
+  // El estado recuerda a qué petición responde: si no es la actual, se está cargando.
+  const [state, setState] = useState<{ key: string; value: SuppliersState }>({ key: '', value: { status: 'loading' } });
   useEffect(() => {
     if (!enabled) return;
     let cancelled = false;
-    setState({ status: 'loading' });
     listSuppliers(token)
       .then((suppliers) => {
-        if (!cancelled) setState({ status: 'ready', suppliers });
+        if (!cancelled) setState({ key: requestKey, value: { status: 'ready', suppliers } });
       })
       .catch((err: unknown) => {
         if (!cancelled) {
           setState({
-            status: 'error',
-            message: apiErrorMessage(err, suppliersCopy.error),
-            retry: () => setReloadKey((k) => k + 1),
+            key: requestKey,
+            value: {
+              status: 'error',
+              message: apiErrorMessage(err, suppliersCopy.error),
+              retry: () => setReloadKey((k) => k + 1),
+            },
           });
         }
       });
     return () => {
       cancelled = true;
     };
-  }, [token, enabled, reloadKey]);
-  return state;
+  }, [token, enabled, requestKey]);
+  return state.key === requestKey ? state.value : { status: 'loading' };
 }
 
 /**
@@ -98,28 +102,30 @@ export function useItemLots(
   itemId: string | null,
   options: { enabled: boolean; includeEmpty?: boolean; reloadKey?: number },
 ): LotsState & { reload: () => void } {
-  const [state, setState] = useState<LotsState>({ status: 'idle' });
   const [ownKey, setOwnKey] = useState(0);
   const { enabled, includeEmpty = false, reloadKey = 0 } = options;
+  const requestKey = `${token}|${itemId}|${includeEmpty}|${reloadKey}|${ownKey}`;
+  // El estado recuerda a qué petición responde: si no es la actual, se está cargando.
+  const [state, setState] = useState<{ key: string; value: LotsState }>({ key: '', value: { status: 'idle' } });
   useEffect(() => {
-    if (!enabled || !itemId) {
-      setState({ status: 'idle' });
-      return;
-    }
+    if (!enabled || !itemId) return;
     let cancelled = false;
-    setState({ status: 'loading' });
     listInventoryLots(token, itemId, { includeEmpty })
       .then((lots) => {
-        if (!cancelled) setState({ status: 'ready', lots });
+        if (!cancelled) setState({ key: requestKey, value: { status: 'ready', lots } });
       })
       .catch((err: unknown) => {
-        if (!cancelled) setState({ status: 'error', message: apiErrorMessage(err, lotsCopy.error) });
+        if (!cancelled) {
+          setState({ key: requestKey, value: { status: 'error', message: apiErrorMessage(err, lotsCopy.error) } });
+        }
       });
     return () => {
       cancelled = true;
     };
-  }, [token, itemId, enabled, includeEmpty, reloadKey, ownKey]);
-  return { ...state, reload: () => setOwnKey((k) => k + 1) };
+  }, [token, itemId, enabled, includeEmpty, requestKey]);
+  const reload = () => setOwnKey((k) => k + 1);
+  if (!enabled || !itemId) return { status: 'idle', reload };
+  return { ...(state.key === requestKey ? state.value : { status: 'loading' }), reload };
 }
 
 const lotsCopy = { error: 'No pudimos cargar los lotes.' };

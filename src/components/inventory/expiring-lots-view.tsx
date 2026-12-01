@@ -79,26 +79,30 @@ export function ExpiringLotsView({ token }: { token: string }) {
     (data?.items ?? []).map((l) => l.locationId),
   );
 
+  // Se pide con las sedes ya leídas: así la sede activa no cambia a mitad y no hay dos lecturas.
+  const scopeReady = locations.status !== 'loading';
   useEffect(() => {
-    if (days === null) return;
+    if (days === null || !scopeReady) return;
     let cancelled = false;
-    setLoading(true);
-    listExpiringLots(token, days)
-      .then((res) => {
+    async function run() {
+      setLoading(true);
+      try {
+        const res = await listExpiringLots(token, days);
         if (cancelled) return;
         setData(res);
         setError(null);
-      })
-      .catch((err: unknown) => {
+      } catch (err) {
         if (!cancelled) setError(inventoryErrorMessage(err, copy.loadError));
-      })
-      .finally(() => {
+      }
+      finally {
         if (!cancelled) setLoading(false);
-      });
+      }
+    }
+    void run();
     return () => {
       cancelled = true;
     };
-  }, [token, days, activeLocationId, reloadKey]);
+  }, [token, days, scopeReady, activeLocationId, reloadKey]);
 
   const items = data?.items ?? [];
   const expired = items.filter((l) => l.expired).length;

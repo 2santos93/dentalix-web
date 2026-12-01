@@ -35,15 +35,18 @@ export function StockValuationSummary({ token, scopeKey }: { token: string; scop
 
   useEffect(() => {
     let cancelled = false;
-    setData(null);
-    setError(null);
-    getStockValuation(token)
-      .then((res) => {
-        if (!cancelled) setData(res);
-      })
-      .catch((err: unknown) => {
+    async function run() {
+      setData(null);
+      setError(null);
+      try {
+        const res = await getStockValuation(token);
+        if (cancelled) return;
+        setData(res);
+      } catch (err) {
         if (!cancelled) setError(apiErrorMessage(err, copy.error));
-      });
+      }
+    }
+    void run();
     return () => {
       cancelled = true;
     };

@@ -124,25 +124,30 @@ export function useToOrder(token: string) {
   const activeLocationId = locations.status === 'ready' ? locations.activeLocationId : null;
   const multiLocation = locations.status === 'ready' && activeLocationId === null && locations.locations.length > 1;
 
+  // Se pide con las sedes ya leídas: así la sede activa no cambia a mitad y no hay dos lecturas.
+  const scopeReady = locations.status !== 'loading';
   useEffect(() => {
+    if (!scopeReady) return;
     let cancelled = false;
-    setLoading(true);
-    getToOrder(token)
-      .then((res) => {
+    async function run() {
+      setLoading(true);
+      try {
+        const res = await getToOrder(token);
         if (cancelled) return;
         setData(res);
         setError(null);
-      })
-      .catch((err: unknown) => {
+      } catch (err) {
         if (!cancelled) setError(inventoryErrorMessage(err, copy.loadError));
-      })
-      .finally(() => {
+      }
+      finally {
         if (!cancelled) setLoading(false);
-      });
+      }
+    }
+    void run();
     return () => {
       cancelled = true;
     };
-  }, [token, activeLocationId, reloadKey]);
+  }, [token, scopeReady, activeLocationId, reloadKey]);
 
   return { data, error, loading, reload: () => setReloadKey((k) => k + 1), multiLocation };
 }

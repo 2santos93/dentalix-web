@@ -14,6 +14,8 @@ import {
   deleteInventoryItem,
   recordInventoryMovementDetailed,
   listInventoryMovements,
+  listInventoryLots,
+  getStockValuation,
   type InventoryItem,
 } from '@/lib/inventory/inventory-api';
 
@@ -40,6 +42,8 @@ const mockedUpdate = updateInventoryItem as jest.MockedFunction<typeof updateInv
 const mockedDelete = deleteInventoryItem as jest.MockedFunction<typeof deleteInventoryItem>;
 const mockedRecord = recordInventoryMovementDetailed as jest.MockedFunction<typeof recordInventoryMovementDetailed>;
 const mockedListMovements = listInventoryMovements as jest.MockedFunction<typeof listInventoryMovements>;
+const mockedLots = listInventoryLots as jest.MockedFunction<typeof listInventoryLots>;
+const mockedValuation = getStockValuation as jest.MockedFunction<typeof getStockValuation>;
 
 const guantes = {
   id: 'i1', name: 'Guantes de nitrilo', sku: 'GUA-N', unit: 'caja', minStock: 5,
@@ -69,6 +73,8 @@ beforeEach(() => {
   mockedDelete.mockReset();
   mockedRecord.mockReset();
   mockedListMovements.mockReset();
+  mockedLots.mockReset().mockResolvedValue([]);
+  mockedValuation.mockReset().mockResolvedValue({ locations: [] });
   mockedLocations
     .mockReset()
     .mockResolvedValue([clinicLocation({ id: 'sede-norte', name: 'Sede Norte' }), clinicLocation({ id: 'sede-sur', name: 'Sede Sur' })]);
@@ -486,5 +492,126 @@ describe('historial de movimientos con el formato de la sede (DX-354b)', () => {
     expect(await within(dialog).findAllByText(/No se pudo saber el formato regional o el reloj de la sede/)).toHaveLength(1);
     expect(within(dialog).getAllByText('Sin dato').length).toBeGreaterThan(0);
     expect(dialog).not.toHaveTextContent('2026');
+  });
+});
+
+describe('DX-078: semáforo, caducidad y roles', () => {
+  const lidocaina = {
+    ...guantes,
+    id: 'i9',
+    name: 'Lidocaína 2% con epinefrina',
+    unit: 'cartucho',
+    minStock: 20,
+    stock: 74,
+    lowStock: false,
+    stockStatus: 'OK' as const,
+    tracksLots: true,
+    nextExpiry: { lotId: 'l1', lotNumber: 'LD-2405', expiresOn: '2020-01-15', quantity: 12 },
+  };
+  const sinStock = { ...gasa, id: 'i10', name: 'Eyectores de saliva', stock: 0, lowStock: true, stockStatus: 'OUT' as const };
+
+  it('pinta el semáforo (sin stock / bajo mínimo / suficiente) y la columna «Caduca» con el caducado', async () => {
+    mockedList.mockResolvedValue(page([lidocaina, guantes, sinStock]));
+    render(<InventoryView token={ADMIN_TOKEN} />);
+    const table = await screen.findByRole('table', { name: /inventario/i });
+    expect(within(table).getByRole('columnheader', { name: 'Caduca' })).toBeInTheDocument();
+    const lido = within(table).getByRole('row', { name: /lidocaína/i });
+    expect(lido).toHaveTextContent('Suficiente');
+    expect(lido).toHaveTextContent('Lote LD-2405');
+    expect(await within(lido).findByText('Caducado')).toBeInTheDocument();
+    expect(within(table).getByRole('row', { name: /guantes/i })).toHaveTextContent('Bajo mínimo');
+    expect(within(table).getByRole('row', { name: /eyectores/i })).toHaveTextContent('Sin stock');
+  });
+
+  it('el ADMIN ve la valoración del stock y las vistas del inventario', async () => {
+    mockedList.mockResolvedValue(page([guantes]));
+    mockedValuation.mockResolvedValue({
+      locations: [
+        { locationId: 'sede-norte', locationName: 'Sede Norte', currency: 'USD', total: 412.35, lotLines: 4, itemLines: 5, uncostedLines: 1 },
+      ],
+    });
+    render(<InventoryView token={ADMIN_TOKEN} />);
+    const valuation = await screen.findByTestId('inventory-valuation');
+    expect(within(valuation).getByRole('heading', { name: 'Stock valorado' })).toBeInTheDocument();
+    expect(await within(valuation).findByText('Sede Norte')).toBeInTheDocument();
+    expect(valuation).toHaveTextContent('1 línea con existencias no tiene coste y no suma.');
+    const nav = screen.getByRole('navigation', { name: 'Vistas del inventario' });
+    expect(within(nav).getByRole('link', { name: /caducan pronto/i })).toHaveAttribute('href', '/inventory/caducan-pronto');
+    expect(within(nav).getByRole('link', { name: /por pedir/i })).toHaveAttribute('href', '/inventory/por-pedir');
+    expect(within(nav).getByRole('link', { name: /proveedores/i })).toHaveAttribute('href', '/inventory/proveedores');
+  });
+
+  it('la asistente registra movimientos pero no ve la valoración ni el coste', async () => {
+    const user = setupUser();
+    mockedList.mockResolvedValue(page([guantes]));
+    render(<InventoryView token={tokenForRole('ASSISTANT')} />);
+    await screen.findByRole('table', { name: /inventario/i });
+    expect(screen.queryByTestId('inventory-valuation')).not.toBeInTheDocument();
+    expect(mockedValuation).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: /agregar insumo/i })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /agregar insumo/i }));
+    expect(screen.queryByLabelText(/coste de referencia/i)).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/proveedor habitual/i)).toBeInTheDocument();
+  });
+
+  it('recepción lee el inventario sin botones de ajuste ni coste', async () => {
+    const user = setupUser();
+    mockedList.mockResolvedValue(page([guantes]));
+    render(<InventoryView token={tokenForRole('RECEPTION')} />);
+    await screen.findByRole('table', { name: /inventario/i });
+    expect(screen.getByText(/solo lectura/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /agregar insumo/i })).not.toBeInTheDocument();
+    expect(screen.queryByTestId('inventory-valuation')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /acciones de guantes/i }));
+    const menu = within(await screen.findByRole('menu'));
+    expect(menu.getByRole('menuitem', { name: /ver historial/i })).toBeInTheDocument();
+    expect(menu.queryByRole('menuitem', { name: /registrar movimiento/i })).not.toBeInTheDocument();
+    expect(menu.queryByRole('menuitem', { name: /editar/i })).not.toBeInTheDocument();
+    expect(menu.queryByRole('menuitem', { name: /eliminar/i })).not.toBeInTheDocument();
+  });
+
+  it('una entrada de un insumo con lotes sin lote ni caducidad no llega a la API', async () => {
+    const user = setupUser();
+    mockedList.mockResolvedValue(page([lidocaina]));
+    render(<InventoryView token={ADMIN_TOKEN} />);
+    await screen.findByRole('table', { name: /inventario/i });
+    await user.click(screen.getByRole('button', { name: /acciones de lidocaína/i }));
+    await user.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: /registrar movimiento/i }));
+    await user.type(screen.getByLabelText(/cantidad/i), '10');
+    await user.click(screen.getByRole('button', { name: /^registrar$/i }));
+    expect(
+      await screen.findByText(
+        'Este insumo controla lotes: indica el número de lote y la fecha de caducidad de la entrada.',
+      ),
+    ).toBeInTheDocument();
+    expect(mockedRecord).not.toHaveBeenCalled();
+  });
+
+  it('una salida FEFO dice de qué lotes se descontó', async () => {
+    const user = setupUser();
+    mockedList.mockResolvedValue(page([lidocaina]));
+    mockedLots.mockResolvedValue([
+      { id: 'l2', itemId: 'i9', lotNumber: 'LD-2411', expiresOn: '2026-12-21', quantity: 7, createdAt: '2026-10-01T00:00:00.000Z' },
+      { id: 'l3', itemId: 'i9', lotNumber: 'LD-2502', expiresOn: '2027-08-01', quantity: 55, createdAt: '2026-10-01T00:00:00.000Z' },
+    ]);
+    const mov = (id: string, lotNumber: string, quantity: number) => ({
+      id, itemId: 'i9', type: 'OUT' as const, quantity, reason: null, lotId: id, lotNumber, lotExpiresOn: '2026-12-21',
+      occurredAt: '2026-12-01T12:00:00.000Z', createdById: null, createdAt: '2026-12-01T12:00:00.000Z',
+    });
+    mockedRecord.mockResolvedValue({ ...mov('m1', 'LD-2411', 7), movements: [mov('m1', 'LD-2411', 7), mov('m2', 'LD-2502', 2)] });
+    render(<InventoryView token={ADMIN_TOKEN} />);
+    await screen.findByRole('table', { name: /inventario/i });
+    await user.click(screen.getByRole('button', { name: /acciones de lidocaína/i }));
+    await user.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: /registrar movimiento/i }));
+    await user.selectOptions(screen.getByLabelText(/tipo/i), 'OUT');
+    const lot = await screen.findByLabelText(/^lote$/i);
+    await waitFor(() => expect(lot).toBeEnabled());
+    expect(within(lot).getByRole('option', { name: 'Automático: primero el que caduca antes' })).toBeInTheDocument();
+    expect(screen.getByText(/los lotes caducados nunca se descuentan solos/i)).toBeInTheDocument();
+    await user.type(screen.getByLabelText(/cantidad/i), '9');
+    await user.click(screen.getByRole('button', { name: /^registrar$/i }));
+    await waitFor(() => expect(mockedRecord).toHaveBeenCalledWith(ADMIN_TOKEN, 'i9', { type: 'OUT', quantity: 9 }));
+    expect(await screen.findByText('Lote LD-2411: 7 cartucho')).toBeInTheDocument();
+    expect(screen.getByText('Lote LD-2502: 2 cartucho')).toBeInTheDocument();
   });
 });

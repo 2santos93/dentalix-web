@@ -119,7 +119,8 @@ export function MovementFields({
               id={id('lot-number')}
               type="text"
               maxLength={60}
-              required
+              // Sin `required` nativo: el aviso es el de la API, en español y junto al formulario.
+              aria-required
               placeholder={copy.lotNumberPlaceholder}
               value={draft.lotNumber}
               onChange={(e) => set('lotNumber', e.target.value)}
@@ -130,7 +131,6 @@ export function MovementFields({
               id={id('expires-on')}
               value={draft.expiresOn || null}
               onChange={(value) => set('expiresOn', value ?? '')}
-              required
             />
           </FormField>
         </div>

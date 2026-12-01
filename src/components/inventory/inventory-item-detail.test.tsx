@@ -3,6 +3,7 @@ import { tokenForRole } from '@/lib/test/data-consents';
 import { clearSessionStore } from '@/lib/session/session-store';
 import userEvent from '@testing-library/user-event';
 import { InventoryItem } from './inventory-item-detail';
+import { ApiError } from '@/lib/api/api-error';
 import { listLocations } from '@/lib/locations/locations-api';
 import { clinicLocation } from '@/lib/test/locations';
 import { dateIn, STAMP_SEDES } from '@/lib/test/stamp';
@@ -227,5 +228,100 @@ describe('InventoryItem', () => {
       await screen.findByText('Jeringas');
       expect(screen.queryByText(/No se pudo saber el formato regional/)).not.toBeInTheDocument();
     });
+  });
+});
+
+describe('InventoryItem — DX-078 (lotes, coste y roles)', () => {
+  const mockedLots = jest.requireMock('../../lib/inventory/inventory-api').listInventoryLots as jest.Mock;
+  const lots = [
+    { id: 'l1', itemId: 'item1', lotNumber: 'LD-2405', expiresOn: '2020-11-16', unitCost: 0.8, quantity: 12, createdAt: '2026-01-01T00:00:00.000Z' },
+    { id: 'l2', itemId: 'item1', lotNumber: 'LD-2502', expiresOn: '2099-08-01', unitCost: 0.85, quantity: 40, createdAt: '2026-01-01T00:00:00.000Z' },
+  ];
+  const withLots = (over: Partial<ItemDetail> = {}) =>
+    detail({
+      name: 'Lidocaína 2%',
+      unit: 'cartucho',
+      tracksLots: true,
+      locationId: STAMP_SEDES.caracas.id,
+      stock: 52,
+      minStock: 20,
+      stockStatus: 'OK',
+      unitCost: 0.85,
+      supplierId: 's1',
+      supplierName: 'Insumos Odontológicos del Caribe',
+      maxStock: 150,
+      ...over,
+    });
+
+  beforeEach(() => {
+    mockedGetItem.mockReset();
+    mockedLots.mockReset().mockResolvedValue(lots);
+    mockedLocations.mockReset().mockResolvedValue([STAMP_SEDES.caracas]);
+  });
+
+  it('la pestaña «Lotes» lista los lotes con su caducidad, el caducado marcado y la nota de FEFO', async () => {
+    mockedGetItem.mockResolvedValue(withLots());
+    render(<InventoryItem token={ADMIN_TOKEN} id="item1" />);
+    expect(await screen.findByRole('tab', { name: 'Lotes' })).toHaveAttribute('aria-selected', 'true');
+    const table = await screen.findByRole('table', { name: 'Lotes' });
+    expect(within(table).getByRole('row', { name: /LD-2405/ })).toHaveTextContent('Caducado');
+    expect(within(table).getByRole('row', { name: /LD-2502/ })).toHaveTextContent('Vigente');
+    expect(screen.getByText(/un lote caducado no se descuenta solo/i)).toBeInTheDocument();
+    expect(screen.getByText('Insumos Odontológicos del Caribe')).toBeInTheDocument();
+  });
+
+  it('el ADMIN ve el coste de referencia y el de cada lote', async () => {
+    mockedGetItem.mockResolvedValue(withLots());
+    render(<InventoryItem token={ADMIN_TOKEN} id="item1" />);
+    await screen.findByRole('table', { name: 'Lotes' });
+    expect(screen.getByText('Coste de referencia')).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Coste unitario' })).toBeInTheDocument();
+  });
+
+  it('la asistente no ve costes (la API ni los manda) pero registra movimientos', async () => {
+    const noCost = withLots();
+    delete noCost.unitCost;
+    mockedGetItem.mockResolvedValue(noCost);
+    mockedLots.mockResolvedValue(
+      lots.map((l) => {
+        const lot: Partial<(typeof lots)[number]> = { ...l };
+        delete lot.unitCost;
+        return lot;
+      }),
+    );
+    render(<InventoryItem token={tokenForRole('ASSISTANT')} id="item1" />);
+    await screen.findByRole('table', { name: 'Lotes' });
+    expect(screen.queryByText('Coste de referencia')).not.toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'Coste unitario' })).not.toBeInTheDocument();
+    expect(screen.getByRole('form', { name: 'Registrar movimiento' })).toBeInTheDocument();
+    expect(screen.queryByLabelText(/coste unitario/i)).not.toBeInTheDocument();
+  });
+
+  it('recepción ve la ficha en solo lectura: sin formulario, sin editar ni eliminar', async () => {
+    mockedGetItem.mockResolvedValue(withLots());
+    render(<InventoryItem token={tokenForRole('RECEPTION')} id="item1" />);
+    expect(await screen.findByText(/solo lectura/i)).toBeInTheDocument();
+    expect(screen.queryByRole('form', { name: 'Registrar movimiento' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /editar/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /eliminar/i })).not.toBeInTheDocument();
+  });
+
+  it('el 409 de lote sin stock sale en español, junto al formulario', async () => {
+    mockedGetItem.mockResolvedValue(withLots());
+    const msg = 'El lote LD-2405 solo tiene 12 unidad: la salida lo dejaría en negativo.';
+    mockedRecord.mockRejectedValue(
+      new ApiError(409, msg, { code: 'INVENTORY_LOT_INSUFFICIENT', messages: [msg] }),
+    );
+    const user = userEvent.setup();
+    render(<InventoryItem token={ADMIN_TOKEN} id="item1" />);
+    const form = await screen.findByRole('form', { name: 'Registrar movimiento' });
+    await user.selectOptions(within(form).getByLabelText(/tipo/i), 'OUT');
+    const lot = within(form).getByLabelText(/^lote$/i);
+    await waitFor(() => expect(lot).toBeEnabled());
+    await user.selectOptions(lot, 'l1');
+    await user.type(within(form).getByLabelText(/cantidad/i), '20');
+    await user.click(within(form).getByRole('button', { name: 'Registrar' }));
+    expect(await within(form).findByText(msg)).toBeInTheDocument();
+    expect(mockedRecord).toHaveBeenCalledWith(ADMIN_TOKEN, 'item1', { type: 'OUT', quantity: 20, lotId: 'l1' });
   });
 });
