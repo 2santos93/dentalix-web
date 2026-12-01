@@ -30600,11 +30600,8 @@ export interface components {
              * @example 20
              */
             maxStock?: number | null;
-            /**
-             * @description Si el insumo controla lotes con caducidad. Solo se cambia con el stock a 0 (409 INVENTORY_TRACKS_LOTS_STOCK).
-             * @default false
-             */
-            tracksLots: boolean;
+            /** @description Si el insumo controla lotes con caducidad. Si no se envía, false al crear y sin cambios al editar. Solo se cambia con el stock a 0 (409 INVENTORY_TRACKS_LOTS_STOCK). Sin `default` en el esquema: openapi-typescript lo volvería obligatorio en la web. */
+            tracksLots?: boolean;
         };
         InventoryMovementDto: {
             /** Format: uuid */
@@ -30738,11 +30735,8 @@ export interface components {
              * @example 20
              */
             maxStock?: number | null;
-            /**
-             * @description Si el insumo controla lotes con caducidad. Solo se cambia con el stock a 0 (409 INVENTORY_TRACKS_LOTS_STOCK).
-             * @default false
-             */
-            tracksLots: boolean;
+            /** @description Si el insumo controla lotes con caducidad. Si no se envía, false al crear y sin cambios al editar. Solo se cambia con el stock a 0 (409 INVENTORY_TRACKS_LOTS_STOCK). Sin `default` en el esquema: openapi-typescript lo volvería obligatorio en la web. */
+            tracksLots?: boolean;
         };
         RecordInventoryMovementDto: {
             /** @enum {string} */
