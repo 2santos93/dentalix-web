@@ -177,7 +177,7 @@ test('409 en español al sacar de un lote más de lo que tiene', async ({ page }
   await lot.selectOption(expiredLot!);
   await form.getByLabel('Cantidad').fill('50');
   await form.getByRole('button', { name: 'Registrar' }).click();
-  await expect(form.getByText('El lote LD-2405 solo tiene 12 unidad: la salida lo dejaría en negativo.')).toBeVisible();
+  await expect(form.getByText('El lote LD-2405 solo tiene 12 cartucho: la salida lo dejaría en negativo.')).toBeVisible();
   await expectNoHorizontalScroll(page);
   await shot(page, 'detalle-409', 390);
 });
@@ -280,7 +280,9 @@ test('recepción ve el inventario en solo lectura, sin botones de ajuste ni cost
   await expect(page.getByText('Coste de referencia')).toHaveCount(0);
 
   await page.goto(`${origin}/inventory/proveedores`);
-  await expect(page.getByRole('row', { name: new RegExp(SUPPLIER) })).toBeVisible({ timeout: 20_000 });
+  // A 390 px la lista es de tarjetas: se busca por el texto.
+  await expect(page.locator('main').getByText(SUPPLIER).first()).toBeVisible({ timeout: 20_000 });
+  await shot(page, 'proveedores-recepcion', 390);
   await expect(page.getByRole('button', { name: 'Agregar proveedor' })).toHaveCount(0);
   expect(denied).toEqual([]);
 });
@@ -294,7 +296,7 @@ test('el ADMIN ve el coste: valoración, coste de referencia y estimado de «Por
   await expect(valuation).toContainText(/US\$|USD/);
   await shot(page, 'inventario-admin', 1440);
   await page.goto(`${origin}/inventory/${glovesId}`);
-  await expect(page.getByText('Coste de referencia')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText('Coste de referencia', { exact: true }).first()).toBeVisible({ timeout: 20_000 });
   await page.goto(`${origin}/inventory/por-pedir`);
   await expect(page.getByRole('columnheader', { name: 'Coste estimado' }).first()).toBeVisible({ timeout: 20_000 });
   await expect(page.getByTestId('to-order-group').first()).toContainText(/Estimado: /);
