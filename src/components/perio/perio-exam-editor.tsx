@@ -1,16 +1,21 @@
 'use client';
 import * as React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, CheckCircle2, Save, Trash2 } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, FileText, Save, Trash2 } from 'lucide-react';
 import { ApiError } from '@/lib/api/client';
-import { 
+import {
+  DEFAULT_PERIO_THRESHOLDS,
+  PERIO_NOTES_MAX,
   deletePerioExam,
   finalizePerioExam,
   getPerioExam,
+  perioReportPrintHref,
   savePerioMeasures,
+  updatePerioNotes,
   type PerioExamDetail,
   type PerioSite,
-  perioErrorMessage
+  type PerioThresholds,
+  perioErrorMessage,
 } from '@/lib/perio/perio-api';
 import {
   EMPTY_SITE,
@@ -18,6 +23,7 @@ import {
   computeDraftIndices,
   draftFromExam,
   emptyDraft,
+  legacyFurcationKeys,
   siteKey,
   toSavePayload,
   withAbsentTeeth,
@@ -34,6 +40,9 @@ import { InlineError } from '@/components/errors/inline-error';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Textarea } from '@/components/ui/textarea';
+import { FormField } from '@/components/shared/form-field';
+import { ExternalLink } from '@/components/shared/external-link';
 import { PerioChart, createPerioKeyboard } from './perio-chart';
 import { PerioKeyboardHelp } from './perio-keyboard-help';
 import { loadAbsentTeeth } from '@/lib/perio/absent-teeth';
@@ -82,8 +91,15 @@ const copy = {
   indicesPrevious: 'Anterior',
   bop: 'Sangrado (BOP)',
   plaque: 'Placa',
-  deep4: 'Sitios ≥ 4 mm',
-  deep6: 'Sitios ≥ 6 mm',
+  alert: (mm: number) => `Sitios ≥ ${mm} mm (alerta)`,
+  severe: (mm: number) => `Sitios ≥ ${mm} mm (severo)`,
+  notes: 'Notas del examen',
+  notesHint: (max: number) => `Se guardan con «Guardar». Hasta ${max} caracteres.`,
+  notesTooLong: (max: number) => `Las notas no pueden superar ${max} caracteres.`,
+  notesHeading: 'Notas',
+  report: 'Informe para el paciente',
+  legend: (alert: number, severe: number) =>
+    `Sondaje en ámbar: bolsa en alerta (≥ ${alert} mm). En rojo: bolsa severa (≥ ${severe} mm).`,
   examined: 'Sitios examinados',
   convention:
     'NIC = sondaje + recesión. Recesión positiva: margen gingival por debajo de la unión amelocementaria; negativa: por encima.',
@@ -148,6 +164,9 @@ export function PerioExamEditor({
   const [draft, setDraft] = useState<PerioDraft>(emptyDraft);
   const [dirtySites, setDirtySites] = useState<Set<string>>(new Set());
   const [dirtyTeeth, setDirtyTeeth] = useState<Set<number>>(new Set());
+  // DX-066: notas editables del borrador (PATCH si es lo único que cambió).
+  const [notes, setNotes] = useState('');
+  const [notesDirty, setNotesDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [savedNotice, setSavedNotice] = useState(false);
@@ -174,7 +193,11 @@ export function PerioExamEditor({
     [draft, absentTeeth, readOnly],
   );
   const shownDraft = absentDefaults.draft;
-  const dirty = dirtySites.size > 0 || dirtyTeeth.size > 0;
+  const measuresDirty = dirtySites.size > 0 || dirtyTeeth.size > 0;
+  const dirty = measuresDirty || notesDirty;
+  const notesTooLong = notes.length > PERIO_NOTES_MAX;
+  // Los umbrales de la clínica llegan con el detalle (se aplican al leer).
+  const thresholds: PerioThresholds = exam?.thresholds ?? DEFAULT_PERIO_THRESHOLDS;
   // Mientras una escritura está en vuelo la rejilla no admite cambios: la
   // respuesta reemplaza el borrador y lo tecleado entretanto se perdería.
   const busy = saving || finalizing || deleting;
@@ -184,6 +207,8 @@ export function PerioExamEditor({
     setDraft(draftFromExam(detail));
     setDirtySites(new Set());
     setDirtyTeeth(new Set());
+    setNotes(detail.notes ?? '');
+    setNotesDirty(false);
   }, []);
 
   useEffect(() => {
@@ -305,15 +330,28 @@ export function PerioExamEditor({
   async function save(): Promise<boolean> {
     const implied = absentDefaults.implied;
     if (!dirty && implied.length === 0) return true;
+    if (notesTooLong) {
+      setActionError(copy.notesTooLong(PERIO_NOTES_MAX));
+      return false;
+    }
     setSaving(true);
     setActionError(null);
     try {
-      const detail = await savePerioMeasures(
-        token,
-        patientId,
-        examId,
-        toSavePayload(shownDraft, dirtySites, new Set([...dirtyTeeth, ...implied])),
-      );
+      const notesValue = notes.trim() === '' ? null : notes;
+      const detail =
+        !measuresDirty && implied.length === 0
+          ? // Solo cambiaron las notas: PATCH (DX-066).
+            await updatePerioNotes(token, patientId, examId, notesValue)
+          : await savePerioMeasures(token, patientId, examId, {
+              ...toSavePayload(
+                shownDraft,
+                // DX-066: una furca heredada en un sitio que ya no la admite
+                // viaja con `null` (si no, la API daría 400).
+                new Set([...dirtySites, ...legacyFurcationKeys(shownDraft)]),
+                new Set([...dirtyTeeth, ...implied]),
+              ),
+              ...(notesDirty ? { notes: notesValue } : {}),
+            });
       adopt(detail);
       setSavedNotice(true);
       onChanged();
@@ -373,7 +411,7 @@ export function PerioExamEditor({
     else onBack();
   }
 
-  const indices = useMemo(() => computeDraftIndices(shownDraft), [shownDraft]);
+  const indices = useMemo(() => computeDraftIndices(shownDraft, thresholds), [shownDraft, thresholds]);
   const absentSkipped = [...absentTeeth]
     .filter((fdi) => shownDraft.teeth.get(fdi)?.skipped)
     .sort((a, b) => a - b);
@@ -411,8 +449,21 @@ export function PerioExamEditor({
                   <StatusBadge kind="perioExam" status={exam.status} />
                 </div>
                 <p className="text-sm text-muted">{copy.by(exam.providerName)}</p>
-                {exam.notes ? <p className="max-w-[68ch] text-sm text-ink">{exam.notes}</p> : null}
+                {readOnly && exam.notes ? (
+                  <div className="mt-1 flex max-w-[68ch] flex-col gap-0.5">
+                    <h3 className="text-xs font-semibold text-muted">{copy.notesHeading}</h3>
+                    <p className="whitespace-pre-line text-sm text-ink">{exam.notes}</p>
+                  </div>
+                ) : null}
               </div>
+              {readOnly ? (
+                <Button asChild variant="secondary" className="w-full sm:w-auto">
+                  <ExternalLink href={perioReportPrintHref(patientId, exam.id)}>
+                    <FileText aria-hidden />
+                    {copy.report}
+                  </ExternalLink>
+                </Button>
+              ) : null}
               {!readOnly ? (
                 <div className="flex flex-col gap-2 sm:flex-row">
                   <Button
@@ -460,7 +511,30 @@ export function PerioExamEditor({
                 {copy.readOnly}
               </p>
             ) : (
-              <PerioKeyboardHelp />
+              <>
+                <FormField
+                  htmlFor={`perio-notes-${exam.id}`}
+                  label={copy.notes}
+                  hint={copy.notesHint(PERIO_NOTES_MAX)}
+                  error={notesTooLong ? copy.notesTooLong(PERIO_NOTES_MAX) : null}
+                  className="max-w-[68ch]"
+                >
+                  <Textarea
+                    id={`perio-notes-${exam.id}`}
+                    rows={2}
+                    autoGrow
+                    value={notes}
+                    disabled={busy}
+                    aria-invalid={notesTooLong || undefined}
+                    onChange={(e) => {
+                      setNotes(e.target.value);
+                      setNotesDirty(e.target.value !== (exam.notes ?? ''));
+                      setSavedNotice(false);
+                    }}
+                  />
+                </FormField>
+                <PerioKeyboardHelp />
+              </>
             )}
 
             <div aria-live="polite" className="text-sm">
@@ -503,7 +577,9 @@ export function PerioExamEditor({
               current={indices}
               previous={comparing && previousExam ? previousExam.indices : null}
               fmt={readyFormat(sedeFormat)}
+              thresholds={thresholds}
             />
+            <p className="text-xs text-muted">{copy.legend(thresholds.pdAlertMm, thresholds.pdSevereMm)}</p>
 
             {!readOnly && absentSkipped.length > 0 ? (
               <p className="text-sm text-muted">{copy.absentNote(listTeeth(absentSkipped))}</p>
@@ -518,6 +594,7 @@ export function PerioExamEditor({
               previousProbing={previousProbing}
               keyboard={keyboard}
               absentTeeth={absentTeeth}
+              thresholds={thresholds}
             />
             <PerioChart
               arch="lower"
@@ -528,6 +605,7 @@ export function PerioExamEditor({
               previousProbing={previousProbing}
               keyboard={keyboard}
               absentTeeth={absentTeeth}
+              thresholds={thresholds}
             />
             <p className="text-xs text-muted">{copy.convention}</p>
           </div>
@@ -577,7 +655,7 @@ function listTeeth(teeth: readonly number[]): string {
 
 const INDEX_ROWS: {
   key: keyof DraftIndices;
-  label: string;
+  label: string | ((t: PerioThresholds) => string);
   percent?: boolean;
   lowerIsBetter: boolean;
 }[] = [
@@ -588,8 +666,8 @@ const INDEX_ROWS: {
     percent: true,
     lowerIsBetter: true,
   },
-  { key: 'sites4mmOrMore', label: copy.deep4, lowerIsBetter: true },
-  { key: 'sites6mmOrMore', label: copy.deep6, lowerIsBetter: true },
+  { key: 'sitesAlertOrMore', label: (t) => copy.alert(t.pdAlertMm), lowerIsBetter: true },
+  { key: 'sitesSevereOrMore', label: (t) => copy.severe(t.pdSevereMm), lowerIsBetter: true },
   { key: 'sitesExamined', label: copy.examined, lowerIsBetter: false },
 ];
 
@@ -602,10 +680,12 @@ function IndicesPanel({
   current,
   previous,
   fmt,
+  thresholds,
 }: {
   current: DraftIndices;
   previous: DraftIndices | null;
   fmt: RegionalFormat | null;
+  thresholds: PerioThresholds;
 }) {
   return (
     <section
@@ -621,7 +701,9 @@ function IndicesPanel({
             before !== null && row.lowerIsBetter && now !== before ? now < before : null;
           return (
             <div key={row.key} className="flex flex-col gap-0.5">
-              <dt className="text-xs text-muted">{row.label}</dt>
+              <dt className="text-xs text-muted">
+                {typeof row.label === 'function' ? row.label(thresholds) : row.label}
+              </dt>
               <dd className="text-lg font-semibold tabular-nums text-ink">
                 {formatIndex(now, fmt, row.percent)}
               </dd>

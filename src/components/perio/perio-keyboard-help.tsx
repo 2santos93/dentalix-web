@@ -33,7 +33,7 @@ export const PERIO_KEYS: readonly { keys: readonly string[]; label: string; does
 ];
 
 const FLAGS_NOTE =
-  'B, S, P y C funcionan en el sondaje: justo después de un dígito marcan el sitio recién sondeado; si llegaste con las flechas, la celda en la que estás. Pulsar el número de un diente lo omite o lo incluye.';
+  'B, S, P y C funcionan en el sondaje: justo después de un dígito marcan el sitio recién sondeado; si llegaste con las flechas, la celda en la que estás. Pulsar el número de un diente lo omite o lo incluye. Cada fila de marcas es una parada de Tab: dentro, ← → Inicio y Fin recorren los sitios, ↑ ↓ cambian de marca y Espacio la pone o la quita.';
 
 function Key({ children }: { children: React.ReactNode }) {
   return (

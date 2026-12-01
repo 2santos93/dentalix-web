@@ -209,6 +209,7 @@ const SETTINGS_CONTRACT: Record<string, Contract> = {
   '/settings/historia-clinica': w('PUT /medical-history/settings', 'GET /medical-history/settings'),
   '/settings/plantillas-de-evolucion': w('POST /clinical-note-templates', 'GET /clinical-note-templates'),
   '/settings/ortodoncia': w('PUT /ortho/settings', 'GET /ortho/settings'),
+  '/settings/periodontograma': w('PUT /perio/settings', 'GET /perio/settings'),
   '/settings/plantillas-de-plan': w('POST /treatment-plan-templates', 'GET /treatment-plan-templates'),
   '/settings/consentimientos': w('POST /consent-templates', 'GET /consent-templates'),
   '/settings/recetas': w('PUT /prescriptions/settings', 'GET /prescriptions/settings'),

@@ -13,6 +13,7 @@ jest.mock('../../lib/perio/perio-api', () => ({
   ...jest.requireActual('../../lib/perio/perio-api'),
   listPerioExams: jest.fn(),
   getPerioExam: jest.fn(),
+  getPerioSettings: jest.fn(() => Promise.resolve({ pdAlertMm: 4, pdSevereMm: 6 })),
 }));
 
 // DX-354b: la sede de la suite es de-DE, y los días de los exámenes salen con su formato («04.10.2026»).
@@ -191,5 +192,27 @@ describe('PerioTab', () => {
     );
     expect(mockedGet).toHaveBeenCalledWith('tok', 'p1', 'e1');
     expect(screen.getByRole('button', { name: /volver al histórico/i })).toBeInTheDocument();
+  });
+
+  it('DX-066: los umbrales de la clínica en la cabecera; «Cambiar umbrales» solo para ADMIN', async () => {
+    mockedList.mockResolvedValue([summary('e1', '2026-04-15', 'FINAL', 62.5)]);
+    const { unmount } = render(<PerioTab token={tokenFor('ADMIN')} patientId="p1" />);
+    expect(await screen.findByText('Umbrales de la clínica: alerta ≥ 4 mm · severo ≥ 6 mm.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Cambiar umbrales' })).toHaveAttribute('href', '/settings/periodontograma');
+    expect(screen.getByRole('columnheader', { name: 'Sitios ≥4 / ≥6 mm' })).toBeInTheDocument();
+    unmount();
+    render(<PerioTab token={tokenFor('DENTIST')} patientId="p1" />);
+    expect(await screen.findByText(/Umbrales de la clínica/)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Cambiar umbrales' })).not.toBeInTheDocument();
+  });
+
+  it('DX-066: «Comparar exámenes» pide al menos dos FINAL', async () => {
+    mockedList.mockResolvedValue([
+      summary('e2', '2026-10-01', 'DRAFT', 10),
+      summary('e1', '2026-04-15', 'FINAL', 62.5),
+    ]);
+    render(<PerioTab token="tok" patientId="p1" />);
+    expect(await screen.findByRole('button', { name: /Comparar exámenes/ })).toBeDisabled();
+    expect(screen.getByText('Para comparar hacen falta al menos dos exámenes finalizados.')).toBeInTheDocument();
   });
 });

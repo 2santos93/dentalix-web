@@ -30,10 +30,17 @@ describe('Índice de Ajustes (DX-282)', () => {
     ]);
   });
 
-  it('ADMIN ve las 48 pantallas de ajustes (Mi perfil incluido), cada una una sola vez', () => {
+  it('ADMIN ve las 49 pantallas de ajustes (Mi perfil incluido), cada una una sola vez', () => {
     const hrefs = hrefsFor('ADMIN');
-    expect(hrefs).toHaveLength(48);
-    expect(new Set(hrefs).size).toBe(48);
+    expect(hrefs).toHaveLength(49);
+    expect(new Set(hrefs).size).toBe(49);
+  });
+
+  it('DX-066: «Periodontograma» (umbrales) solo para ADMIN', () => {
+    expect(hrefsFor('ADMIN')).toContain('/settings/periodontograma');
+    for (const role of ['DENTIST', 'ASSISTANT', 'RECEPTION'] as const) {
+      expect(hrefsFor(role)).not.toContain('/settings/periodontograma');
+    }
   });
 
   it('la entrada de Historia clínica dice también el plazo de conservación (DX-330)', () => {

@@ -1,13 +1,23 @@
 'use client';
 import * as React from 'react';
 import { useEffect, useState } from 'react';
-import { Activity, Plus } from 'lucide-react';
-import { 
+import dynamic from 'next/dynamic';
+import Link from 'next/link';
+import { Activity, GitCompareArrows, Plus } from 'lucide-react';
+import {
+  canManagePerioSettings,
+  getPerioSettings,
   listPerioExams,
   type PerioExamDetail,
   type PerioExamSummary,
-  perioErrorMessage
+  type PerioThresholds,
+  perioErrorMessage,
 } from '@/lib/perio/perio-api';
+import { finalExams, MIN_COMPARE } from '@/lib/perio/perio-comparison';
+import { getTokenRole } from '@/lib/auth/token-role';
+import { PERIO_SETTINGS_HREF } from '@/lib/perio/perio-roles';
+import { notifyError } from '@/components/errors/notify';
+import { SectionSkeleton } from '@/components/shared/async-section';
 import { useSedeStamp } from '@/lib/locations/sede-stamp';
 import { readyFormat, useSedeFormat } from '@/lib/locations/use-sede-format';
 import { perioPercent } from '@/lib/perio/perio-percent';
@@ -18,6 +28,12 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { NewPerioExamModal } from './new-perio-exam-modal';
 import { PerioExamEditor } from './perio-exam-editor';
+
+// DX-066: la comparación (con su gráfico) llega en su propio trozo, al abrirla.
+const PerioComparisonView = dynamic(
+  () => import('./perio-comparison-view').then((m) => m.PerioComparisonView),
+  { ssr: false, loading: () => <SectionSkeleton /> },
+);
 
 const copy = {
   heading: 'Periodontograma',
@@ -34,7 +50,13 @@ const copy = {
   colStatus: 'Estado',
   colBop: 'Sangrado',
   colPlaque: 'Placa',
-  colDeep: 'Sitios ≥4 / ≥6 mm',
+  colDeep: (t: PerioThresholds | null) =>
+    t ? `Sitios ≥${t.pdAlertMm} / ≥${t.pdSevereMm} mm` : 'Sitios en alerta / severos',
+  compare: 'Comparar exámenes',
+  compareHint: 'Para comparar hacen falta al menos dos exámenes finalizados.',
+  thresholds: (t: PerioThresholds) => `Umbrales de la clínica: alerta ≥ ${t.pdAlertMm} mm · severo ≥ ${t.pdSevereMm} mm.`,
+  changeThresholds: 'Cambiar umbrales',
+  settingsError: 'No pudimos leer los umbrales de la clínica: se muestran los de fábrica.',
   open: (date: string) => `Abrir examen del ${date}`,
   openBare: 'Abrir examen',
   openShort: 'Abrir',
@@ -70,6 +92,10 @@ export function PerioTab({ token, patientId }: PerioTabProps) {
   const [openExamId, setOpenExamId] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [modalKey, setModalKey] = useState(0);
+  const [comparing, setComparing] = useState(false);
+  const [thresholds, setThresholds] = useState<PerioThresholds | null>(null);
+  const [settingsKey, setSettingsKey] = useState(0);
+  const isAdmin = canManagePerioSettings(getTokenRole(token));
   // G1-B: los porcentajes van con el formato de la sede de la pantalla; sin él, «—» y el aviso.
   const sedeFormat = useSedeFormat(token);
   const fmt = readyFormat(sedeFormat);
@@ -99,10 +125,41 @@ export function PerioTab({ token, patientId }: PerioTabProps) {
     };
   }, [token, patientId, reloadKey]);
 
+  // DX-066: los umbrales de la clínica (cabecera de la lista y aviso). Si
+  // fallan, la lista sigue siendo correcta (sus conteos ya vienen con ellos).
+  useEffect(() => {
+    let cancelled = false;
+    getPerioSettings(token)
+      .then((s) => {
+        if (!cancelled) setThresholds(s);
+      })
+      .catch(() => {
+        if (!cancelled) notifyError(copy.settingsError, { onRetry: () => setSettingsKey((k) => k + 1) });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [token, settingsKey]);
+
   function handleCreated(exam: PerioExamDetail) {
     setReloadKey((k) => k + 1);
     setOpenExamId(exam.id);
   }
+
+  if (comparing) {
+    return (
+      <PerioComparisonView
+        token={token}
+        patientId={patientId}
+        exams={exams}
+        stamp={stamp}
+        sedeFormat={sedeFormat}
+        onBack={() => setComparing(false)}
+      />
+    );
+  }
+
+  const canCompare = finalExams(exams).length >= MIN_COMPARE;
 
   if (openExamId) {
     const index = exams.findIndex((e) => e.id === openExamId);
@@ -161,18 +218,44 @@ export function PerioTab({ token, patientId }: PerioTabProps) {
           <h2 className="text-lg font-semibold text-ink">{copy.heading}</h2>
           <p className="max-w-[68ch] text-sm text-muted">{copy.support}</p>
         </div>
-        <Button
-          type="button"
-          onClick={() => {
-            setModalKey((k) => k + 1);
-            setModalOpen(true);
-          }}
-          className="w-full sm:w-auto"
-        >
-          <Plus aria-hidden />
-          {copy.newExam}
-        </Button>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          {exams.length > 0 ? (
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setComparing(true)}
+              disabled={!canCompare}
+              title={canCompare ? undefined : copy.compareHint}
+              className="w-full sm:w-auto"
+            >
+              <GitCompareArrows aria-hidden />
+              {copy.compare}
+            </Button>
+          ) : null}
+          <Button
+            type="button"
+            onClick={() => {
+              setModalKey((k) => k + 1);
+              setModalOpen(true);
+            }}
+            className="w-full sm:w-auto"
+          >
+            <Plus aria-hidden />
+            {copy.newExam}
+          </Button>
+        </div>
       </div>
+      {thresholds ? (
+        <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted">
+          <span>{copy.thresholds(thresholds)}</span>
+          {isAdmin ? (
+            <Link href={PERIO_SETTINGS_HREF} className="font-medium text-primary-text underline-offset-2 hover:underline">
+              {copy.changeThresholds}
+            </Link>
+          ) : null}
+        </p>
+      ) : null}
+      {exams.length > 0 && !canCompare ? <p className="text-xs text-muted">{copy.compareHint}</p> : null}
 
       {sedeFormat.status === 'error' ? (
         <SedeConfigError kind="locale" variant="note" onRetry={sedeFormat.retry} description={sedeFormat.message} locationId={sedeFormat.locationId} />
@@ -210,7 +293,7 @@ export function PerioTab({ token, patientId }: PerioTabProps) {
                 {copy.colPlaque}
               </th>
               <th scope="col" className="px-4 py-3 text-right font-medium text-muted">
-                {copy.colDeep}
+                {copy.colDeep(thresholds)}
               </th>
               <th scope="col" className="px-4 py-3">
                 <span className="sr-only">{copy.openShort}</span>
@@ -230,7 +313,7 @@ export function PerioTab({ token, patientId }: PerioTabProps) {
                   {pct(exam.indices.plaquePercent)}
                 </td>
                 <td className="px-4 py-3 text-right tabular-nums">
-                  {copy.deep(exam.indices.sites4mmOrMore, exam.indices.sites6mmOrMore)}
+                  {copy.deep(exam.indices.sitesAlertOrMore, exam.indices.sitesSevereOrMore)}
                 </td>
                 <td className="px-4 py-3 text-right">{openButton(exam)}</td>
               </tr>
@@ -251,8 +334,8 @@ export function PerioTab({ token, patientId }: PerioTabProps) {
               <p className="text-muted">{exam.providerName}</p>
               <p className="tabular-nums">
                 {copy.colBop}: {pct(exam.indices.bopPercent)} · {copy.colPlaque}:{' '}
-                {pct(exam.indices.plaquePercent)} · {copy.colDeep}:{' '}
-                {copy.deep(exam.indices.sites4mmOrMore, exam.indices.sites6mmOrMore)}
+                {pct(exam.indices.plaquePercent)} · {copy.colDeep(thresholds)}:{' '}
+                {copy.deep(exam.indices.sitesAlertOrMore, exam.indices.sitesSevereOrMore)}
               </p>
               {openButton(exam)}
             </li>

@@ -2,7 +2,14 @@ import {
   LOWER_TEETH,
   UPPER_TEETH,
   applyKey,
+  applyText,
   calFor,
+  furcationSiteLabel,
+  furcationSites,
+  isFurcationSite,
+  legacyFurcationKeys,
+  nextEnabledIndex,
+  probingToneLabel,
   computeDraftIndices,
   probingTrend,
   cellsInRow,
@@ -45,12 +52,109 @@ describe('arcadas y sitios', () => {
   });
 });
 
-describe('probingTone', () => {
-  it('≥4 mm en peligro (rojo), el resto normal', () => {
-    expect(probingTone(4)).toBe('danger');
-    expect(probingTone(7)).toBe('danger');
+describe('probingTone (umbrales de la clínica, DX-066)', () => {
+  it('de fábrica: ≥ 4 mm alerta, ≥ 6 mm severo, el resto normal', () => {
     expect(probingTone(3)).toBe('normal');
+    expect(probingTone(4)).toBe('alert');
+    expect(probingTone(5)).toBe('alert');
+    expect(probingTone(6)).toBe('severe');
+    expect(probingTone(9)).toBe('severe');
     expect(probingTone(null)).toBe('normal');
+  });
+
+  it('con los umbrales del ADMIN (5 y 7) cambian los colores', () => {
+    const t = { pdAlertMm: 5, pdSevereMm: 7 };
+    expect(probingTone(4, t)).toBe('normal');
+    expect(probingTone(5, t)).toBe('alert');
+    expect(probingTone(6, t)).toBe('alert');
+    expect(probingTone(7, t)).toBe('severe');
+  });
+
+  it('FE-038: el tono se dice también con palabras (aria-label)', () => {
+    expect(probingToneLabel('alert')).toBe('bolsa en alerta');
+    expect(probingToneLabel('severe')).toBe('bolsa severa');
+    expect(probingToneLabel('normal')).toBeNull();
+  });
+});
+
+describe('furca por sitio (contrato DX-066)', () => {
+  it('molares superiores: B, MP (ML) y DP (DL); inferiores: B y L; el resto, ninguno', () => {
+    expect(furcationSites(16)).toEqual(['B', 'ML', 'DL']);
+    expect(furcationSites(28)).toEqual(['B', 'ML', 'DL']);
+    expect(furcationSites(36)).toEqual(['B', 'L']);
+    expect(furcationSites(48)).toEqual(['B', 'L']);
+    expect(furcationSites(14)).toEqual([]);
+    expect(furcationSites(11)).toEqual([]);
+  });
+
+  it('por cara: vestibular solo B; palatina MP+DP; lingual L', () => {
+    expect(furcationSites(16, 'buccal')).toEqual(['B']);
+    expect(furcationSites(16, 'lingual')).toEqual(['ML', 'DL']);
+    expect(furcationSites(46, 'lingual')).toEqual(['L']);
+    expect(isFurcationSite(16, 'L')).toBe(false);
+    expect(isFurcationSite(46, 'ML')).toBe(false);
+  });
+
+  it('rótulos MP/DP en superiores', () => {
+    expect(furcationSiteLabel(26, 'ML')).toBe('MP');
+    expect(furcationSiteLabel(26, 'DL')).toBe('DP');
+    expect(furcationSiteLabel(36, 'L')).toBe('L');
+  });
+
+  it('una furca heredada fuera de sitio viaja con null; la válida, con su valor', () => {
+    const draft = emptyDraft();
+    const base = {
+      probingMm: null,
+      recessionMm: null,
+      furcation: null,
+      bleeding: false,
+      suppuration: false,
+      plaque: false,
+      calculus: false,
+    };
+    draft.sites.set('16:L', { ...base, furcation: 2 });
+    draft.sites.set('11:B', { ...base, furcation: 1 });
+    draft.sites.set('16:ML', { ...base, furcation: 1 });
+    draft.sites.set('26:DL', { ...base, furcation: 3, calculus: true });
+    expect(legacyFurcationKeys(draft).sort()).toEqual(['11:B', '16:L']);
+    const payload = toSavePayload(
+      draft,
+      new Set(['16:ML', '26:DL', ...legacyFurcationKeys(draft)]),
+      new Set(),
+    );
+    const byKey = new Map(payload.sites.map((s) => [`${s.toothFdi}:${s.site}`, s]));
+    expect(byKey.get('16:ML')?.furcation).toBe(1);
+    expect(byKey.get('26:DL')).toMatchObject({ furcation: 3, calculus: true });
+    expect(byKey.get('16:L')?.furcation).toBeNull();
+    expect(byKey.get('11:B')?.furcation).toBeNull();
+  });
+});
+
+describe('applyText (teclado virtual: beforeinput / input)', () => {
+  it('un dígito del teclado virtual fija el valor y avanza, como la tecla física', () => {
+    expect(applyText('5', null, '')).toEqual({ value: 5, advance: true, pending: '' });
+  });
+  it('«-2» o «+2» de una sola vez dan -2 y 12', () => {
+    expect(applyText('-2', null, '')).toEqual({ value: -2, advance: true, pending: '' });
+    expect(applyText('+2', null, '')).toEqual({ value: 12, advance: true, pending: '' });
+  });
+  it('sin ningún carácter válido no hace nada', () => {
+    expect(applyText('a', 3, '')).toBeNull();
+    expect(applyText('', 3, '')).toBeNull();
+  });
+});
+
+describe('nextEnabledIndex (marcas B/S/P/CALC con flechas, FE-038)', () => {
+  const disabled = (i: number) => i === 1 || i === 2;
+  it('→ y ← saltan las celdas de dientes omitidos', () => {
+    expect(nextEnabledIndex(0, 'ArrowRight', 5, disabled)).toBe(3);
+    expect(nextEnabledIndex(3, 'ArrowLeft', 5, disabled)).toBe(0);
+  });
+  it('Inicio y Fin; en el borde no se mueve', () => {
+    expect(nextEnabledIndex(3, 'Home', 5, disabled)).toBe(0);
+    expect(nextEnabledIndex(0, 'End', 5, disabled)).toBe(4);
+    expect(nextEnabledIndex(4, 'ArrowRight', 5, disabled)).toBeNull();
+    expect(nextEnabledIndex(0, 'Enter', 5, disabled)).toBeNull();
   });
 });
 
@@ -325,6 +429,15 @@ describe('computeDraftIndices', () => {
       plaquePercent: 33.3,
       sites4mmOrMore: 2,
       sites6mmOrMore: 1,
+      sitesAlertOrMore: 2,
+      sitesSevereOrMore: 1,
+    });
+    // Umbrales del ADMIN: alerta 5, severo 7. Los fijos de 4 y 6 no cambian.
+    expect(computeDraftIndices(draft, { pdAlertMm: 5, pdSevereMm: 7 })).toMatchObject({
+      sites4mmOrMore: 2,
+      sites6mmOrMore: 1,
+      sitesAlertOrMore: 1,
+      sitesSevereOrMore: 0,
     });
   });
 });
