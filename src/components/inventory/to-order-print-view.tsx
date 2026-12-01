@@ -109,20 +109,20 @@ export function ToOrderPrintView({ token }: { token: string }) {
                       {group.supplierContact ? <p className="text-sm text-muted">{group.supplierContact}</p> : null}
                     </div>
                     <div className="overflow-x-auto print:overflow-visible">
-                      <table className="w-full border-collapse text-sm">
+                      <table className="w-full table-fixed border-collapse text-sm">
                         <thead>
                           <tr className="border-b border-border text-left text-xs text-muted">
                             <th scope="col" className="py-1.5 pr-2 font-medium">{copy.colItem}</th>
-                            <th scope="col" className="py-1.5 pr-2 font-medium">{copy.colSku}</th>
-                            {multiLocation ? <th scope="col" className="py-1.5 pr-2 font-medium">{copy.colLocation}</th> : null}
-                            <th scope="col" className="py-1.5 pr-2 text-right font-medium">{copy.colStock}</th>
-                            <th scope="col" className="py-1.5 pr-2 text-right font-medium">{copy.colMin}</th>
-                            <th scope="col" className="py-1.5 pr-2 text-right font-medium">{copy.colMax}</th>
-                            <th scope="col" className="py-1.5 pr-2 text-right font-medium">{copy.colSuggested}</th>
+                            <th scope="col" className="w-[15%] py-1.5 pr-2 font-medium">{copy.colSku}</th>
+                            {multiLocation ? <th scope="col" className="w-[14%] py-1.5 pr-2 font-medium">{copy.colLocation}</th> : null}
+                            <th scope="col" className="w-[8%] py-1.5 pr-2 text-right font-medium">{copy.colStock}</th>
+                            <th scope="col" className="w-[8%] py-1.5 pr-2 text-right font-medium">{copy.colMin}</th>
+                            <th scope="col" className="w-[8%] py-1.5 pr-2 text-right font-medium">{copy.colMax}</th>
+                            <th scope="col" className="w-[14%] py-1.5 pr-2 text-right font-medium">{copy.colSuggested}</th>
                             {abilities.canSeeCost ? (
-                              <th scope="col" className="py-1.5 pr-2 text-right font-medium">{copy.colCost}</th>
+                              <th scope="col" className="w-[13%] py-1.5 pr-2 text-right font-medium">{copy.colCost}</th>
                             ) : null}
-                            <th scope="col" className="py-1.5 text-center font-medium">{copy.colReceived}</th>
+                            <th scope="col" className="w-[10%] py-1.5 text-center font-medium">{copy.colReceived}</th>
                           </tr>
                         </thead>
                         <tbody>

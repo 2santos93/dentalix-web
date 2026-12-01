@@ -616,22 +616,25 @@ export function InventoryView({ token }: InventoryViewProps) {
         meta={<InventoryScopeMarker token={token} />}
       />
 
-      {/* DX-078: las vistas del inventario (las tres abren a quien lee el inventario). */}
-      <nav aria-label={copy.shortcutsLabel} className="-mt-2 flex flex-wrap gap-2">
-        <Link href="/inventory/caducan-pronto" className={buttonVariants({ variant: 'secondary' })}>
-          <CalendarClock aria-hidden /> {copy.expiringLink}
-        </Link>
-        <Link href="/inventory/por-pedir" className={buttonVariants({ variant: 'secondary' })}>
-          <ShoppingCart aria-hidden /> {copy.toOrderLink}
-        </Link>
-        <Link href="/inventory/proveedores" className={buttonVariants({ variant: 'secondary' })}>
-          <Truck aria-hidden /> {copy.suppliersLink}
-        </Link>
-      </nav>
+      {/* DX-078: las vistas del inventario (las tres abren a quien lee el inventario)
+          y, solo para ADMIN, el stock valorado por sede. */}
+      <div className="-mt-2 mb-8 flex flex-col gap-6">
+        <nav aria-label={copy.shortcutsLabel} className="flex flex-wrap gap-2">
+          <Link href="/inventory/caducan-pronto" className={buttonVariants({ variant: 'secondary' })}>
+            <CalendarClock aria-hidden /> {copy.expiringLink}
+          </Link>
+          <Link href="/inventory/por-pedir" className={buttonVariants({ variant: 'secondary' })}>
+            <ShoppingCart aria-hidden /> {copy.toOrderLink}
+          </Link>
+          <Link href="/inventory/proveedores" className={buttonVariants({ variant: 'secondary' })}>
+            <Truck aria-hidden /> {copy.suppliersLink}
+          </Link>
+        </nav>
 
-      {abilities.canSeeCost && locations.status !== 'loading' ? (
-        <StockValuationSummary token={token} scopeKey={activeLocationId ?? 'all'} />
-      ) : null}
+        {abilities.canSeeCost && locations.status !== 'loading' ? (
+          <StockValuationSummary token={token} scopeKey={activeLocationId ?? 'all'} />
+        ) : null}
+      </div>
 
       <FormModal
         open={showForm}

@@ -4,7 +4,7 @@ import { tokenForRole } from '@/lib/test/data-consents';
 import { STAMP_SEDES } from '@/lib/test/stamp';
 import { setActiveLocationId } from '@/lib/locations/location-store';
 import { listLocations } from '@/lib/locations/locations-api';
-import { listExpiringLots } from '../../lib/inventory/inventory-api';
+import { listExpiringLots, type ExpiringLot } from '../../lib/inventory/inventory-api';
 import { ExpiringLotsView, expiringDaysError } from './expiring-lots-view';
 
 jest.mock('../../lib/locations/locations-api', () => ({ listLocations: jest.fn() }));
@@ -16,7 +16,7 @@ const mockedLocations = listLocations as jest.MockedFunction<typeof listLocation
 const mocked = listExpiringLots as jest.MockedFunction<typeof listExpiringLots>;
 const SEDE = STAMP_SEDES.caracas.id;
 
-const lot = (over: Partial<Parameters<typeof mocked.mockResolvedValue>[0]['items'][number]>) => ({
+const lot = (over: Partial<ExpiringLot>): ExpiringLot => ({
   lotId: 'l1', lotNumber: 'LD-2405', expiresOn: '2026-11-16', daysToExpiry: -15, expired: true, quantity: 12,
   itemId: 'i1', itemName: 'Lidocaína 2% con epinefrina', unit: 'cartucho', locationId: SEDE, locationName: 'Caracas',
   ...over,

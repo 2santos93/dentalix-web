@@ -17,7 +17,7 @@ export const movementFormCopy = {
   quantityLabel: 'Cantidad',
   reasonLabel: 'Motivo (opcional)',
   lotNumberLabel: 'Número de lote',
-  lotNumberPlaceholder: 'Como viene en la caja, p. ej. LD-2411',
+  lotNumberPlaceholder: 'p. ej. LD-2411',
   expiresOnLabel: 'Caducidad',
   unitCostLabel: 'Coste unitario',
   unitCostHint: 'Opcional. Sin él, la entrada toma el coste de referencia del insumo.',
@@ -32,7 +32,7 @@ export const movementFormCopy = {
     'Se descuenta primero del lote vigente que caduca antes. Los lotes caducados nunca se descuentan solos: para retirar uno, elígelo aquí.',
   adjustmentHint: 'El ajuste corrige un lote concreto: elige cuál.',
   consumedTitle: 'Movimiento registrado',
-  consumedLots: 'Se descontó de:',
+  consumedLots: { IN: 'Entró en:', OUT: 'Se descontó de:', ADJUSTMENT: 'Se ajustó:' } as Record<InventoryMovementType, string>,
   consumedLot: (number: string, qty: string, unit: string) => `Lote ${number}: ${qty} ${unit}`,
 };
 const copy = movementFormCopy;
@@ -79,6 +79,18 @@ export function MovementFields({
   const set = <K extends keyof MovementDraft>(key: K, value: MovementDraft[K]) => onChange({ ...draft, [key]: value });
   const id = (name: string) => `${idPrefix}-${name}`;
   const grid = layout === 'row' ? 'grid gap-4 sm:grid-cols-3' : 'grid gap-4 sm:grid-cols-2';
+  const costField =
+    canSeeCost && draft.type === 'IN' && currency ? (
+        <FormField htmlFor={id('unit-cost')} label={`${copy.unitCostLabel} (${currency})`} hint={copy.unitCostHint}>
+          <MoneyInput
+            id={id('unit-cost')}
+            value={draft.unitCost}
+            onValueChange={(text) => set('unitCost', text)}
+            currency={currency}
+            money={money}
+          />
+        </FormField>
+      ) : null;
 
   return (
     <>
@@ -133,8 +145,11 @@ export function MovementFields({
               onChange={(value) => set('expiresOn', value ?? '')}
             />
           </FormField>
+          {costField}
         </div>
-      ) : null}
+      ) : (
+        costField
+      )}
 
       {tracksLots && draft.type !== 'IN' ? (
         <div className="flex flex-col gap-2">
@@ -177,17 +192,6 @@ export function MovementFields({
         </div>
       ) : null}
 
-      {canSeeCost && draft.type === 'IN' && currency ? (
-        <FormField htmlFor={id('unit-cost')} label={`${copy.unitCostLabel} (${currency})`} hint={copy.unitCostHint}>
-          <MoneyInput
-            id={id('unit-cost')}
-            value={draft.unitCost}
-            onValueChange={(text) => set('unitCost', text)}
-            currency={currency}
-            money={money}
-          />
-        </FormField>
-      ) : null}
     </>
   );
 }
@@ -198,7 +202,7 @@ export function ConsumedLots({ movements, unit }: { movements: InventoryMovement
   if (withLot.length === 0) return null;
   return (
     <Callout tone="success" title={copy.consumedTitle} role="status">
-      <p>{copy.consumedLots}</p>
+      <p>{copy.consumedLots[withLot[0].type]}</p>
       <ul className="mt-1 list-disc pl-5">
         {withLot.map((m) => (
           <li key={m.id}>{copy.consumedLot(m.lotNumber ?? '', String(m.quantity), unit)}</li>

@@ -4,7 +4,6 @@ import { CalendarClock } from 'lucide-react';
 import { EXPIRING_DEFAULT_DAYS, listExpiringLots } from '@/lib/inventory/inventory-api';
 import { SectionError } from '@/components/errors/section-error';
 import { Callout } from '@/components/ui/callout';
-import { Skeleton } from '@/components/ui/skeleton';
 import { sectionLinkClass } from './today-section';
 import { useLoad } from './use-load';
 
@@ -22,7 +21,6 @@ export const expiringNoticeCopy = {
     return `${parts.join(' y ')}. Los caducados no se descuentan solos: retíralos eligiendo el lote.`;
   },
   link: 'Ver lotes',
-  loading: 'Cargando los lotes que caducan…',
   error: 'No se pudieron contar los lotes que caducan.',
 };
 const copy = expiringNoticeCopy;
@@ -36,9 +34,8 @@ const copy = expiringNoticeCopy;
 export function ExpiringLotsNotice({ token, scopeKey }: { token: string; scopeKey: string }) {
   const load = useLoad(() => listExpiringLots(token, EXPIRING_DEFAULT_DAYS), `expiring|${scopeKey}`, true, copy.error);
   if (load.status === 'error') return <SectionError description={load.message} onRetry={load.reload} />;
-  if (load.status !== 'ready') {
-    return <Skeleton role="status" aria-label={copy.loading} className="h-16 w-full rounded-xl" />;
-  }
+  // Cargando, nada: casi siempre no hay nada que avisar y un hueco que luego desaparece salta.
+  if (load.status !== 'ready') return null;
   const { total, items } = load.data;
   if (total === 0) return null;
   const expired = items.filter((l) => l.expired).length;

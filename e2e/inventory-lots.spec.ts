@@ -335,6 +335,7 @@ test('Inicio avisa de los lotes que caducan en 30 días (con los caducados)', as
     const notice = page.getByTestId('inicio-expiring-lots');
     await expect(notice.getByRole('heading', { name: '2 lotes caducan en 30 días' })).toBeVisible({ timeout: 20_000 });
     await expect(notice).toContainText('1 ya caducado y 1 por caducar');
+    await notice.scrollIntoViewIfNeeded();
     await shot(page, 'inicio-aviso', width);
   }
   await page.getByTestId('inicio-expiring-lots').getByRole('link', { name: 'Ver lotes' }).click();

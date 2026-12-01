@@ -83,11 +83,12 @@ export function ExpiringLotsView({ token }: { token: string }) {
   const scopeReady = locations.status !== 'loading';
   useEffect(() => {
     if (days === null || !scopeReady) return;
+    const requested = days;
     let cancelled = false;
     async function run() {
       setLoading(true);
       try {
-        const res = await listExpiringLots(token, days);
+        const res = await listExpiringLots(token, requested);
         if (cancelled) return;
         setData(res);
         setError(null);

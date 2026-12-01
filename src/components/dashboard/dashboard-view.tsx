@@ -143,6 +143,8 @@ export function DashboardView({ token }: DashboardViewProps) {
         <RateBacklogNotice token={token} />
         {/* DX-019: datos fiscales pendientes (solo ADMIN). */}
         <ClinicFiscalNotice token={token} />
+        {/* DX-078: «N lotes caducan en 30 días» (ADMIN y asistente; se calla sin lotes). */}
+        {canSeeBlock('expiringLots', role) ? <ExpiringLotsNotice token={token} scopeKey={scopeKey} /> : null}
 
         {/* Hoy (8) + Pendientes (4) desde xl; una columna debajo, Hoy primero. */}
         <div className="grid items-start gap-10 xl:grid-cols-12 xl:gap-6">
@@ -160,8 +162,6 @@ export function DashboardView({ token }: DashboardViewProps) {
             />
           </div>
           <div className="flex min-w-0 flex-col gap-10 xl:col-span-4">
-            {/* DX-078: «N lotes caducan en 30 días» (ADMIN y asistente; se calla sin lotes). */}
-            {canSeeBlock('expiringLots', role) ? <ExpiringLotsNotice token={token} scopeKey={scopeKey} /> : null}
             <PendingSection
               token={token}
               role={role}
