@@ -1,26 +1,33 @@
 'use client';
 import * as React from 'react';
-import { useState, type KeyboardEvent, type RefObject } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
 import { cn } from '@/lib/utils';
 import { NativeSelect } from '@/components/ui/native-select';
-import type { PerioSite } from '@/lib/perio/perio-api';
+import type { PerioSite, PerioThresholds } from '@/lib/perio/perio-api';
 import {
   ARCH_TEETH,
   EMPTY_SITE,
   EMPTY_TOOTH,
   applyKey,
+  applyText,
   calFor,
   cellsInRow,
+  furcationSiteLabel,
+  isFurcationSite,
   lingualLabel,
   moveFocus,
+  nextEnabledIndex,
   probingTone,
+  probingToneLabel,
   toothOfCell,
   probingTrend,
   siteKey,
   siteShortLabel,
   sitesForRow,
   type CellRef,
+  type FlagKey,
   type FocusMove,
+  type KeyResult,
   type PendingPrefix,
   type PerioArch,
   type PerioDraft,
@@ -48,7 +55,8 @@ const copy = {
   skip: (fdi: number) => `Omitir diente ${fdi}`,
   restore: (fdi: number) => `Incluir diente ${fdi}`,
   absentHint: (fdi: number) => `Incluir diente ${fdi} (ausente en el odontograma)`,
-  cell: (measure: string, fdi: number, site: string) => `${measure} ${fdi} ${site}`,
+  cell: (measure: string, fdi: number, site: string, alert: string | null) =>
+    `${measure} ${fdi} ${site}${alert ? `, ${alert}` : ''}`,
   trend: {
     better: 'mejora',
     worse: 'empeora',
@@ -58,8 +66,6 @@ const copy = {
 
 /** Filas en el orden en que se pintan: vestibular y luego palatino/lingual. */
 const ROWS: readonly PerioRow[] = ['buccal', 'lingual'];
-
-type FlagKey = 'bleeding' | 'suppuration' | 'plaque' | 'calculus';
 
 const FLAG_ROWS: { key: FlagKey; label: string; dot: string }[] = [
   { key: 'bleeding', label: copy.bleeding, dot: 'bg-danger' },
@@ -127,10 +133,34 @@ interface PerioChartProps {
   keyboard: RefObject<PerioKeyboard>;
   /** Dientes ausentes en el odontograma (solo para explicar por qué están omitidos). */
   absentTeeth: ReadonlySet<number>;
+  /** Umbrales de la clínica (DX-066): colorean el sondaje (alerta / severo). */
+  thresholds: PerioThresholds;
 }
 
 function cellId(ref: CellRef): string {
   return `${ref.arch}:${ref.row}:${ref.measure}:${ref.index}`;
+}
+
+function parseCellId(id: string): CellRef | null {
+  const [arch, row, measure, index] = id.split(':');
+  if (!arch || !row || !measure || index === undefined) return null;
+  return {
+    arch: arch as PerioArch,
+    row: row as PerioRow,
+    measure: measure as PerioMeasure,
+    index: Number(index),
+  };
+}
+
+/**
+ * Teclas que un teclado virtual (Android) manda sin decir cuál es: `keydown`
+ * llega con «Unidentified» / keyCode 229 y el carácter solo viaja en
+ * `beforeinput`/`input`.
+ */
+function isVirtualKey(event: KeyboardEvent<HTMLElement>): boolean {
+  return (
+    event.key === 'Unidentified' || event.key === 'Process' || event.nativeEvent.isComposing || event.keyCode === 229
+  );
 }
 
 /**
@@ -148,6 +178,7 @@ export function PerioChart({
   previousProbing,
   keyboard,
   absentTeeth,
+  thresholds,
 }: PerioChartProps) {
   const teeth = ARCH_TEETH[arch];
   const upper = arch === 'upper';
@@ -155,6 +186,10 @@ export function PerioChart({
     id: string;
     prefix: PendingPrefix;
   } | null>(null);
+  // FE-038: tabindex itinerante por fila de marcas (una parada de Tab por fila).
+  const [roving, setRoving] = useState<Record<string, number>>({});
+  const flagButtons = useRef(new Map<string, HTMLButtonElement>());
+  const frameRef = useRef<HTMLDivElement>(null);
 
   const site = (fdi: number, s: PerioSite) => draft.sites.get(siteKey(fdi, s)) ?? EMPTY_SITE;
   const tooth = (fdi: number) => draft.teeth.get(fdi) ?? EMPTY_TOOTH;
@@ -204,18 +239,39 @@ export function PerioChart({
       return;
     }
     if (isSkippedCell(ref)) return;
-    const cells = cellsInRow(arch, ref.row);
-    const target = cells[ref.index];
-    const values = site(target.toothFdi, target.site);
-    const field = ref.measure === 'probing' ? 'probingMm' : 'recessionMm';
-    const prefix = pending?.id === id ? pending.prefix : '';
-    const result = applyKey(event.key, values[field], prefix);
+    // Teclado virtual: el carácter llega después, por `beforeinput` / `input`.
+    if (isVirtualKey(event)) return;
+    const result = resultFor(ref, (value, prefix) => applyKey(event.key, value, prefix));
     if (!result) return;
     event.preventDefault();
+    commitResult(ref, result);
+  }
+
+  function fieldOf(ref: CellRef): 'probingMm' | 'recessionMm' {
+    return ref.measure === 'probing' ? 'probingMm' : 'recessionMm';
+  }
+
+  function resultFor(
+    ref: CellRef,
+    apply: (value: number | null, prefix: PendingPrefix) => KeyResult | null,
+  ): KeyResult | null {
+    const target = cellsInRow(arch, ref.row)[ref.index];
+    const id = cellId(ref);
+    const prefix = pending?.id === id ? pending.prefix : '';
+    return apply(site(target.toothFdi, target.site)[fieldOf(ref)], prefix);
+  }
+
+  /** Aplica una tecla (física o del teclado virtual) y, si toca, salta al siguiente sitio. */
+  function commitResult(ref: CellRef, result: KeyResult) {
+    const kb = keyboard.current;
+    const id = cellId(ref);
+    const target = cellsInRow(arch, ref.row)[ref.index];
+    const field = fieldOf(ref);
+    const current = site(target.toothFdi, target.site)[field];
     // El sondaje no admite negativos: «-» solo tiene sentido en recesión.
     if (result.pending === '-' && ref.measure === 'probing') return;
     setPending(result.pending ? { id, prefix: result.pending } : null);
-    if (result.value !== values[field]) {
+    if (result.value !== current) {
       onSiteChange(target.toothFdi, target.site, { [field]: result.value });
     }
     if (result.advance) {
@@ -226,12 +282,49 @@ export function PerioChart({
     }
   }
 
-  /** Teclados virtuales (móvil) no siempre emiten keydown: se acepta el texto. */
-  function handleChange(raw: string, ref: CellRef) {
+  /**
+   * DX-066: el teclado virtual del móvil manda los dígitos por `beforeinput`
+   * (sin `keydown` útil). Se cancela la inserción y el carácter pasa por la
+   * misma lógica que la tecla física: fija el valor y autoavanza.
+   */
+  const handleBeforeInput = useEffectEvent((event: InputEvent) => {
+    const el = event.target;
+    if (!(el instanceof HTMLInputElement) || !el.dataset.cell) return;
+    const ref = parseCellId(el.dataset.cell);
+    if (!ref || readOnly || isSkippedCell(ref)) return;
+    if (!event.inputType.startsWith('insert') || !event.data) return;
+    const result = resultFor(ref, (value, prefix) => applyText(event.data ?? '', value, prefix));
+    // Composición (IME): no se puede cancelar; la recoge `input` (handleChange).
+    if (!event.cancelable) return;
+    event.preventDefault();
+    if (result) commitResult(ref, result);
+  });
+
+  useEffect(() => {
+    const frame = frameRef.current;
+    if (!frame) return;
+    const listener = (event: Event) => handleBeforeInput(event as InputEvent);
+    frame.addEventListener('beforeinput', listener);
+    return () => frame.removeEventListener('beforeinput', listener);
+  }, []);
+
+  /**
+   * `input` (onChange): pegar, borrar con el teclado virtual o una composición
+   * que no se pudo cancelar. Un único carácter tecleado cuenta como tecla
+   * (autoavance); el resto solo fija el valor si es válido.
+   */
+  function handleChange(raw: string, ref: CellRef, typed: string | null) {
     if (readOnly || isSkippedCell(ref)) return;
     const cells = cellsInRow(arch, ref.row);
     const target = cells[ref.index];
-    const field = ref.measure === 'probing' ? 'probingMm' : 'recessionMm';
+    const field = fieldOf(ref);
+    if (typed && typed.length === 1) {
+      const result = resultFor(ref, (value, prefix) => applyKey(typed, value, prefix));
+      if (result) {
+        commitResult(ref, result);
+        return;
+      }
+    }
     const trimmed = raw.trim();
     if (trimmed === '') {
       onSiteChange(target.toothFdi, target.site, { [field]: null });
@@ -257,7 +350,7 @@ export function PerioChart({
           const values = site(cell.toothFdi, cell.site);
           const value = measure === 'probing' ? values.probingMm : values.recessionMm;
           const skipped = tooth(cell.toothFdi).skipped;
-          const danger = measure === 'probing' && probingTone(value) === 'danger';
+          const tone = measure === 'probing' ? probingTone(value, thresholds) : 'normal';
           const prefix = pending?.id === id ? pending.prefix : '';
           return (
             <td key={id} className={cn(siteCell(index), skipped && skippedCell)}>
@@ -269,18 +362,22 @@ export function PerioChart({
                 type="text"
                 inputMode="numeric"
                 autoComplete="off"
+                data-cell={id}
                 aria-label={copy.cell(
                   label,
                   cell.toothFdi,
                   siteShortLabel(cell.site, cell.toothFdi),
+                  probingToneLabel(tone),
                 )}
-                data-danger={danger || undefined}
+                data-tone={tone === 'normal' ? undefined : tone}
                 // Omitido: sigue enfocable (las flechas lo cruzan) pero no se edita.
                 readOnly={readOnly || skipped}
                 aria-disabled={skipped || undefined}
                 value={prefix && value === null ? prefix : (value ?? '')}
                 onKeyDown={(e) => handleKeyDown(e, ref)}
-                onChange={(e) => handleChange(e.target.value, ref)}
+                onChange={(e) =>
+                  handleChange(e.target.value, ref, (e.nativeEvent as InputEvent).data ?? null)
+                }
                 onFocus={(e) => e.target.select()}
                 onBlur={() => {
                   setPending((p) => (p?.id === id ? null : p));
@@ -291,9 +388,11 @@ export function PerioChart({
                 }}
                 className={cn(
                   'h-7 w-6 rounded-sm bg-transparent text-center text-xs tabular-nums text-ink',
+                  touchCell,
                   'focus:bg-primary-subtle focus:outline-none focus:ring-2 focus:ring-primary-text',
                   'aria-disabled:cursor-not-allowed aria-disabled:text-muted',
-                  danger && 'font-semibold text-danger-text',
+                  tone === 'alert' && 'bg-warning-subtle font-semibold text-warning-text',
+                  tone === 'severe' && 'bg-danger-subtle font-semibold text-danger-text',
                 )}
               />
             </td>
@@ -364,8 +463,44 @@ export function PerioChart({
     );
   }
 
+  function flagRowKey(row: PerioRow, flag: FlagKey): string {
+    return `${row}:${flag}`;
+  }
+
+  /** La celda de la fila de marcas que lleva el `tabIndex=0` (FE-038). */
+  function activeFlagIndex(row: PerioRow, flag: FlagKey): number | null {
+    const cells = cellsInRow(arch, row);
+    const disabled = (i: number) => readOnly || tooth(cells[i].toothFdi).skipped;
+    const stored = roving[flagRowKey(row, flag)];
+    if (stored !== undefined && !disabled(stored)) return stored;
+    return nextEnabledIndex(-1, 'ArrowRight', cells.length, disabled);
+  }
+
+  function focusFlag(row: PerioRow, flag: FlagKey, index: number) {
+    setRoving((r) => ({ ...r, [flagRowKey(row, flag)]: index }));
+    flagButtons.current.get(`${row}:${flag}:${index}`)?.focus();
+  }
+
+  function handleFlagKeyDown(event: KeyboardEvent<HTMLButtonElement>, row: PerioRow, flag: FlagKey, index: number) {
+    const cells = cellsInRow(arch, row);
+    const disabled = (i: number) => readOnly || tooth(cells[i].toothFdi).skipped;
+    if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+      // Misma columna en la fila de marcas de arriba o de abajo (misma cara).
+      const at = FLAG_ROWS.findIndex((f) => f.key === flag);
+      const to = FLAG_ROWS[at + (event.key === 'ArrowDown' ? 1 : -1)];
+      event.preventDefault();
+      if (to) focusFlag(row, to.key, index);
+      return;
+    }
+    const next = nextEnabledIndex(index, event.key, cells.length, disabled);
+    if (next === null) return;
+    event.preventDefault();
+    focusFlag(row, flag, next);
+  }
+
   function flagRow(row: PerioRow, flag: (typeof FLAG_ROWS)[number]) {
     const cells = cellsInRow(arch, row);
+    const activeIndex = activeFlagIndex(row, flag.key);
     return (
       <tr key={`${row}-${flag.key}`}>
         <th scope="row" className={labelCell}>
@@ -380,17 +515,28 @@ export function PerioChart({
               className={cn(siteCell(index), skipped && skippedCell)}
             >
               <button
+                ref={(el) => {
+                  const key = `${row}:${flag.key}:${index}`;
+                  if (el) flagButtons.current.set(key, el);
+                  else flagButtons.current.delete(key);
+                }}
                 type="button"
-                tabIndex={-1}
+                tabIndex={index === activeIndex ? 0 : -1}
                 aria-pressed={active}
                 aria-label={`${flag.label} ${cell.toothFdi} ${siteShortLabel(cell.site, cell.toothFdi)}`}
                 disabled={readOnly || skipped}
+                onKeyDown={(e) => handleFlagKeyDown(e, row, flag.key, index)}
+                onFocus={() => setRoving((r) => (r[flagRowKey(row, flag.key)] === index ? r : { ...r, [flagRowKey(row, flag.key)]: index }))}
                 onClick={() =>
                   onSiteChange(cell.toothFdi, cell.site, {
                     [flag.key]: !active,
                   })
                 }
-                className="flex h-5 w-6 items-center justify-center rounded-sm hover:bg-canvas disabled:cursor-default disabled:hover:bg-transparent"
+                className={cn(
+                  'flex h-5 w-6 items-center justify-center rounded-sm hover:bg-canvas disabled:cursor-default disabled:hover:bg-transparent',
+                  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-text',
+                  touchCell,
+                )}
               >
                 <span
                   aria-hidden
@@ -407,33 +553,38 @@ export function PerioChart({
     );
   }
 
+  /**
+   * Furca por sitio (DX-066): molares superiores en B (vestibular) y MP/DP
+   * (palatino, sitios ML/DL); molares inferiores en B y L. En el resto de
+   * sitios no hay selector (la API daría 400).
+   */
   function furcationRow(row: PerioRow) {
-    // La furca se guarda en el sitio central de la cara (B o L).
-    const centre: PerioSite = row === 'buccal' ? 'B' : 'L';
+    const cells = cellsInRow(arch, row);
     return (
       <tr>
         <th scope="row" className={labelCell}>
           {copy.furcation}
         </th>
-        {teeth.map((fdi) => {
-          const value = site(fdi, centre).furcation;
+        {cells.map((cell, index) => {
+          const key = `furc-${cell.toothFdi}-${cell.site}`;
+          const skipped = tooth(cell.toothFdi).skipped;
+          if (!isFurcationSite(cell.toothFdi, cell.site)) {
+            return <td key={key} className={cn(siteCell(index), skipped && skippedCell)} />;
+          }
+          const value = site(cell.toothFdi, cell.site).furcation;
           return (
-            <td
-              key={`furc-${row}-${fdi}`}
-              colSpan={3}
-              className={cn(toothCell, tooth(fdi).skipped && skippedCell)}
-            >
+            <td key={key} className={cn(siteCell(index), skipped && skippedCell)}>
               <NativeSelect
-                aria-label={`${copy.furcation} ${fdi} ${row === 'buccal' ? copy.buccal : lingualLabel(upper)}`}
+                aria-label={`${copy.furcation} ${cell.toothFdi} ${furcationSiteLabel(cell.toothFdi, cell.site)}`}
                 value={value ?? ''}
-                disabled={readOnly || tooth(fdi).skipped}
+                disabled={readOnly || skipped}
                 onChange={(e) =>
-                  onSiteChange(fdi, centre, {
+                  onSiteChange(cell.toothFdi, cell.site, {
                     furcation: e.target.value === '' ? null : Number(e.target.value),
                   })
                 }
                 className="[&>svg]:hidden"
-                  selectClassName={cellSelectClass}
+                selectClassName={cn(cellSelectClass, 'w-6 max-sm:w-10 pointer-coarse:w-10')}
               >
                 <option value="">–</option>
                 {[0, 1, 2, 3].map((n) => (
@@ -494,7 +645,7 @@ export function PerioChart({
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-border bg-surface">
+    <div ref={frameRef} className="overflow-x-auto rounded-lg border border-border bg-surface">
       <table aria-label={upper ? copy.upper : copy.lower} className="border-collapse text-ink">
         <caption className="sr-only">{upper ? copy.upper : copy.lower}</caption>
         <thead>
@@ -576,7 +727,12 @@ const labelCell =
   'sticky left-0 z-10 whitespace-nowrap bg-surface px-2 text-left text-xs font-medium text-muted';
 /** Selector de celda (furca, movilidad): NativeSelect sin chevron, al alto de la fila. */
 const cellSelectClass =
-  'h-6 rounded-sm px-0 pr-0 text-center text-xs pointer-coarse:h-8 pointer-coarse:text-xs disabled:border-transparent disabled:bg-transparent disabled:text-ink';
+  'h-6 rounded-sm px-0 pr-0 text-center text-xs max-sm:h-10 pointer-coarse:h-10 pointer-coarse:text-xs disabled:border-transparent disabled:bg-transparent disabled:text-ink';
+/**
+ * DX-066: a 390 px (y en cualquier pantalla táctil) cada celda mide ≥ 40 px;
+ * la rejilla se desplaza dentro de su marco. En escritorio sigue compacta.
+ */
+const touchCell = 'max-sm:h-10 max-sm:w-10 pointer-coarse:h-10 pointer-coarse:w-10';
 
 const toothCell = 'border-l border-border-subtle px-0.5 text-center';
 const skippedCell = 'bg-canvas';

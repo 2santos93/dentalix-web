@@ -60,6 +60,11 @@
   --color-info-subtle: #ECF3FE;
   --color-info-text: #1A52A1; /* 6.77 on subtle */
 
+  /* ── Chart series (DX-066, periodontograma): alerta / severo. Validados con
+     el validador de dataviz (banda de luminosidad, CVD ≥ 8, contraste ≥ 3:1). */
+  --color-chart-alert: #C2860F;
+  --color-chart-severe: #A8231C;
+
   /* ── Elevation — flat by default; depth only for real overlays ────────── */
   --shadow-overlay: 0 12px 32px -12px rgb(21 28 38 / 0.22), 0 2px 6px -2px rgb(21 28 38 / 0.08);
   --shadow-lift: 0 1px 2px rgb(21 28 38 / 0.06);
@@ -111,6 +116,9 @@
   --color-info-fg: #0B0F14;
   --color-info-subtle: #192941;
   --color-info-text: #A0C6FF;
+
+  --color-chart-alert: #C98F2A;
+  --color-chart-severe: #D8403C;
 
   --shadow-overlay: 0 16px 40px -12px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(255 255 255 / 0.04);
   --shadow-lift: 0 1px 2px rgb(0 0 0 / 0.4);

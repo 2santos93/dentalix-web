@@ -48,11 +48,13 @@ import {
   UserRound,
   Wallet,
   Smile,
+  Activity,
   Factory,
   Percent,
   Megaphone,
 } from 'lucide-react';
 import { canManageOrthoSettings } from '@/lib/ortho/ortho-roles';
+import { canManagePerioSettings, PERIO_SETTINGS_HREF } from '@/lib/perio/perio-roles';
 import { canManageDentalLabs } from '@/lib/lab-orders/lab-orders-roles';
 import type { ClinicRole } from '@/lib/me/me-api';
 import { canManagePatientLanguages } from '@/lib/patients/patient-languages';
@@ -406,6 +408,14 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
         description: 'Activar el caso de ortodoncia en la ficha y los calibres de arco del control.',
         icon: Smile,
         visible: canManageOrthoSettings,
+      },
+      // DX-066.
+      {
+        href: PERIO_SETTINGS_HREF,
+        label: 'Periodontograma',
+        description: 'Desde qué sondaje una bolsa está en alerta o es severa: colorea la carta y cuenta los índices.',
+        icon: Activity,
+        visible: canManagePerioSettings,
       },
       // DX-559.
       {

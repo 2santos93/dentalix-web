@@ -1,4 +1,10 @@
-import type { PerioExamDetail, PerioSite, SavePerioMeasuresInput } from './perio-api';
+import {
+  DEFAULT_PERIO_THRESHOLDS,
+  type PerioExamDetail,
+  type PerioSite,
+  type PerioThresholds,
+  type SavePerioMeasuresInput,
+} from './perio-api';
 
 /**
  * Modelo de la rejilla del periodontograma (DX-007): orden de dientes y
@@ -24,8 +30,6 @@ export const ARCH_TEETH: Record<PerioArch, readonly number[]> = {
   lower: LOWER_TEETH,
 };
 
-/** Umbral clínico: sondaje ≥4 mm se marca en rojo. */
-export const PROBING_DANGER_MM = 4;
 
 /** Cuadrantes FDI 1 y 2 (permanentes; 5 y 6 serían temporales, fuera de alcance). */
 export function isUpperTooth(fdi: number): boolean {
@@ -67,8 +71,56 @@ export function cellsInRow(arch: PerioArch, row: PerioRow): SiteCell[] {
   );
 }
 
-export function probingTone(value: number | null): 'danger' | 'normal' {
-  return value !== null && value >= PROBING_DANGER_MM ? 'danger' : 'normal';
+export type ProbingTone = 'severe' | 'alert' | 'normal';
+
+/**
+ * Tono de un sondaje con los umbrales de la clínica (DX-066): ≥ severo,
+ * ≥ alerta o normal. Sin umbrales, los de fábrica (4 y 6 mm).
+ */
+export function probingTone(
+  value: number | null,
+  thresholds: PerioThresholds = DEFAULT_PERIO_THRESHOLDS,
+): ProbingTone {
+  if (value === null) return 'normal';
+  if (value >= thresholds.pdSevereMm) return 'severe';
+  if (value >= thresholds.pdAlertMm) return 'alert';
+  return 'normal';
+}
+
+/** Lo que el lector de pantalla oye tras el nombre de la celda (FE-038). */
+export function probingToneLabel(tone: ProbingTone): string | null {
+  if (tone === 'severe') return 'bolsa severa';
+  if (tone === 'alert') return 'bolsa en alerta';
+  return null;
+}
+
+/** Molares permanentes: 6, 7 y 8 de cada cuadrante. */
+export function isMolar(fdi: number): boolean {
+  const unit = fdi % 10;
+  return unit >= 6 && unit <= 8;
+}
+
+/**
+ * Sitios con furca (contrato DX-066 de la API): molares superiores en B,
+ * MP (sitio `ML`) y DP (sitio `DL`); molares inferiores en B y L; el resto,
+ * ninguno. Por cara: la vestibular solo B; la palatina/lingual, MP+DP o L.
+ */
+export function furcationSites(fdi: number, row?: PerioRow): PerioSite[] {
+  if (!isMolar(fdi)) return [];
+  const sites: PerioSite[] = isUpperTooth(fdi) ? ['B', 'ML', 'DL'] : ['B', 'L'];
+  if (row === undefined) return sites;
+  return sites.filter((s) => (row === 'buccal' ? s === 'B' : s !== 'B'));
+}
+
+export function isFurcationSite(fdi: number, site: PerioSite): boolean {
+  return furcationSites(fdi).includes(site);
+}
+
+/** Rótulo de la furca de un sitio: «B», «MP», «DP» o «L». */
+export function furcationSiteLabel(fdi: number, site: PerioSite): string {
+  if (site === 'ML' && isUpperTooth(fdi)) return 'MP';
+  if (site === 'DL' && isUpperTooth(fdi)) return 'DP';
+  return siteShortLabel(site, fdi);
 }
 
 /** NIC (CAL) = sondaje + recesión; sin recesión se asume margen en la UAC. */
@@ -112,6 +164,60 @@ export function applyKey(
     return { value: null, advance: false, pending: '' };
   }
   return null;
+}
+
+/**
+ * Texto que llega por `beforeinput`/`input` (teclado virtual del móvil, que no
+ * siempre emite `keydown` con la tecla real): cada carácter pasa por
+ * `applyKey` como si fuera una pulsación. `null` si nada era una tecla válida.
+ */
+export function applyText(
+  text: string,
+  current: number | null,
+  pending: PendingPrefix,
+): KeyResult | null {
+  let result: KeyResult | null = null;
+  let value = current;
+  let prefix = pending;
+  for (const char of text) {
+    const step = applyKey(char, value, prefix);
+    if (!step) continue;
+    result = step;
+    value = step.value;
+    prefix = step.pending;
+  }
+  return result;
+}
+
+export type FlagKey = 'bleeding' | 'suppuration' | 'plaque' | 'calculus';
+
+/**
+ * Tabindex itinerante de una fila de marcas (FE-038): la celda a la que va
+ * el foco con ← → Inicio Fin, saltando las deshabilitadas (dientes omitidos).
+ * `null` si la tecla no mueve o no hay a dónde ir.
+ */
+export function nextEnabledIndex(
+  from: number,
+  key: string,
+  length: number,
+  isDisabled: (index: number) => boolean,
+): number | null {
+  const scan = (start: number, step: 1 | -1): number | null => {
+    for (let i = start; i >= 0 && i < length; i += step) if (!isDisabled(i)) return i;
+    return null;
+  };
+  switch (key) {
+    case 'ArrowRight':
+      return scan(from + 1, 1);
+    case 'ArrowLeft':
+      return scan(from - 1, -1);
+    case 'Home':
+      return scan(0, 1);
+    case 'End':
+      return scan(length - 1, -1);
+    default:
+      return null;
+  }
 }
 
 export interface CellRef {
@@ -286,6 +392,21 @@ export function draftFromExam(exam: Pick<PerioExamDetail, 'sites' | 'teeth'>): P
   return draft;
 }
 
+/**
+ * Sitios con una furca guardada donde ya no se admite (exámenes de antes de
+ * DX-066: la web la ponía en B/L de todos los dientes). Viajan con el próximo
+ * guardado con `furcation: null`.
+ */
+export function legacyFurcationKeys(draft: PerioDraft): string[] {
+  const keys: string[] = [];
+  for (const [key, values] of draft.sites) {
+    if (values.furcation === null) continue;
+    const [tooth, site] = key.split(':');
+    if (!isFurcationSite(Number(tooth), site as PerioSite)) keys.push(key);
+  }
+  return keys;
+}
+
 /** Solo lo tocado viaja al servidor; lo tocado y vacío limpia la celda. */
 export function toSavePayload(
   draft: PerioDraft,
@@ -294,10 +415,15 @@ export function toSavePayload(
 ): SavePerioMeasuresInput {
   const sites = [...dirtySites].map((key) => {
     const [tooth, site] = key.split(':');
+    const values = draft.sites.get(key) ?? EMPTY_SITE;
+    const toothFdi = Number(tooth);
     return {
-      toothFdi: Number(tooth),
+      toothFdi,
       site: site as PerioSite,
-      ...(draft.sites.get(key) ?? EMPTY_SITE),
+      ...values,
+      // DX-066: la API rechaza (400) la furca fuera de B/MP/DP/L de molares;
+      // un valor heredado ahí se limpia al guardar.
+      furcation: isFurcationSite(toothFdi, site as PerioSite) ? values.furcation : null,
     };
   });
   const teeth = [...dirtyTeeth].map((toothFdi) => ({
@@ -313,18 +439,26 @@ export interface DraftIndices {
   plaquePercent: number;
   sites4mmOrMore: number;
   sites6mmOrMore: number;
+  sitesAlertOrMore: number;
+  sitesSevereOrMore: number;
 }
 
 /**
  * Mismos índices que calcula la API (computePerioIndices), en vivo sobre el
- * borrador: % BOP, % placa, sitios ≥4 y ≥6 mm, sin dientes omitidos.
+ * borrador: % BOP, % placa, sitios ≥4 y ≥6 mm y ≥ alerta / ≥ severo con los
+ * umbrales de la clínica (DX-066), sin dientes omitidos.
  */
-export function computeDraftIndices(draft: PerioDraft): DraftIndices {
+export function computeDraftIndices(
+  draft: PerioDraft,
+  thresholds: PerioThresholds = DEFAULT_PERIO_THRESHOLDS,
+): DraftIndices {
   let examined = 0;
   let bop = 0;
   let plaque = 0;
   let deep4 = 0;
   let deep6 = 0;
+  let alert = 0;
+  let severe = 0;
   for (const [key, s] of draft.sites) {
     const tooth = Number(key.split(':')[0]);
     if (draft.teeth.get(tooth)?.skipped) continue;
@@ -335,6 +469,8 @@ export function computeDraftIndices(draft: PerioDraft): DraftIndices {
     if (s.plaque) plaque += 1;
     if ((s.probingMm ?? 0) >= 4) deep4 += 1;
     if ((s.probingMm ?? 0) >= 6) deep6 += 1;
+    if ((s.probingMm ?? 0) >= thresholds.pdAlertMm) alert += 1;
+    if ((s.probingMm ?? 0) >= thresholds.pdSevereMm) severe += 1;
   }
   const pct = (n: number) => (examined === 0 ? 0 : Math.round((n / examined) * 1000) / 10);
   return {
@@ -343,6 +479,8 @@ export function computeDraftIndices(draft: PerioDraft): DraftIndices {
     plaquePercent: pct(plaque),
     sites4mmOrMore: deep4,
     sites6mmOrMore: deep6,
+    sitesAlertOrMore: alert,
+    sitesSevereOrMore: severe,
   };
 }
 

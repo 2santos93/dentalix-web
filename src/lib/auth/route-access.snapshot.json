@@ -552,6 +552,15 @@
         "FINANCIAL_REPORTS_VIEW"
       ]
     },
+    "GET /perio/settings": {
+      "kind": "roles",
+      "roles": [
+        "ADMIN",
+        "DENTIST",
+        "ASSISTANT"
+      ],
+      "permissions": []
+    },
     "GET /post-op-checks/count": {
       "kind": "roles",
       "roles": [
@@ -1128,6 +1137,13 @@
       "permissions": []
     },
     "PUT /patients/settings": {
+      "kind": "roles",
+      "roles": [
+        "ADMIN"
+      ],
+      "permissions": []
+    },
+    "PUT /perio/settings": {
       "kind": "roles",
       "roles": [
         "ADMIN"

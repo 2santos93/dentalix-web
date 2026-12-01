@@ -85,7 +85,9 @@ for (const viewport of VIEWPORTS) {
     await expect(dialog).toBeHidden();
     const upper = panel.getByRole('table', { name: 'Arcada superior' });
     const lower = panel.getByRole('table', { name: 'Arcada inferior' });
-    const cell = (table: typeof upper, name: string) => table.getByRole('textbox', { name, exact: true });
+    // DX-066 (FE-038): con bolsa, el nombre añade «, bolsa en alerta» o «, bolsa severa».
+    const cell = (table: typeof upper, name: string) =>
+      table.getByRole('textbox', { name: new RegExp(`^${name}(, bolsa (en alerta|severa))?$`) });
 
     // --- 3 (antes que nada: el resto del recorrido cuenta con él). El 18 sale omitido ---
     const include18 = upper.getByRole('button', { name: 'Incluir diente 18' });

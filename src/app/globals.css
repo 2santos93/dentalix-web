@@ -47,6 +47,8 @@
   --color-info-fg: var(--color-info-fg);
   --color-info-subtle: var(--color-info-subtle);
   --color-info-text: var(--color-info-text);
+  --color-chart-alert: var(--color-chart-alert);
+  --color-chart-severe: var(--color-chart-severe);
   /* Legacy aliases (v1) — migrate to the names above */
   --color-accent: var(--color-accent);
   --color-bg: var(--color-bg);
@@ -544,7 +546,8 @@
  * blanca— sobre el `bg-white` de la hoja: ilegible en pantalla y en blanco al
  * imprimir). Se fijan aquí los tokens del tema claro para su subárbol.
  */
-.implant-card-print-root {
+.implant-card-print-root,
+.perio-report-print-root {
   color-scheme: light;
   /* Toda la paleta clara v2 salvo el acento (el de la clínica se hereda):
      con solo los nombres v1, `text-warning-text` y demás `*-text`/`*-subtle`
@@ -578,6 +581,30 @@
   --color-bg: var(--color-canvas);
   --color-surface-2: var(--color-surface-sunken);
   --color-hairline: var(--color-border-subtle);
+}
+/*
+ * Informe del periodontograma para el paciente (DX-066, /print/patients/[id]/
+ * perio-report): una sola hoja A4. Hereda la paleta clara de la tarjeta de
+ * implante (arriba) y conserva los fondos del semáforo al imprimir.
+ */
+@page perio-report {
+  size: A4;
+  margin: 12mm;
+}
+@media print {
+  html:has(.perio-report-print-page) {
+    page: perio-report;
+  }
+  .perio-report-print-root,
+  .perio-report-print-root * {
+    visibility: visible !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .perio-report-print-root section,
+  .perio-report-print-root .perio-report-sextant {
+    break-inside: avoid;
+  }
 }
 @media print {
   html:has(.implant-card-print-page) {

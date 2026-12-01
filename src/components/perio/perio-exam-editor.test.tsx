@@ -1,10 +1,11 @@
-import { configure, render, screen, within } from '@testing-library/react';
+import { act, configure, fireEvent, render, screen, within } from '@testing-library/react';
 import { PerioExamEditor } from './perio-exam-editor';
 import {
   finalizePerioExam,
   deletePerioExam,
   getPerioExam,
   savePerioMeasures,
+  updatePerioNotes,
   type PerioExamDetail,
 } from '@/lib/perio/perio-api';
 import { ApiError } from '@/lib/api/client';
@@ -23,6 +24,7 @@ jest.mock('../../lib/perio/perio-api', () => ({
   savePerioMeasures: jest.fn(),
   finalizePerioExam: jest.fn(),
   deletePerioExam: jest.fn(),
+  updatePerioNotes: jest.fn(),
 }));
 
 // DX-403: los ausentes del odontograma; por defecto, ninguno.
@@ -43,6 +45,12 @@ const mockedGet = getPerioExam as jest.MockedFunction<typeof getPerioExam>;
 const mockedSave = savePerioMeasures as jest.MockedFunction<typeof savePerioMeasures>;
 const mockedFinalize = finalizePerioExam as jest.MockedFunction<typeof finalizePerioExam>;
 const mockedDelete = deletePerioExam as jest.MockedFunction<typeof deletePerioExam>;
+const mockedNotes = updatePerioNotes as jest.MockedFunction<typeof updatePerioNotes>;
+
+/** El nombre de una celda de sondaje; con bolsa añade «, bolsa en alerta/severa» (FE-038). */
+function probing(name: string): RegExp {
+  return new RegExp(`^${name}(, bolsa (en alerta|severa))?$`);
+}
 
 const INDICES = {
   sitesExamined: 0,
@@ -50,6 +58,8 @@ const INDICES = {
   plaquePercent: 0,
   sites4mmOrMore: 0,
   sites6mmOrMore: 0,
+  sitesAlertOrMore: 0,
+  sitesSevereOrMore: 0,
 };
 
 function exam(overrides: Partial<PerioExamDetail> = {}): PerioExamDetail {
@@ -66,6 +76,7 @@ function exam(overrides: Partial<PerioExamDetail> = {}): PerioExamDetail {
     createdAt: '2026-10-16T15:00:00.000Z',
     updatedAt: '2026-10-16T15:00:00.000Z',
     indices: INDICES,
+    thresholds: { pdAlertMm: 4, pdSevereMm: 6 },
     sites: [],
     teeth: [],
     ...overrides,
@@ -140,11 +151,11 @@ describe('PerioExamEditor', () => {
     );
     renderEditor();
     const upper = await screen.findByRole('table', { name: 'Arcada superior' });
-    await user.click(within(upper).getByRole('textbox', { name: 'Sondaje 18 DB' }));
+    await user.click(within(upper).getByRole('textbox', { name: probing('Sondaje 18 DB') }));
     await user.keyboard('4');
     await user.click(screen.getByRole('button', { name: 'Guardar' }));
     // En vuelo: la celda siguiente no admite cambios.
-    const next = within(upper).getByRole('textbox', { name: 'Sondaje 17 DB' });
+    const next = within(upper).getByRole('textbox', { name: probing('Sondaje 17 DB') });
     expect(next).toHaveAttribute('readonly');
     await user.click(next);
     await user.keyboard('7');
@@ -207,33 +218,40 @@ describe('PerioExamEditor', () => {
     renderEditor();
     const upper = await screen.findByRole('table', { name: 'Arcada superior' });
     // Primera celda de la fila vestibular superior: 18, sitio distal.
-    const first = within(upper).getByRole('textbox', { name: 'Sondaje 18 DB' });
+    const first = within(upper).getByRole('textbox', { name: probing('Sondaje 18 DB') });
     await user.click(first);
     await user.keyboard('325');
     expect(first).toHaveValue('3');
-    expect(within(upper).getByRole('textbox', { name: 'Sondaje 18 B' })).toHaveValue('2');
-    expect(within(upper).getByRole('textbox', { name: 'Sondaje 18 MB' })).toHaveValue('5');
+    expect(within(upper).getByRole('textbox', { name: probing('Sondaje 18 B') })).toHaveValue('2');
+    expect(within(upper).getByRole('textbox', { name: probing('Sondaje 18 MB') })).toHaveValue('5');
     // Tras el tercer dígito, el foco pasó al primer sitio del 17.
-    expect(within(upper).getByRole('textbox', { name: 'Sondaje 17 DB' })).toHaveFocus();
+    expect(within(upper).getByRole('textbox', { name: probing('Sondaje 17 DB') })).toHaveFocus();
     await user.keyboard('{ArrowLeft}');
-    expect(within(upper).getByRole('textbox', { name: 'Sondaje 18 MB' })).toHaveFocus();
+    expect(within(upper).getByRole('textbox', { name: probing('Sondaje 18 MB') })).toHaveFocus();
     await user.keyboard('{ArrowDown}');
     // Abajo: misma columna en la fila de palatino (superior → «P»).
-    expect(within(upper).getByRole('textbox', { name: 'Sondaje 18 MP' })).toHaveFocus();
+    expect(within(upper).getByRole('textbox', { name: probing('Sondaje 18 MP') })).toHaveFocus();
     expect(screen.getByText('Tienes cambios sin guardar.')).toBeInTheDocument();
   });
 
-  it('sondaje ≥4 mm en rojo (token de peligro) y NIC = sondaje + recesión', async () => {
-    mockedGet.mockResolvedValue(exam({ sites: [site(16, 'MB', 5, 2), site(16, 'B', 3)] }));
+  it('sondaje ≥ alerta en ámbar y ≥ severo en rojo (umbrales de la clínica), con el aviso en el nombre, y NIC = sondaje + recesión', async () => {
+    mockedGet.mockResolvedValue(
+      exam({ sites: [site(16, 'MB', 5, 2), site(16, 'B', 3), site(16, 'DB', 7)] }),
+    );
     renderEditor();
     const upper = await screen.findByRole('table', { name: 'Arcada superior' });
-    const deep = within(upper).getByRole('textbox', { name: 'Sondaje 16 MB' });
+    const deep = within(upper).getByRole('textbox', { name: probing('Sondaje 16 MB') });
     const shallow = within(upper).getByRole('textbox', {
-      name: 'Sondaje 16 B',
+      name: probing('Sondaje 16 B'),
     });
-    expect(deep).toHaveClass('text-danger-text');
-    expect(deep).toHaveAttribute('data-danger', 'true');
-    expect(shallow).not.toHaveClass('text-danger-text');
+    expect(deep).toHaveClass('text-warning-text');
+    expect(deep).toHaveAttribute('data-tone', 'alert');
+    expect(deep).toHaveAccessibleName('Sondaje 16 MB, bolsa en alerta');
+    const severe = within(upper).getByRole('textbox', { name: 'Sondaje 16 DB, bolsa severa' });
+    expect(severe).toHaveClass('text-danger-text');
+    expect(severe).toHaveAttribute('data-tone', 'severe');
+    expect(shallow).not.toHaveAttribute('data-tone');
+    expect(shallow).toHaveAccessibleName('Sondaje 16 B');
     // NIC del 16 MB: 5 + 2.
     const calRow = within(upper)
       .getAllByRole('row')
@@ -249,9 +267,9 @@ describe('PerioExamEditor', () => {
     await user.click(within(upper).getByRole('textbox', { name: 'Recesión 18 DB' }));
     await user.keyboard('-2');
     expect(within(upper).getByRole('textbox', { name: 'Recesión 18 DB' })).toHaveValue('-2');
-    await user.click(within(upper).getByRole('textbox', { name: 'Sondaje 11 B' }));
+    await user.click(within(upper).getByRole('textbox', { name: probing('Sondaje 11 B') }));
     await user.keyboard('+2');
-    expect(within(upper).getByRole('textbox', { name: 'Sondaje 11 B' })).toHaveValue('12');
+    expect(within(upper).getByRole('textbox', { name: probing('Sondaje 11 B') })).toHaveValue('12');
   });
 
   it('«Guardar» envía solo lo tocado y deja el estado guardado', async () => {
@@ -260,7 +278,7 @@ describe('PerioExamEditor', () => {
     mockedSave.mockResolvedValue(exam({ sites: [site(18, 'DB', 4)] }));
     const { onChanged } = renderEditor();
     const upper = await screen.findByRole('table', { name: 'Arcada superior' });
-    await user.click(within(upper).getByRole('textbox', { name: 'Sondaje 18 DB' }));
+    await user.click(within(upper).getByRole('textbox', { name: probing('Sondaje 18 DB') }));
     await user.keyboard('4');
     await user.keyboard('{ArrowLeft}b');
     await user.click(screen.getByRole('button', { name: 'Guardar' }));
@@ -293,11 +311,11 @@ describe('PerioExamEditor', () => {
     );
     renderEditor();
     const upper = await screen.findByRole('table', { name: 'Arcada superior' });
-    await user.click(within(upper).getByRole('textbox', { name: 'Sondaje 18 DB' }));
+    await user.click(within(upper).getByRole('textbox', { name: probing('Sondaje 18 DB') }));
     await user.keyboard('4');
     await user.click(screen.getByRole('button', { name: 'Guardar' }));
     expect(await screen.findByText(/el sondaje debe ser un entero/)).toBeInTheDocument();
-    expect(within(upper).getByRole('textbox', { name: 'Sondaje 18 DB' })).toHaveValue('4');
+    expect(within(upper).getByRole('textbox', { name: probing('Sondaje 18 DB') })).toHaveValue('4');
   });
 
   it('«Finalizar» pide confirmación y deja el examen en solo lectura', async () => {
@@ -328,7 +346,7 @@ describe('PerioExamEditor', () => {
     );
     renderEditor();
     const upper = await screen.findByRole('table', { name: 'Arcada superior' });
-    const cell = within(upper).getByRole('textbox', { name: 'Sondaje 16 MB' });
+    const cell = within(upper).getByRole('textbox', { name: probing('Sondaje 16 MB') });
     expect(cell).toHaveAttribute('readonly');
     await user.click(cell);
     await user.keyboard('2');
@@ -345,10 +363,10 @@ describe('PerioExamEditor', () => {
     renderEditor();
     const upper = await screen.findByRole('table', { name: 'Arcada superior' });
     const indices = screen.getByRole('region', { name: 'Índices' });
-    expect(within(indices).getByText('Sitios ≥ 6 mm').nextSibling).toHaveTextContent('1');
+    expect(within(indices).getByText('Sitios ≥ 6 mm (severo)').nextSibling).toHaveTextContent('1');
     await user.click(within(upper).getByRole('button', { name: 'Omitir diente 18' }));
-    expect(within(indices).getByText('Sitios ≥ 6 mm').nextSibling).toHaveTextContent('0');
-    expect(within(upper).getByRole('textbox', { name: 'Sondaje 18 DB' })).toHaveAttribute(
+    expect(within(indices).getByText('Sitios ≥ 6 mm (severo)').nextSibling).toHaveTextContent('0');
+    expect(within(upper).getByRole('textbox', { name: probing('Sondaje 18 DB') })).toHaveAttribute(
       'readonly',
     );
   });
@@ -363,7 +381,7 @@ describe('PerioExamEditor', () => {
               examDate: '2026-04-15',
               status: 'FINAL',
               sites: [site(16, 'MB', 7), site(16, 'B', 2)],
-              indices: { ...INDICES, bopPercent: 60, sites6mmOrMore: 1 },
+              indices: { ...INDICES, bopPercent: 60, sites6mmOrMore: 1, sitesSevereOrMore: 1 },
             })
           : exam({ sites: [site(16, 'MB', 4), site(16, 'B', 3)] }),
       ),
@@ -427,24 +445,24 @@ describe('PerioExamEditor', () => {
       renderEditor();
       const upper = await screen.findByRole('table', { name: 'Arcada superior' });
       const lower = screen.getByRole('table', { name: 'Arcada inferior' });
-      await user.click(within(upper).getByRole('textbox', { name: 'Sondaje 28 MB' }));
+      await user.click(within(upper).getByRole('textbox', { name: probing('Sondaje 28 MB') }));
       await user.keyboard('12345');
-      expect(within(upper).getByRole('textbox', { name: 'Sondaje 28 MB' })).toHaveValue('1');
-      expect(within(upper).getByRole('textbox', { name: 'Sondaje 28 B' })).toHaveValue('2');
-      expect(within(upper).getByRole('textbox', { name: 'Sondaje 28 DB' })).toHaveValue('3');
+      expect(within(upper).getByRole('textbox', { name: probing('Sondaje 28 MB') })).toHaveValue('1');
+      expect(within(upper).getByRole('textbox', { name: probing('Sondaje 28 B') })).toHaveValue('2');
+      expect(within(upper).getByRole('textbox', { name: probing('Sondaje 28 DB') })).toHaveValue('3');
       // Cambio de cara sin saltar al 18: sigue por el 28 palatino, de distal a mesial.
-      expect(within(upper).getByRole('textbox', { name: 'Sondaje 28 DP' })).toHaveValue('4');
-      expect(within(upper).getByRole('textbox', { name: 'Sondaje 28 P' })).toHaveValue('5');
-      expect(within(upper).getByRole('textbox', { name: 'Sondaje 28 MP' })).toHaveFocus();
-      expect(within(upper).getByRole('textbox', { name: 'Sondaje 18 MP' })).toHaveValue('');
+      expect(within(upper).getByRole('textbox', { name: probing('Sondaje 28 DP') })).toHaveValue('4');
+      expect(within(upper).getByRole('textbox', { name: probing('Sondaje 28 P') })).toHaveValue('5');
+      expect(within(upper).getByRole('textbox', { name: probing('Sondaje 28 MP') })).toHaveFocus();
+      expect(within(upper).getByRole('textbox', { name: probing('Sondaje 18 MP') })).toHaveValue('');
       // Cambio de arcada: del último sitio palatino del 18 al 48 lingual.
-      await user.click(within(upper).getByRole('textbox', { name: 'Sondaje 18 DP' }));
+      await user.click(within(upper).getByRole('textbox', { name: probing('Sondaje 18 DP') }));
       await user.keyboard('6');
-      expect(within(lower).getByRole('textbox', { name: 'Sondaje 48 DL' })).toHaveFocus();
+      expect(within(lower).getByRole('textbox', { name: probing('Sondaje 48 DL') })).toHaveFocus();
       // Y al final de la lingual inferior, el 38 vestibular.
-      await user.click(within(lower).getByRole('textbox', { name: 'Sondaje 38 DL' }));
+      await user.click(within(lower).getByRole('textbox', { name: probing('Sondaje 38 DL') }));
       await user.keyboard('2');
-      expect(within(lower).getByRole('textbox', { name: 'Sondaje 38 DB' })).toHaveFocus();
+      expect(within(lower).getByRole('textbox', { name: probing('Sondaje 38 DB') })).toHaveFocus();
     });
 
     it('B, S, P o C justo tras un dígito marcan el sitio recién sondeado, no el siguiente', async () => {
@@ -452,9 +470,9 @@ describe('PerioExamEditor', () => {
       mockedGet.mockResolvedValue(exam());
       renderEditor();
       const upper = await screen.findByRole('table', { name: 'Arcada superior' });
-      await user.click(within(upper).getByRole('textbox', { name: 'Sondaje 16 DB' }));
+      await user.click(within(upper).getByRole('textbox', { name: probing('Sondaje 16 DB') }));
       await user.keyboard('5bc');
-      expect(within(upper).getByRole('textbox', { name: 'Sondaje 16 B' })).toHaveFocus();
+      expect(within(upper).getByRole('textbox', { name: probing('Sondaje 16 B') })).toHaveFocus();
       expect(within(upper).getByRole('button', { name: 'Sangrado 16 DB' })).toHaveAttribute(
         'aria-pressed',
         'true',
@@ -484,11 +502,11 @@ describe('PerioExamEditor', () => {
       mockedGet.mockResolvedValue(exam({ sites: [site(16, 'MB', 4)] }));
       renderEditor();
       const upper = await screen.findByRole('table', { name: 'Arcada superior' });
-      await user.click(within(upper).getByRole('textbox', { name: 'Sondaje 16 B' }));
+      await user.click(within(upper).getByRole('textbox', { name: probing('Sondaje 16 B') }));
       await user.keyboard('2');
       // El dígito llevó el foco al 16 MB (relleno); con → y ← se vuelve a él.
       await user.keyboard('{ArrowRight}{ArrowLeft}p');
-      expect(within(upper).getByRole('textbox', { name: 'Sondaje 16 MB' })).toHaveFocus();
+      expect(within(upper).getByRole('textbox', { name: probing('Sondaje 16 MB') })).toHaveFocus();
       expect(within(upper).getByRole('button', { name: 'Placa 16 MB' })).toHaveAttribute(
         'aria-pressed',
         'true',
@@ -514,10 +532,10 @@ describe('PerioExamEditor', () => {
       // Omitido por defecto no es «cambio sin guardar».
       expect(screen.queryByText('Tienes cambios sin guardar.')).not.toBeInTheDocument();
       // Del 17 palatino el recorrido baja al 48 sin pasar por el 18.
-      await user.click(within(upper).getByRole('textbox', { name: 'Sondaje 17 MP' }));
+      await user.click(within(upper).getByRole('textbox', { name: probing('Sondaje 17 MP') }));
       await user.keyboard('323');
-      expect(within(lower).getByRole('textbox', { name: 'Sondaje 48 DL' })).toHaveFocus();
-      expect(within(upper).getByRole('textbox', { name: 'Sondaje 18 MP' })).toHaveValue('');
+      expect(within(lower).getByRole('textbox', { name: probing('Sondaje 48 DL') })).toHaveFocus();
+      expect(within(upper).getByRole('textbox', { name: probing('Sondaje 18 MP') })).toHaveValue('');
       // Al guardar, la omisión por defecto viaja con lo tocado.
       await user.click(screen.getByRole('button', { name: 'Guardar' }));
       expect(mockedSave.mock.calls[0][3].teeth).toEqual([
@@ -539,9 +557,9 @@ describe('PerioExamEditor', () => {
       );
       expect(screen.queryByText(/Omitidos por estar ausentes/)).not.toBeInTheDocument();
       // Del 17 palatino ahora sí pasa por el 18.
-      await user.click(within(upper).getByRole('textbox', { name: 'Sondaje 17 DP' }));
+      await user.click(within(upper).getByRole('textbox', { name: probing('Sondaje 17 DP') }));
       await user.keyboard('3');
-      expect(within(upper).getByRole('textbox', { name: 'Sondaje 18 MP' })).toHaveFocus();
+      expect(within(upper).getByRole('textbox', { name: probing('Sondaje 18 MP') })).toHaveFocus();
       await user.click(screen.getByRole('button', { name: 'Guardar' }));
       expect(mockedSave.mock.calls[0][3].teeth).toEqual([
         { toothFdi: 18, mobility: null, skipped: false },
@@ -592,6 +610,152 @@ describe('PerioExamEditor', () => {
       }
       expect(help).toHaveTextContent('Cálculo.');
       expect(help).toHaveTextContent(/Recorrido en S: vestibular superior del 18 al 28/);
+    });
+  });
+
+  describe('DX-066: furca MP/DP, CALC, notas, teclado virtual y marcas con flechas', () => {
+    beforeEach(() => mockedNotes.mockReset());
+
+    it('furca solo en molares: superiores B, MP y DP; inferiores B y L; se guarda en el sitio ML/DL', async () => {
+      const user = setupUser();
+      mockedGet.mockResolvedValue(exam());
+      mockedSave.mockResolvedValue(exam());
+      renderEditor();
+      const upper = await screen.findByRole('table', { name: 'Arcada superior' });
+      const lower = screen.getByRole('table', { name: 'Arcada inferior' });
+      expect(within(upper).getByRole('combobox', { name: 'Furca 16 B' })).toBeInTheDocument();
+      expect(within(upper).getByRole('combobox', { name: 'Furca 16 MP' })).toBeInTheDocument();
+      expect(within(upper).getByRole('combobox', { name: 'Furca 16 DP' })).toBeInTheDocument();
+      expect(within(upper).queryByRole('combobox', { name: /^Furca 16 P$/ })).not.toBeInTheDocument();
+      expect(within(upper).queryByRole('combobox', { name: /^Furca 14 / })).not.toBeInTheDocument();
+      expect(within(upper).queryByRole('combobox', { name: /^Furca 11 / })).not.toBeInTheDocument();
+      expect(within(lower).getByRole('combobox', { name: 'Furca 46 B' })).toBeInTheDocument();
+      expect(within(lower).getByRole('combobox', { name: 'Furca 46 L' })).toBeInTheDocument();
+      expect(within(lower).queryByRole('combobox', { name: /^Furca 46 M/ })).not.toBeInTheDocument();
+
+      await user.selectOptions(within(upper).getByRole('combobox', { name: 'Furca 16 MP' }), '2');
+      await user.selectOptions(within(upper).getByRole('combobox', { name: 'Furca 26 DP' }), '1');
+      await user.click(within(upper).getByRole('button', { name: 'Cálculo 26 DB' }));
+      await user.click(screen.getByRole('button', { name: 'Guardar' }));
+      const payload = mockedSave.mock.calls[0][3];
+      const byKey = new Map(payload.sites.map((x) => [`${x.toothFdi}:${x.site}`, x]));
+      expect(byKey.get('16:ML')).toMatchObject({ furcation: 2 });
+      expect(byKey.get('26:DL')).toMatchObject({ furcation: 1 });
+      expect(byKey.get('26:DB')).toMatchObject({ calculus: true, furcation: null });
+    });
+
+    it('una furca heredada donde ya no vale (16 L) viaja con null al guardar', async () => {
+      const user = setupUser();
+      mockedGet.mockResolvedValue(
+        exam({ sites: [{ ...site(16, 'B', 3), site: 'L' as never, furcation: 2 }] }),
+      );
+      mockedSave.mockResolvedValue(exam());
+      renderEditor();
+      const upper = await screen.findByRole('table', { name: 'Arcada superior' });
+      await user.click(within(upper).getByRole('textbox', { name: probing('Sondaje 11 B') }));
+      await user.keyboard('3');
+      await user.click(screen.getByRole('button', { name: 'Guardar' }));
+      const payload = mockedSave.mock.calls[0][3];
+      expect(payload.sites.find((x) => x.toothFdi === 16 && x.site === 'L')).toMatchObject({ furcation: null });
+    });
+
+    it('notas: si es lo único que cambió va por PATCH; con medidas, en el mismo PUT', async () => {
+      const user = setupUser();
+      mockedGet.mockResolvedValue(exam());
+      mockedNotes.mockResolvedValue(exam({ notes: 'Control en 3 meses' }));
+      renderEditor();
+      const notes = await screen.findByRole('textbox', { name: 'Notas del examen' });
+      await user.type(notes, 'Control en 3 meses');
+      await user.click(screen.getByRole('button', { name: 'Guardar' }));
+      expect(mockedNotes).toHaveBeenCalledWith('tok', 'p1', 'e1', 'Control en 3 meses');
+      expect(mockedSave).not.toHaveBeenCalled();
+      expect(await screen.findByText('Cambios guardados')).toBeInTheDocument();
+
+      mockedSave.mockResolvedValue(exam({ notes: null }));
+      const upper = screen.getByRole('table', { name: 'Arcada superior' });
+      await user.clear(screen.getByRole('textbox', { name: 'Notas del examen' }));
+      await user.click(within(upper).getByRole('textbox', { name: probing('Sondaje 18 DB') }));
+      await user.keyboard('2');
+      await user.click(screen.getByRole('button', { name: 'Guardar' }));
+      expect(mockedSave.mock.calls[0][3]).toMatchObject({ notes: null });
+      expect(mockedNotes).toHaveBeenCalledTimes(1);
+    });
+
+    it('más de 2000 caracteres de notas: error en el campo y no se envía', async () => {
+      mockedGet.mockResolvedValue(exam());
+      renderEditor();
+      const notes = await screen.findByRole('textbox', { name: 'Notas del examen' });
+      fireEvent.change(notes, { target: { value: 'x'.repeat(2001) } });
+      expect(screen.getAllByText('Las notas no pueden superar 2000 caracteres.').length).toBeGreaterThan(0);
+      fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+      expect(mockedNotes).not.toHaveBeenCalled();
+      expect(mockedSave).not.toHaveBeenCalled();
+    });
+
+    it('FINAL: notas como texto, sin campo, y el informe para el paciente en otra pestaña', async () => {
+      mockedGet.mockResolvedValue(
+        exam({ status: 'FINAL', finalizedAt: '2026-10-16T16:00:00.000Z', notes: 'Bolsas en 16 y 26' }),
+      );
+      renderEditor();
+      expect(await screen.findByText('Bolsas en 16 y 26')).toBeInTheDocument();
+      expect(screen.queryByRole('textbox', { name: 'Notas del examen' })).not.toBeInTheDocument();
+      const report = screen.getByRole('link', { name: /Informe para el paciente/ });
+      expect(report).toHaveAttribute('href', '/print/patients/p1/perio-report?exam=e1');
+      expect(screen.getByRole('combobox', { name: 'Furca 16 MP' })).toBeDisabled();
+    });
+
+    it('teclado virtual: keydown «Unidentified» + beforeinput con el dígito fija el valor y autoavanza', async () => {
+      mockedGet.mockResolvedValue(exam());
+      renderEditor();
+      const upper = await screen.findByRole('table', { name: 'Arcada superior' });
+      const first = within(upper).getByRole('textbox', { name: probing('Sondaje 18 DB') });
+      act(() => first.focus());
+      fireEvent.keyDown(first, { key: 'Unidentified', keyCode: 229 });
+      const before = new InputEvent('beforeinput', {
+        data: '5',
+        inputType: 'insertText',
+        bubbles: true,
+        cancelable: true,
+      });
+      act(() => {
+        first.dispatchEvent(before);
+      });
+      expect(before.defaultPrevented).toBe(true);
+      expect(first).toHaveValue('5');
+      expect(first).toHaveAccessibleName('Sondaje 18 DB, bolsa en alerta');
+      expect(within(upper).getByRole('textbox', { name: probing('Sondaje 18 B') })).toHaveFocus();
+    });
+
+    it('teclado virtual sin beforeinput cancelable: el input de un dígito también autoavanza', async () => {
+      mockedGet.mockResolvedValue(exam());
+      renderEditor();
+      const upper = await screen.findByRole('table', { name: 'Arcada superior' });
+      const cell = within(upper).getByRole('textbox', { name: probing('Sondaje 17 DB') });
+      act(() => cell.focus());
+      fireEvent.input(cell, { target: { value: '3' }, data: '3', inputType: 'insertText' });
+      expect(cell).toHaveValue('3');
+      expect(within(upper).getByRole('textbox', { name: probing('Sondaje 17 B') })).toHaveFocus();
+    });
+
+    it('FE-038: cada fila de marcas es una parada de Tab y se recorre con flechas', async () => {
+      const user = setupUser();
+      mockedGet.mockResolvedValue(exam());
+      renderEditor();
+      const upper = await screen.findByRole('table', { name: 'Arcada superior' });
+      const bleed18 = within(upper).getByRole('button', { name: 'Sangrado 18 DB' });
+      expect(bleed18).toHaveAttribute('tabindex', '0');
+      expect(within(upper).getByRole('button', { name: 'Sangrado 18 B' })).toHaveAttribute('tabindex', '-1');
+      act(() => bleed18.focus());
+      await user.keyboard('{ArrowRight}');
+      const bleed18b = within(upper).getByRole('button', { name: 'Sangrado 18 B' });
+      expect(bleed18b).toHaveFocus();
+      expect(bleed18b).toHaveAttribute('tabindex', '0');
+      await user.keyboard('{ArrowDown}');
+      expect(within(upper).getByRole('button', { name: 'Supuración 18 B' })).toHaveFocus();
+      await user.keyboard('{End}');
+      expect(within(upper).getByRole('button', { name: 'Supuración 28 DB' })).toHaveFocus();
+      await user.keyboard(' ');
+      expect(within(upper).getByRole('button', { name: 'Supuración 28 DB' })).toHaveAttribute('aria-pressed', 'true');
     });
   });
 });

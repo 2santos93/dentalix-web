@@ -10,7 +10,7 @@ import { regionalFormat } from '../src/lib/format/regional-format';
  *
  *   1. Ficha → «Periodontograma» (vacío) → «Nuevo examen» → editor en borrador.
  *   2. Captura rápida por teclado (un dígito salta al sitio siguiente),
- *      sangrado con «B», recesión; ≥4 mm en rojo; NIC = sondaje + recesión.
+ *      sangrado con «B», recesión; ≥4 mm en ámbar y ≥6 en rojo; NIC = sondaje + recesión.
  *   3. «Guardar» → recargar → los valores siguen ahí y el histórico muestra
  *      los índices.
  *   4. «Finalizar examen» (confirmación) → solo lectura.
@@ -88,14 +88,11 @@ test('crear examen, cargar con teclado, guardar, recargar y finalizar', async ({
   // Recesión del 16 DB.
   await upper.getByRole('textbox', { name: 'Recesión 16 DB' }).click();
   await page.keyboard.type('2');
-  // ≥4 mm en rojo.
-  await expect(upper.getByRole('textbox', { name: 'Sondaje 16 DB' })).toHaveAttribute(
-    'data-danger',
-    'true',
-  );
-  await expect(upper.getByRole('textbox', { name: 'Sondaje 16 B' })).not.toHaveAttribute(
-    'data-danger',
-  );
+  // DX-066: ≥ alerta (4 mm) en ámbar, ≥ severo (6 mm) en rojo, y el aviso en el nombre (FE-038).
+  await expect(upper.getByRole('textbox', { name: 'Sondaje 16 DB' })).toHaveAttribute('data-tone', 'alert');
+  await expect(upper.getByRole('textbox', { name: 'Sondaje 16 MB' })).toHaveAttribute('data-tone', 'severe');
+  await expect(upper.getByRole('textbox', { name: 'Sondaje 16 DB, bolsa en alerta' })).toBeVisible();
+  await expect(upper.getByRole('textbox', { name: 'Sondaje 16 B' })).not.toHaveAttribute('data-tone');
   await expect(panel.getByText('Tienes cambios sin guardar.')).toBeVisible();
 
   // --- 3. Guardar y recargar ---
