@@ -37,7 +37,7 @@ export const suppliersCopy = {
   namePlaceholder: 'Distribuidora Dental Andina',
   nameRequired: 'El nombre del proveedor es obligatorio.',
   contactLabel: 'Contacto (opcional)',
-  contactPlaceholder: 'Persona, teléfono o correo: Carla Méndez · +58 412 555 0101',
+  contactPlaceholder: 'Persona, teléfono o correo: Carla Méndez · ventas@distribuidora.example',
   notesLabel: 'Notas (opcional)',
   create: 'Crear',
   save: 'Guardar',
