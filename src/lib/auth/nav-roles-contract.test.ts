@@ -250,7 +250,14 @@ const INICIO_CONTRACT: Record<InicioBlock, Contract> = {
   receivables: g('GET /receivables/aging/summary'),
   paymentReports: g('GET /payment-reports/count'),
   onlineRequests: { gate: ['GET /online-booking/requests/pending-count'], narrowerOnPurpose: DESK },
-  lowStock: g('GET /inventory/items'),
+  lowStock: {
+    gate: ['GET /inventory/items'],
+    narrowerOnPurpose: 'DX-078: recepción lee el inventario en solo lectura; reponer es de ADMIN y la asistente.',
+  },
+  expiringLots: {
+    gate: ['GET /inventory/expiring'],
+    narrowerOnPurpose: 'DX-078: retirar lo caducado es de ADMIN y la asistente; recepción lo consulta en Inventario.',
+  },
   lowStockList: {
     gate: ['GET /inventory/items'],
     narrowerOnPurpose: 'La lista «Por reponer» es de la asistente; ADMIN ve el conteo (lowStock).',

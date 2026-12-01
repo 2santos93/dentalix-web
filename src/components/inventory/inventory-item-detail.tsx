@@ -8,31 +8,54 @@ import {
   getInventoryItem,
   updateInventoryItem,
   deleteInventoryItem,
-  recordInventoryMovement,
+  recordInventoryMovementDetailed,
   type InventoryItem as InventoryItemDetailData,
+  type InventoryLot,
   type InventoryMovement,
-  type InventoryMovementType,
 } from '@/lib/inventory/inventory-api';
+import {
+  buildMovementInput,
+  daysBetweenCivil,
+  EMPTY_MOVEMENT_DRAFT,
+  expiryWhen,
+  inventoryErrorMessage,
+  stockSemaphore,
+  type MovementDraft,
+} from '@/lib/inventory/inventory-rules';
 import { Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { StatusBadge } from '@/components/ui/status-badge';
-import { NativeSelect } from '@/components/ui/native-select';
-import { Textarea } from '@/components/ui/textarea';
+import { Switch } from '@/components/ui/switch';
 import { SectionHeader } from '@/components/ui/section-header';
 import { DescriptionList, DescriptionItem } from '@/components/ui/description-list';
 import { DataList, type DataListColumn } from '@/components/ui/data-list';
-import { FormField } from '@/components/shared/form-field';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { FormModal } from '@/components/shared/form-modal';
+import { AsyncSection, TableSkeleton } from '@/components/shared/async-section';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 import { PageHeader } from '@/components/shared/page-header';
 import { SectionError } from '@/components/errors/section-error';
 import { InlineError } from '@/components/errors/inline-error';
 import { useSedeStamp, type SedePainters } from '@/lib/locations/sede-stamp';
 import { SedeStampNote } from '@/components/locations/sede-stamp-note';
-import { MOVEMENT_TYPE_LABELS, MOVEMENT_TYPE_VARIANT, signedQuantity } from '@/components/inventory/movement-format';
+import { MOVEMENT_TYPE_VARIANT, MOVEMENT_TYPE_LABELS, signedQuantity } from '@/components/inventory/movement-format';
+import {
+  useInventoryAbilities,
+  useInventoryCurrency,
+  useItemLots,
+  useLocationToday,
+  useSuppliers,
+} from '@/components/inventory/inventory-hooks';
+import {
+  buildUpdateItemPayload,
+  itemDraftFrom,
+  ItemFormFields,
+  type ItemDraft,
+} from '@/components/inventory/inventory-item-form';
+import { ConsumedLots, MovementFields } from '@/components/inventory/inventory-movement-form';
+import { expiryState } from '@/components/inventory/inventory-expiry';
 
 // Copy as constants (i18n-ready) — es first, matches the rest of the copy
 // until next-intl wiring lands.
@@ -45,9 +68,33 @@ const copy = {
   forbidden: 'No tienes permiso para ver el inventario.',
   stockLabel: 'Stock actual',
   minStockLabel: 'Stock mínimo',
-  unitLabel: 'Unidad',
+  maxStockLabel: 'Stock máximo',
+  supplierLabel: 'Proveedor habitual',
+  unitCostLabel: 'Coste de referencia',
+  tracksLotsLabel: 'Lotes',
+  tracksLotsYes: 'Controla lotes y caducidad',
+  tracksLotsNo: 'Sin control de lotes',
   skuLabel: 'SKU',
   notesLabel: 'Notas',
+  readOnly: 'Solo lectura: tu rol consulta el inventario sin registrar movimientos.',
+  tabsLabel: 'Secciones del insumo',
+  lotsTab: 'Lotes',
+  movementsTab: 'Movimientos',
+  lotsHeading: 'Lotes',
+  lotsNoTracking: 'Este insumo no controla lotes. Actívalo en «Editar» con el stock a 0 para registrar lote y caducidad.',
+  lotsNoTrackingReadOnly: 'Este insumo no controla lotes.',
+  lotsEmpty: 'Sin lotes con existencias.',
+  lotsEmptyHint: 'Registra una entrada con su número de lote y caducidad.',
+  lotsError: 'No pudimos cargar los lotes.',
+  showEmptyLots: 'Mostrar lotes agotados',
+  colLot: 'Lote',
+  colExpiry: 'Caducidad',
+  colLotQty: 'Existencias',
+  colLotCost: 'Coste unitario',
+  fefoNote:
+    'Las salidas descuentan primero el lote vigente que caduca antes. Un lote caducado no se descuenta solo: se retira con una salida que lo elige.',
+  colMovementLot: 'Lote',
+  movementLot: (n: string) => `Lote ${n}`,
   fallback: '—',
   editCta: 'Editar',
   deleteCta: 'Eliminar',
@@ -62,14 +109,8 @@ const copy = {
   genericDeleteError: 'No pudimos eliminar el insumo. Intenta de nuevo.',
   // Movement form
   movementHeading: 'Registrar movimiento',
-  typeLabel: 'Tipo',
-  quantityLabel: 'Cantidad',
-  reasonLabel: 'Motivo (opcional)',
   record: 'Registrar',
   recording: 'Registrando…',
-  qtyRequired: 'Ingresa una cantidad válida.',
-  qtyPositive: 'La cantidad debe ser mayor que 0 para entradas y salidas.',
-  qtyNonZero: 'La cantidad del ajuste no puede ser 0.',
   genericMovementError: 'No pudimos registrar el movimiento. Intenta de nuevo.',
   // Ledger
   ledgerHeading: 'Movimientos',
@@ -90,6 +131,12 @@ function ledgerColumns(stamp: Pick<SedePainters, 'date'>): DataListColumn<Invent
       cell: (m) => <Badge variant={MOVEMENT_TYPE_VARIANT[m.type]}>{MOVEMENT_TYPE_LABELS[m.type]}</Badge>,
     },
     { id: 'quantity', header: copy.colQuantity, numeric: true, mobile: 'trailing', cell: (m) => signedQuantity(m) },
+    {
+      id: 'lot',
+      header: copy.colMovementLot,
+      cell: (m) => (m.lotNumber ? <span className="t-id">{m.lotNumber}</span> : null),
+      mobileCell: (m) => (m.lotNumber ? copy.movementLot(m.lotNumber) : null),
+    },
     {
       id: 'reason',
       header: copy.colReason,
@@ -122,22 +169,34 @@ export function InventoryItem({ token, id }: InventoryItemDetailProps) {
   // DX-354b: el movimiento no trae sede: sus fechas salen con la sede de la pantalla.
   const stamp = useSedeStamp(token);
 
+  const abilities = useInventoryAbilities(token);
+
   // Movement form
-  const [mType, setMType] = useState<InventoryMovementType>('IN');
-  const [mQty, setMQty] = useState('');
-  const [mReason, setMReason] = useState('');
+  const [mDraft, setMDraft] = useState<MovementDraft>(EMPTY_MOVEMENT_DRAFT);
   const [recording, setRecording] = useState(false);
   const [moveError, setMoveError] = useState<string | null>(null);
+  // DX-078: los lotes que tocó el último movimiento (una salida FEFO puede repartirse).
+  const [lastMovements, setLastMovements] = useState<InventoryMovement[] | null>(null);
+  const [lotsReloadKey, setLotsReloadKey] = useState(0);
+  const [showEmptyLots, setShowEmptyLots] = useState(false);
 
   // Edit form
   const [showEdit, setShowEdit] = useState(false);
-  const [eName, setEName] = useState('');
-  const [eUnit, setEUnit] = useState('');
-  const [eSku, setESku] = useState('');
-  const [eMinStock, setEMinStock] = useState('');
-  const [eNotes, setENotes] = useState('');
+  const [eDraft, setEDraft] = useState<ItemDraft>(() => itemDraftFrom());
   const [saving, setSaving] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
+
+  const tracksLots = item?.tracksLots ?? false;
+  const currency = useInventoryCurrency(token, item?.locationId);
+  const today = useLocationToday(token, item?.locationId);
+  const suppliers = useSuppliers(token, showEdit);
+  // Selector de lote del formulario (salidas y ajustes): solo con existencias.
+  const formLots = useItemLots(token, id, {
+    enabled: tracksLots && abilities.canWrite && mDraft.type !== 'IN',
+    reloadKey: lotsReloadKey,
+  });
+  // Pestaña «Lotes».
+  const tabLots = useItemLots(token, id, { enabled: tracksLots, includeEmpty: showEmptyLots, reloadKey: lotsReloadKey });
 
   // Delete (ConfirmDialog)
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -187,11 +246,7 @@ export function InventoryItem({ token, id }: InventoryItemDetailProps) {
 
   function openEdit() {
     if (!item) return;
-    setEName(item.name);
-    setEUnit(item.unit);
-    setESku(item.sku ?? '');
-    setEMinStock(String(item.minStock));
-    setENotes(item.notes ?? '');
+    setEDraft(itemDraftFrom(item));
     setEditError(null);
     setShowEdit(true);
   }
@@ -199,19 +254,20 @@ export function InventoryItem({ token, id }: InventoryItemDetailProps) {
   async function handleEditSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setEditError(null);
+    if (!item) return;
+    const built = buildUpdateItemPayload(eDraft, item, { canSeeCost: abilities.canSeeCost, currency });
+    if (!built.ok) {
+      setEditError(built.error);
+      return;
+    }
     setSaving(true);
     try {
-      await updateInventoryItem(token, id, {
-        name: eName,
-        unit: eUnit,
-        sku: eSku.trim() || null,
-        minStock: Number(eMinStock),
-        notes: eNotes.trim() || null,
-      });
+      await updateInventoryItem(token, id, built.payload);
       setShowEdit(false);
       await refreshInPlace();
+      setLotsReloadKey((k) => k + 1);
     } catch (err) {
-      setEditError(apiErrorMessage(err, copy.genericUpdateError));
+      setEditError(inventoryErrorMessage(err, copy.genericUpdateError));
     } finally {
       setSaving(false);
     }
@@ -232,31 +288,25 @@ export function InventoryItem({ token, id }: InventoryItemDetailProps) {
   async function handleRecord(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setMoveError(null);
-    const qty = Number(mQty);
-    if (mQty.trim() === '' || Number.isNaN(qty)) {
-      setMoveError(copy.qtyRequired);
-      return;
-    }
-    if ((mType === 'IN' || mType === 'OUT') && qty <= 0) {
-      setMoveError(copy.qtyPositive);
-      return;
-    }
-    if (mType === 'ADJUSTMENT' && qty === 0) {
-      setMoveError(copy.qtyNonZero);
+    setLastMovements(null);
+    const built = buildMovementInput(mDraft, {
+      tracksLots,
+      canSeeCost: abilities.canSeeCost,
+      currency: currency ?? '',
+    });
+    if (!built.ok) {
+      setMoveError(built.error);
       return;
     }
     setRecording(true);
     try {
-      await recordInventoryMovement(token, id, {
-        type: mType,
-        quantity: qty,
-        reason: mReason.trim() || undefined,
-      });
-      setMQty('');
-      setMReason('');
+      const recorded = await recordInventoryMovementDetailed(token, id, built.input);
+      setMDraft({ ...EMPTY_MOVEMENT_DRAFT, type: mDraft.type });
+      setLastMovements(recorded.movements);
       await refreshInPlace();
+      setLotsReloadKey((k) => k + 1);
     } catch (err) {
-      setMoveError(apiErrorMessage(err, copy.genericMovementError));
+      setMoveError(inventoryErrorMessage(err, copy.genericMovementError));
     } finally {
       setRecording(false);
     }
@@ -303,29 +353,79 @@ export function InventoryItem({ token, id }: InventoryItemDetailProps) {
     (a, b) => new Date(b.occurredAt).getTime() - new Date(a.occurredAt).getTime(),
   );
 
+  const lotColumns: DataListColumn<InventoryLot>[] = [
+    {
+      id: 'lot',
+      header: copy.colLot,
+      mobile: 'primary',
+      cell: (lot) => <span className="t-id">{lot.lotNumber}</span>,
+    },
+    {
+      id: 'expiry',
+      header: copy.colExpiry,
+      cell: (lot) => {
+        const days = today ? daysBetweenCivil(today, lot.expiresOn) : null;
+        const state = days === null ? null : expiryState(days);
+        return (
+          <span className="inline-flex flex-wrap items-center gap-2">
+            <time dateTime={lot.expiresOn} className="t-data">
+              {stamp.civilDate(lot.expiresOn, item.locationId)}
+            </time>
+            {state ? <StatusBadge kind="inventoryLotExpiry" status={state} /> : null}
+            {days !== null && state !== 'VALID' ? <span className="text-xs text-muted">{expiryWhen(days)}</span> : null}
+          </span>
+        );
+      },
+    },
+    {
+      id: 'quantity',
+      header: copy.colLotQty,
+      numeric: true,
+      mobile: 'trailing',
+      cell: (lot) => `${lot.quantity} ${item.unit}`,
+    },
+    ...(abilities.canSeeCost
+      ? [
+          {
+            id: 'cost',
+            header: copy.colLotCost,
+            numeric: true,
+            cell: (lot: InventoryLot) =>
+              lot.unitCost === null || lot.unitCost === undefined || !currency
+                ? copy.fallback
+                : stamp.money(lot.unitCost, currency, item.locationId),
+          } satisfies DataListColumn<InventoryLot>,
+        ]
+      : []),
+  ];
+
+  const semaphore = stockSemaphore(item);
+
   return (
     <>
       {/* La acción primaria de la ficha es «Registrar» (el gesto frecuente);
-          editar y eliminar son secundarias de la cabecera. */}
+          editar y eliminar son secundarias de la cabecera. Recepción, solo lee. */}
       <PageHeader
         title={item.name}
         back={back}
         actions={
-          <>
-            <Button type="button" variant="secondary" onClick={openEdit}>
-              <Pencil /> {copy.editCta}
-            </Button>
-            <Button
-              type="button"
-              variant="destructive-ghost"
-              onClick={() => {
-                setDeleteError(null);
-                setConfirmingDelete(true);
-              }}
-            >
-              <Trash2 /> {copy.deleteCta}
-            </Button>
-          </>
+          abilities.canWrite ? (
+            <>
+              <Button type="button" variant="secondary" onClick={openEdit}>
+                <Pencil /> {copy.editCta}
+              </Button>
+              <Button
+                type="button"
+                variant="destructive-ghost"
+                onClick={() => {
+                  setDeleteError(null);
+                  setConfirmingDelete(true);
+                }}
+              >
+                <Trash2 /> {copy.deleteCta}
+              </Button>
+            </>
+          ) : undefined
         }
       />
 
@@ -336,17 +436,33 @@ export function InventoryItem({ token, id }: InventoryItemDetailProps) {
               <span>
                 {item.stock ?? copy.fallback} <span className="text-muted">{item.unit}</span>
               </span>
-              {item.lowStock ? (
-<StatusBadge kind="inventoryStock" status="LOW" />
-              ) : null}
+              <StatusBadge kind="inventoryStock" status={semaphore} />
             </span>
           </DescriptionItem>
           <DescriptionItem label={copy.minStockLabel} numeric>
             {item.minStock} <span className="text-muted">{item.unit}</span>
           </DescriptionItem>
+          <DescriptionItem label={copy.maxStockLabel} numeric>
+            {item.maxStock === null ? (
+              copy.fallback
+            ) : (
+              <>
+                {item.maxStock} <span className="text-muted">{item.unit}</span>
+              </>
+            )}
+          </DescriptionItem>
+          <DescriptionItem label={copy.supplierLabel}>{item.supplierName ?? copy.fallback}</DescriptionItem>
+          <DescriptionItem label={copy.tracksLotsLabel}>{tracksLots ? copy.tracksLotsYes : copy.tracksLotsNo}</DescriptionItem>
           <DescriptionItem label={copy.skuLabel}>
             {item.sku ? <span className="t-id">{item.sku}</span> : copy.fallback}
           </DescriptionItem>
+          {abilities.canSeeCost ? (
+            <DescriptionItem label={copy.unitCostLabel} numeric>
+              {item.unitCost === null || item.unitCost === undefined || !currency
+                ? copy.fallback
+                : stamp.money(item.unitCost, currency, item.locationId)}
+            </DescriptionItem>
+          ) : null}
           {item.notes ? (
             <DescriptionItem label={copy.notesLabel} wide>
               {item.notes}
@@ -354,65 +470,90 @@ export function InventoryItem({ token, id }: InventoryItemDetailProps) {
           ) : null}
         </DescriptionList>
 
-        <section className="flex max-w-2xl flex-col gap-3" aria-labelledby="inventory-movement-heading">
-          <SectionHeader title={copy.movementHeading} titleId="inventory-movement-heading" />
-          <Card className="p-4 sm:p-6">
-            <form onSubmit={handleRecord} aria-label={copy.movementHeading} className="flex flex-col gap-4">
-              <div className="grid gap-4 sm:grid-cols-3">
-                <FormField htmlFor="movement-type" label={copy.typeLabel}>
-                  <NativeSelect
-                    id="movement-type"
-                    value={mType}
-                    onChange={(e) => setMType(e.target.value as InventoryMovementType)}
-                  >
-                    <option value="IN">{MOVEMENT_TYPE_LABELS.IN}</option>
-                    <option value="OUT">{MOVEMENT_TYPE_LABELS.OUT}</option>
-                    <option value="ADJUSTMENT">{MOVEMENT_TYPE_LABELS.ADJUSTMENT}</option>
-                  </NativeSelect>
-                </FormField>
-                <FormField htmlFor="movement-qty" label={copy.quantityLabel}>
-                  <Input
-                    id="movement-qty"
-                    type="number"
-                    inputMode="decimal"
-                    step="0.001"
-                    value={mQty}
-                    onChange={(e) => setMQty(e.target.value)}
-                  />
-                </FormField>
-                <FormField htmlFor="movement-reason" label={copy.reasonLabel}>
-                  <Input
-                    id="movement-reason"
-                    type="text"
-                    value={mReason}
-                    onChange={(e) => setMReason(e.target.value)}
-                  />
-                </FormField>
-              </div>
-              {moveError && <InlineError>{moveError}</InlineError>}
-              <Button type="submit" disabled={recording} className="max-sm:w-full sm:self-start">
-                {recording ? copy.recording : copy.record}
-              </Button>
-            </form>
-          </Card>
-        </section>
+        {abilities.canWrite ? (
+          <section className="flex max-w-3xl flex-col gap-3" aria-labelledby="inventory-movement-heading">
+            <SectionHeader title={copy.movementHeading} titleId="inventory-movement-heading" />
+            <Card className="p-4 sm:p-6">
+              <form onSubmit={handleRecord} aria-label={copy.movementHeading} className="flex flex-col gap-4">
+                <MovementFields
+                  idPrefix="movement"
+                  draft={mDraft}
+                  onChange={setMDraft}
+                  tracksLots={tracksLots}
+                  canSeeCost={abilities.canSeeCost}
+                  currency={currency}
+                  unit={item.unit}
+                  lots={formLots}
+                  today={today}
+                  civilDate={(day) => stamp.civilDate(day, item.locationId)}
+                  money={stamp.money}
+                  layout="row"
+                />
+                {moveError && <InlineError>{moveError}</InlineError>}
+                <Button type="submit" disabled={recording} className="max-sm:w-full sm:self-start">
+                  {recording ? copy.recording : copy.record}
+                </Button>
+              </form>
+            </Card>
+            {lastMovements ? <ConsumedLots movements={lastMovements} unit={item.unit} /> : null}
+          </section>
+        ) : (
+          <p className="text-sm text-muted">{copy.readOnly}</p>
+        )}
 
-        <section className="flex flex-col gap-3" aria-labelledby="inventory-ledger-heading">
-          <SectionHeader title={copy.ledgerHeading} titleId="inventory-ledger-heading" />
-          <SedeStampNote stamp={stamp} />
-          {movements.length === 0 ? (
-            <p role="status" className="text-sm text-muted">
-              {copy.ledgerEmpty}
-            </p>
-          ) : (
-            <DataList
-              label={copy.ledgerHeading}
-              rows={movements}
-              columns={ledgerColumns(stamp)}
-              getRowKey={(m) => m.id}
-            />
-          )}
-        </section>
+        <Tabs defaultValue={tracksLots ? 'lots' : 'movements'} className="flex flex-col gap-4">
+          <TabsList aria-label={copy.tabsLabel}>
+            <TabsTrigger value="lots">{copy.lotsTab}</TabsTrigger>
+            <TabsTrigger value="movements">{copy.movementsTab}</TabsTrigger>
+          </TabsList>
+          <TabsContent value="lots" className="flex flex-col gap-3">
+            {!tracksLots ? (
+              <p role="status" className="text-sm text-muted">
+                {abilities.canWrite ? copy.lotsNoTracking : copy.lotsNoTrackingReadOnly}
+              </p>
+            ) : (
+              <>
+                <p className="max-w-[68ch] text-sm text-muted">{copy.fefoNote}</p>
+                <Switch
+                  label={copy.showEmptyLots}
+                  checked={showEmptyLots}
+                  onChange={(e) => setShowEmptyLots(e.target.checked)}
+                />
+                <AsyncSection
+                  loading={tabLots.status === 'loading' || tabLots.status === 'idle'}
+                  error={tabLots.status === 'error' ? tabLots.message : null}
+                  onRetry={tabLots.reload}
+                  isEmpty={tabLots.status === 'ready' && tabLots.lots.length === 0}
+                  emptyTitle={copy.lotsEmpty}
+                  emptyDescription={abilities.canWrite ? copy.lotsEmptyHint : undefined}
+                  skeleton={<TableSkeleton rows={3} />}
+                >
+                  <DataList
+                    label={copy.lotsHeading}
+                    rows={tabLots.status === 'ready' ? tabLots.lots : []}
+                    columns={lotColumns}
+                    getRowKey={(lot) => lot.id}
+                  />
+                </AsyncSection>
+              </>
+            )}
+          </TabsContent>
+          <TabsContent value="movements" className="flex flex-col gap-3">
+            <SedeStampNote stamp={stamp} />
+            {movements.length === 0 ? (
+              <p role="status" className="text-sm text-muted">
+                {copy.ledgerEmpty}
+              </p>
+            ) : (
+              <DataList
+                label={copy.ledgerHeading}
+                rows={movements}
+                columns={ledgerColumns(stamp)}
+                getRowKey={(m) => m.id}
+              />
+            )}
+          </TabsContent>
+        </Tabs>
       </div>
 
       <FormModal
@@ -428,31 +569,16 @@ export function InventoryItem({ token, id }: InventoryItemDetailProps) {
         size="lg"
         touchTargets
       >
-        <div className="grid gap-4 sm:grid-cols-2">
-          <FormField htmlFor="edit-name" label={copy.nameLabel}>
-            <Input id="edit-name" type="text" required value={eName} onChange={(e) => setEName(e.target.value)} />
-          </FormField>
-          <FormField htmlFor="edit-unit" label={copy.unitLabel}>
-            <Input id="edit-unit" type="text" required value={eUnit} onChange={(e) => setEUnit(e.target.value)} />
-          </FormField>
-          <FormField htmlFor="edit-sku" label={copy.skuLabel}>
-            <Input id="edit-sku" type="text" value={eSku} onChange={(e) => setESku(e.target.value)} />
-          </FormField>
-          <FormField htmlFor="edit-min" label={copy.minStockLabel}>
-            <Input
-              id="edit-min"
-              type="number"
-              inputMode="decimal"
-              step="0.001"
-              min={0}
-              value={eMinStock}
-              onChange={(e) => setEMinStock(e.target.value)}
-            />
-          </FormField>
-        </div>
-        <FormField htmlFor="edit-notes" label={copy.notesLabel}>
-          <Textarea id="edit-notes" rows={3} autoGrow value={eNotes} onChange={(e) => setENotes(e.target.value)} />
-        </FormField>
+        <ItemFormFields
+          idPrefix="edit"
+          draft={eDraft}
+          onChange={setEDraft}
+          suppliers={suppliers}
+          canSeeCost={abilities.canSeeCost}
+          currency={currency}
+          money={stamp.money}
+          currentStock={item.stock}
+        />
       </FormModal>
 
       <ConfirmDialog

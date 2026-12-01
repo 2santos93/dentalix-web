@@ -304,6 +304,11 @@ function appRoutes(): { path: string; scope: Scope; gate?: string }[] {
   // DX-275: «Tiempos» la abren ADMIN y DENTIST (este, con lo suyo).
   const gated: { path: string; scope: Scope; gate: string }[] = [
     { path: '/reportes?tab=tiempos', scope: 'gate', gate: 'GET /reports/timing' },
+    // DX-078: las vistas del inventario sin entrada propia en el menú; las abre
+    // quien lee el inventario (recepción incluida, en solo lectura).
+    { path: '/inventory/caducan-pronto', scope: 'gate', gate: 'GET /inventory/items' },
+    { path: '/inventory/por-pedir', scope: 'gate', gate: 'GET /inventory/items' },
+    { path: '/inventory/proveedores', scope: 'gate', gate: 'GET /inventory/items' },
   ];
   const adminOnly: string[] = [
     '/anamnesis-por-revisar/:missing',

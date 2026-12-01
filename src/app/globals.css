@@ -809,3 +809,41 @@
     break-inside: avoid;
   }
 }
+
+/*
+ * Print CSS de «Por pedir» (DX-078, /print/inventory/por-pedir). Mismo
+ * criterio que el estado de cuenta: página A4 con nombre en `html` (ninguna
+ * caja posterior abre una hoja en blanco), documento en flujo y la visibilidad
+ * reabierta frente a la base de impresión. Un proveedor corto no se parte
+ * entre dos hojas; las filas tampoco, y la cabecera de la tabla se repite.
+ */
+@page to-order {
+  size: A4;
+  margin: 14mm;
+}
+@media print {
+  html:has(.to-order-print-page) {
+    page: to-order;
+  }
+  .to-order-print-root,
+  .to-order-print-root * {
+    visibility: visible !important;
+  }
+  .to-order-print-root table {
+    width: 100%;
+    font-size: 9pt;
+  }
+  .to-order-print-root :is(th, td) {
+    padding: 3pt 4pt;
+    overflow-wrap: anywhere;
+  }
+  .to-order-print-root tr {
+    break-inside: avoid;
+  }
+  .to-order-print-root thead {
+    display: table-header-group;
+  }
+  .to-order-print-group h2 {
+    break-after: avoid;
+  }
+}

@@ -2975,8 +2975,8 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Cambia nombre, rol, registro profesional o especialidad de un miembro
-         * @description Queda en la auditoría (STAFF_UPDATED) con los campos cambiados y, salvo el nombre, su valor anterior y nuevo. Ascender a ADMIN le da todas las sedes.
+         * Cambia el nombre visible en esta clínica, el rol, el registro profesional o la especialidad de un miembro
+         * @description SEC-015: el nombre que fija el ADMIN es el visible en ESTA clínica (displayName; fullName es su alias obsoleto) y nunca cambia el nombre de la cuenta ni lo que ven otras clínicas. Queda en la auditoría (STAFF_UPDATED) con los campos cambiados y, salvo el nombre, su valor anterior y nuevo. Ascender a ADMIN le da todas las sedes.
          */
         patch: operations["StaffController_update"];
         trace?: never;
@@ -8730,6 +8730,22 @@ export interface paths {
         patch: operations["InventoryController_update"];
         trace?: never;
     };
+    "/api/v1/inventory/items/{id}/lots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["InventoryController_listLots"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/inventory/items/{id}/movements": {
         parameters: {
             query?: never;
@@ -8744,6 +8760,86 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/expiring": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["InventoryReportsController_listExpiring"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/to-order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["InventoryReportsController_getToOrder"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/valuation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["InventoryReportsController_getValuation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/suppliers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["InventorySuppliersController_list"];
+        put?: never;
+        post: operations["InventorySuppliersController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/suppliers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["InventorySuppliersController_remove"];
+        options?: never;
+        head?: never;
+        patch: operations["InventorySuppliersController_update"];
         trace?: never;
     };
     "/api/v1/locations/{id}/cancellation-policy/email-preview": {
@@ -11798,7 +11894,7 @@ export interface components {
         /** @enum {string} */
         AuditAction: "VIEW" | "CREATE" | "UPDATE" | "DELETE" | "SIGN" | "VOID" | "LOGIN" | "LOGIN_FAILED" | "PASSWORD_RESET" | "EXPORT" | "PRINT" | "SEND" | "PASSWORD_CHANGE";
         /** @enum {string} */
-        AuditResourceType: "SESSION" | "PATIENT" | "MEDICAL_HISTORY" | "CLINICAL_ENTRY" | "ODONTOGRAM" | "PERIO_EXAM" | "CONSENT" | "DATA_CONSENT" | "PRESCRIPTION" | "TREATMENT_PLAN" | "TREATMENT_PLAN_ITEM" | "PAYMENT" | "PAYMENT_PLAN" | "ACCOUNT_STATEMENT" | "CLINICAL_ENTRY_ADDENDUM" | "APPOINTMENT" | "SCHEDULE_BLOCK" | "WAITLIST_ENTRY" | "STAFF_MEMBER" | "PAYMENT_RECEIPT" | "PAYMENT_RECEIPT_SUMMARY" | "CLINICAL_NOTE_TEMPLATE" | "PATIENT_IMPLANT" | "TENANT_DOMAIN" | "COLLECTION_NOTE" | "PAYMENT_PROMISE" | "DISCOUNT_POLICY" | "WAITLIST_OFFER" | "CASH_SESSION" | "DENTAL_CATALOG_ITEM" | "LOCATION" | "POSTOP_TEMPLATE" | "POSTOP_DELIVERY" | "PATIENT_DOCUMENT" | "MEDICAL_HISTORY_SUBMISSION" | "AGREEMENT" | "PRICE_LIST" | "PROVIDER_SCHEDULE" | "PATIENT_IMPORT_BATCH" | "EXPENSE" | "CANCELLATION_POLICY" | "PAYMENT_ALLOCATION" | "CLINIC_SETTINGS" | "LOCATION_CALENDAR" | "EXCHANGE_RATE" | "STAFF_INVITATION" | "CLINIC" | "PAYMENT_METHOD" | "ANESTHETIC_PRODUCT" | "ANESTHESIA_ADMINISTRATION" | "SEDATION_RECORD" | "CLOSING_QUEUE_DISMISSAL" | "SIGNATURE_REQUEST" | "PATIENT_CREDIT" | "LOCATION_SCHEDULE" | "REMINDER_SETTINGS" | "PRIVACY_POLICY" | "APPOINTMENT_TYPE" | "PAYER" | "CONSENT_TEMPLATE" | "PRESCRIPTION_TEMPLATE" | "INVENTORY_ITEM" | "INVENTORY_MOVEMENT" | "CHAIR" | "EQUIPMENT" | "EQUIPMENT_MAINTENANCE" | "PATIENT_RECALL" | "RECALL_CONTACT" | "RECALL_TYPE" | "PATIENT_CERTIFICATE" | "PAYMENT_LINK" | "PAYMENT_REPORT" | "TREATMENT_PLAN_TEMPLATE" | "EXTERNAL_ORDER" | "EXTERNAL_ORDER_TEMPLATE" | "ORTHO_CASE" | "ORTHO_VISIT" | "DENTAL_LAB" | "DENTAL_LAB_ORDER" | "COMMISSION_SETTLEMENT" | "POST_OP_CHECK" | "PATIENT_ACCESS_LINK" | "ONLINE_BOOKING" | "LEAD" | "BANK_ACCOUNT" | "BANK_STATEMENT_IMPORT" | "BANK_RECONCILIATION_MATCH" | "WAITING_ROOM_SCREEN" | "CLINIC_EXPORT";
+        AuditResourceType: "SESSION" | "PATIENT" | "MEDICAL_HISTORY" | "CLINICAL_ENTRY" | "ODONTOGRAM" | "PERIO_EXAM" | "CONSENT" | "DATA_CONSENT" | "PRESCRIPTION" | "TREATMENT_PLAN" | "TREATMENT_PLAN_ITEM" | "PAYMENT" | "PAYMENT_PLAN" | "ACCOUNT_STATEMENT" | "CLINICAL_ENTRY_ADDENDUM" | "APPOINTMENT" | "SCHEDULE_BLOCK" | "WAITLIST_ENTRY" | "STAFF_MEMBER" | "PAYMENT_RECEIPT" | "PAYMENT_RECEIPT_SUMMARY" | "CLINICAL_NOTE_TEMPLATE" | "PATIENT_IMPLANT" | "TENANT_DOMAIN" | "COLLECTION_NOTE" | "PAYMENT_PROMISE" | "DISCOUNT_POLICY" | "WAITLIST_OFFER" | "CASH_SESSION" | "DENTAL_CATALOG_ITEM" | "LOCATION" | "POSTOP_TEMPLATE" | "POSTOP_DELIVERY" | "PATIENT_DOCUMENT" | "MEDICAL_HISTORY_SUBMISSION" | "AGREEMENT" | "PRICE_LIST" | "PROVIDER_SCHEDULE" | "PATIENT_IMPORT_BATCH" | "EXPENSE" | "CANCELLATION_POLICY" | "PAYMENT_ALLOCATION" | "CLINIC_SETTINGS" | "LOCATION_CALENDAR" | "EXCHANGE_RATE" | "STAFF_INVITATION" | "CLINIC" | "PAYMENT_METHOD" | "ANESTHETIC_PRODUCT" | "ANESTHESIA_ADMINISTRATION" | "SEDATION_RECORD" | "CLOSING_QUEUE_DISMISSAL" | "SIGNATURE_REQUEST" | "PATIENT_CREDIT" | "LOCATION_SCHEDULE" | "REMINDER_SETTINGS" | "PRIVACY_POLICY" | "APPOINTMENT_TYPE" | "PAYER" | "CONSENT_TEMPLATE" | "PRESCRIPTION_TEMPLATE" | "INVENTORY_ITEM" | "INVENTORY_MOVEMENT" | "INVENTORY_SUPPLIER" | "CHAIR" | "EQUIPMENT" | "EQUIPMENT_MAINTENANCE" | "PATIENT_RECALL" | "RECALL_CONTACT" | "RECALL_TYPE" | "PATIENT_CERTIFICATE" | "PAYMENT_LINK" | "PAYMENT_REPORT" | "TREATMENT_PLAN_TEMPLATE" | "EXTERNAL_ORDER" | "EXTERNAL_ORDER_TEMPLATE" | "ORTHO_CASE" | "ORTHO_VISIT" | "DENTAL_LAB" | "DENTAL_LAB_ORDER" | "COMMISSION_SETTLEMENT" | "POST_OP_CHECK" | "PATIENT_ACCESS_LINK" | "ONLINE_BOOKING" | "LEAD" | "BANK_ACCOUNT" | "BANK_STATEMENT_IMPORT" | "BANK_RECONCILIATION_MATCH" | "WAITING_ROOM_SCREEN" | "CLINIC_EXPORT";
         /**
          * @description Rol con el que actuó (del token). `null` en un login fallido.
          * @enum {string}
@@ -18084,7 +18180,12 @@ export interface components {
         StaffMemberDto: {
             /** Format: uuid */
             userId: string;
+            /** @description Nombre con el que se ve en esta clínica: el visible (displayName) si lo hay, si no el de la cuenta (SEC-015). */
             fullName: string;
+            /** @description SEC-015: nombre visible fijado por el ADMIN de esta clínica; null = se usa el de la cuenta. Solo en el perfil y en la respuesta del PATCH. */
+            displayName?: string | null;
+            /** @description SEC-015: nombre de la cuenta (solo lo cambia su dueño en /me). Solo en el perfil y en la respuesta del PATCH. */
+            accountName?: string;
             email: string;
             /** @enum {string} */
             role: "DENTIST" | "ASSISTANT" | "RECEPTION" | "ADMIN";
@@ -18133,7 +18234,12 @@ export interface components {
         StaffMemberDetailDto: {
             /** Format: uuid */
             userId: string;
+            /** @description Nombre con el que se ve en esta clínica: el visible (displayName) si lo hay, si no el de la cuenta (SEC-015). */
             fullName: string;
+            /** @description SEC-015: nombre visible fijado por el ADMIN de esta clínica; null = se usa el de la cuenta. */
+            displayName: string | null;
+            /** @description SEC-015: nombre de la cuenta (solo lo cambia su dueño en /me); es al que se vuelve si se borra el visible. */
+            accountName: string;
             email: string;
             /** @enum {string} */
             role: "DENTIST" | "ASSISTANT" | "RECEPTION" | "ADMIN";
@@ -18150,6 +18256,12 @@ export interface components {
             loginBlockedUntil: string | null;
         };
         UpdateStaffDto: {
+            /** @description SEC-015: nombre visible del miembro SOLO en esta clínica (2..120 sin espacios en los extremos). `null` o cadena vacía lo borran y se vuelve a mostrar el nombre de su cuenta. No cambia su nombre en otras clínicas. */
+            displayName?: string | null;
+            /**
+             * @deprecated
+             * @description Obsoleto (SEC-015): alias de `displayName` para clientes anteriores; fija el nombre visible en esta clínica y ya NO cambia el nombre de la cuenta (eso solo lo hace su dueño en PATCH /me). No se puede mandar junto a `displayName`.
+             */
             fullName?: string;
             /** @enum {string} */
             role?: "DENTIST" | "ASSISTANT" | "RECEPTION" | "ADMIN";
@@ -30473,6 +30585,23 @@ export interface components {
              */
             minStock: number;
             notes?: string;
+            /**
+             * @description Coste unitario de referencia en la moneda de la sede (2 decimales). Solo ADMIN: otro rol recibe 403. `null` lo borra.
+             * @example 12.5
+             */
+            unitCost?: number | null;
+            /**
+             * Format: uuid
+             * @description Proveedor habitual (de esta clínica). `null` lo quita.
+             */
+            supplierId?: string | null;
+            /**
+             * @description Stock máximo (≥ mínimo; 3 decimales). Con él, «Por pedir» sugiere máximo − actual. `null` lo quita.
+             * @example 20
+             */
+            maxStock?: number | null;
+            /** @description Si el insumo controla lotes con caducidad. Si no se envía, false al crear y sin cambios al editar. Solo se cambia con el stock a 0 (409 INVENTORY_TRACKS_LOTS_STOCK). Sin `default` en el esquema: openapi-typescript lo volvería obligatorio en la web. */
+            tracksLots?: boolean;
         };
         InventoryMovementDto: {
             /** Format: uuid */
@@ -30484,10 +30613,47 @@ export interface components {
             /** @example 10 */
             quantity: number;
             reason: string | null;
+            /** Format: uuid */
+            lotId: string | null;
+            lotNumber: string | null;
+            /** Format: date */
+            lotExpiresOn: string | null;
+            /** @description Coste unitario de una entrada. SOLO en respuestas a un ADMIN: para otro rol la clave no viene. */
+            unitCost?: number | null;
             /** Format: date-time */
             occurredAt: string;
             /** Format: uuid */
             createdById: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        NextExpiryDto: {
+            /** Format: uuid */
+            lotId: string;
+            lotNumber: string;
+            /** Format: date */
+            expiresOn: string;
+            quantity: number;
+        };
+        InventoryLotDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            itemId: string;
+            /** @example L2311-A */
+            lotNumber: string;
+            /**
+             * Format: date
+             * @example 2027-06-30
+             */
+            expiresOn: string;
+            /** @description Coste unitario del lote. SOLO para un ADMIN. */
+            unitCost?: number | null;
+            /**
+             * @description Σ con signo de sus movimientos; nunca < 0
+             * @example 12
+             */
+            quantity: number;
             /** Format: date-time */
             createdAt: string;
         };
@@ -30513,6 +30679,28 @@ export interface components {
             /** @description true when stock <= minStock */
             lowStock?: boolean;
             movements?: components["schemas"]["InventoryMovementDto"][];
+            /**
+             * Format: uuid
+             * @description Sede del insumo
+             */
+            locationId: string;
+            /** @description Coste unitario de referencia (moneda de la sede). SOLO en respuestas a un ADMIN: para otro rol la clave no viene. */
+            unitCost?: number | null;
+            /** Format: uuid */
+            supplierId: string | null;
+            supplierName: string | null;
+            maxStock: number | null;
+            /** @description Si el insumo controla lotes con caducidad */
+            tracksLots: boolean;
+            /**
+             * @description Semáforo: OUT sin stock (≤ 0), LOW bajo mínimo (≤ mínimo), OK suficiente. Solo en lista y detalle.
+             * @enum {string}
+             */
+            stockStatus?: "OUT" | "LOW" | "OK";
+            /** @description Lote con existencias que caduca antes (columna «Caduca»). Solo en lista y detalle. */
+            nextExpiry?: components["schemas"]["NextExpiryDto"] | null;
+            /** @description Lotes con existencias por caducidad. Solo en el detalle. */
+            lots?: components["schemas"]["InventoryLotDto"][];
         };
         ListInventoryItemsResponseDto: {
             items: components["schemas"]["InventoryItemDto"][];
@@ -30532,6 +30720,23 @@ export interface components {
              */
             minStock?: number;
             notes?: string | null;
+            /**
+             * @description Coste unitario de referencia en la moneda de la sede (2 decimales). Solo ADMIN: otro rol recibe 403. `null` lo borra.
+             * @example 12.5
+             */
+            unitCost?: number | null;
+            /**
+             * Format: uuid
+             * @description Proveedor habitual (de esta clínica). `null` lo quita.
+             */
+            supplierId?: string | null;
+            /**
+             * @description Stock máximo (≥ mínimo; 3 decimales). Con él, «Por pedir» sugiere máximo − actual. `null` lo quita.
+             * @example 20
+             */
+            maxStock?: number | null;
+            /** @description Si el insumo controla lotes con caducidad. Si no se envía, false al crear y sin cambios al editar. Solo se cambia con el stock a 0 (409 INVENTORY_TRACKS_LOTS_STOCK). Sin `default` en el esquema: openapi-typescript lo volvería obligatorio en la web. */
+            tracksLots?: boolean;
         };
         RecordInventoryMovementDto: {
             /** @enum {string} */
@@ -30542,6 +30747,162 @@ export interface components {
              */
             quantity: number;
             reason?: string;
+            /**
+             * Format: uuid
+             * @description Lote de una salida (opcional: sin él, FEFO) o de un ajuste (obligatorio) de un insumo con lotes.
+             */
+            lotId?: string;
+            /**
+             * @description Nº de lote de una ENTRADA de un insumo con lotes (obligatorio con la caducidad). Si ya existe en el insumo, suma a ese lote.
+             * @example L2311-A
+             */
+            lotNumber?: string;
+            /**
+             * @description Caducidad (AAAA-MM-DD) de una ENTRADA de un insumo con lotes (obligatoria con el nº de lote).
+             * @example 2027-06-30
+             */
+            expiresOn?: string;
+            /**
+             * @description Coste unitario de una ENTRADA (moneda de la sede, 2 decimales). Solo ADMIN (403 para otro rol). Sin él, el de referencia del insumo.
+             * @example 8.75
+             */
+            unitCost?: number;
+        };
+        RecordedInventoryMovementDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            itemId: string;
+            /** @enum {string} */
+            type: "IN" | "OUT" | "ADJUSTMENT";
+            /** @example 10 */
+            quantity: number;
+            reason: string | null;
+            /** Format: uuid */
+            lotId: string | null;
+            lotNumber: string | null;
+            /** Format: date */
+            lotExpiresOn: string | null;
+            /** @description Coste unitario de una entrada. SOLO en respuestas a un ADMIN: para otro rol la clave no viene. */
+            unitCost?: number | null;
+            /** Format: date-time */
+            occurredAt: string;
+            /** Format: uuid */
+            createdById: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            movements: components["schemas"]["InventoryMovementDto"][];
+        };
+        ExpiringLotDto: {
+            /** Format: uuid */
+            lotId: string;
+            lotNumber: string;
+            /** Format: date */
+            expiresOn: string;
+            /** @description Días civiles hasta la caducidad en la zona de la sede (negativo: caducado) */
+            daysToExpiry: number;
+            expired: boolean;
+            quantity: number;
+            /** Format: uuid */
+            itemId: string;
+            itemName: string;
+            unit: string;
+            /** Format: uuid */
+            locationId: string;
+            locationName: string;
+        };
+        ExpiringLotsResponseDto: {
+            days: number;
+            items: components["schemas"]["ExpiringLotDto"][];
+            total: number;
+        };
+        ToOrderLineDto: {
+            /** Format: uuid */
+            itemId: string;
+            name: string;
+            sku: string | null;
+            unit: string;
+            /** Format: uuid */
+            locationId: string;
+            locationName: string;
+            stock: number;
+            minStock: number;
+            maxStock: number | null;
+            /** @description max(0, objetivo − actual): objetivo = máximo, o mínimo × 2 sin máximo (actual < 0 cuenta 0) */
+            suggestedQuantity: number;
+            /** @description Moneda de la sede */
+            currency: string | null;
+            /** @description Coste de referencia. SOLO para un ADMIN. */
+            unitCost?: number | null;
+            /** @description sugerida × coste, redondeado a la moneda. SOLO para un ADMIN. */
+            estimatedCost?: number | null;
+        };
+        CurrencyAmountDto: {
+            /** @description Código ISO 4217 de la moneda de la sede */
+            currency: string;
+            amount: number;
+        };
+        ToOrderGroupDto: {
+            /**
+             * Format: uuid
+             * @description null = sin proveedor
+             */
+            supplierId: string | null;
+            supplierName: string | null;
+            supplierContact: string | null;
+            items: components["schemas"]["ToOrderLineDto"][];
+            /** @description Coste estimado por moneda. SOLO para un ADMIN. */
+            estimatedTotals?: components["schemas"]["CurrencyAmountDto"][];
+        };
+        ToOrderResponseDto: {
+            /** @description Por nombre de proveedor; «sin proveedor» al final */
+            groups: components["schemas"]["ToOrderGroupDto"][];
+            totalItems: number;
+        };
+        LocationValuationDto: {
+            /** Format: uuid */
+            locationId: string;
+            locationName: string;
+            currency: string | null;
+            /** @description Σ cantidad × coste, cada línea redondeada a la moneda */
+            total: number;
+            /** @description Lotes con existencias */
+            lotLines: number;
+            /** @description Insumos sin lotes con existencias */
+            itemLines: number;
+            /** @description Líneas con existencias sin coste */
+            uncostedLines: number;
+        };
+        StockValuationResponseDto: {
+            locations: components["schemas"]["LocationValuationDto"][];
+        };
+        InventorySupplierDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            contact: string | null;
+            notes: string | null;
+            /** Format: uuid */
+            createdById: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        CreateInventorySupplierDto: {
+            /** @example Distribuidora Dental Andina */
+            name: string;
+            /**
+             * @description Contacto libre (persona, teléfono, correo)
+             * @example Ventas: Ana Pérez · ventas@ejemplo.com
+             */
+            contact?: string;
+            notes?: string;
+        };
+        UpdateInventorySupplierDto: {
+            name?: string;
+            contact?: string | null;
+            notes?: string | null;
         };
         ReminderEmailPreviewDto: {
             /** @example Recordatorio de tu cita en Clínica Sonrisa */
@@ -58821,6 +59182,37 @@ export interface operations {
             };
         };
     };
+    InventoryController_listLots: {
+        parameters: {
+            query?: {
+                /** @description Incluir los lotes agotados (cantidad 0) */
+                includeEmpty?: boolean;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryLotDto"][];
+                };
+            };
+            /** @description Id que no es UUID */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     InventoryController_listMovements: {
         parameters: {
             query?: never;
@@ -58869,7 +59261,168 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["InventoryMovementDto"];
+                    "application/json": components["schemas"]["RecordedInventoryMovementDto"];
+                };
+            };
+            /** @description Id que no es UUID */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    InventoryReportsController_listExpiring: {
+        parameters: {
+            query?: {
+                /** @description Días civiles hacia delante (los caducados salen siempre) */
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpiringLotsResponseDto"];
+                };
+            };
+        };
+    };
+    InventoryReportsController_getToOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ToOrderResponseDto"];
+                };
+            };
+        };
+    };
+    InventoryReportsController_getValuation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockValuationResponseDto"];
+                };
+            };
+        };
+    };
+    InventorySuppliersController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventorySupplierDto"][];
+                };
+            };
+        };
+    };
+    InventorySuppliersController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateInventorySupplierDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventorySupplierDto"];
+                };
+            };
+        };
+    };
+    InventorySuppliersController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Proveedor dado de baja (borrado blando) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Id que no es UUID */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    InventorySuppliersController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateInventorySupplierDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventorySupplierDto"];
                 };
             };
             /** @description Id que no es UUID */

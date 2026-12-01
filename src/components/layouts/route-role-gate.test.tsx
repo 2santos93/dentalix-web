@@ -12,7 +12,6 @@ const screenFor = (href: string, token: string) =>
 describe('RouteRoleGate (DX-096)', () => {
   it.each([
     ['/catalog', 'RECEPTION'],
-    ['/inventory', 'RECEPTION'],
     ['/inventory', 'DENTIST'],
     ['/staff', 'RECEPTION'],
     ['/staff', 'DENTIST'],
@@ -30,6 +29,8 @@ describe('RouteRoleGate (DX-096)', () => {
     ['/catalog', 'ADMIN'],
     ['/catalog', 'DENTIST'],
     ['/inventory', 'ASSISTANT'],
+    // DX-078: recepción consulta el inventario (sin botones de ajuste: los quita la vista).
+    ['/inventory', 'RECEPTION'],
     ['/staff', 'ADMIN'],
     ['/anamnesis-por-revisar', 'ASSISTANT'],
   ] as const)('%s con %s: la pantalla, igual que en el menú', (href, role) => {

@@ -36,8 +36,13 @@ const ACCESS = {
   paymentReports: ['ADMIN', 'RECEPTION'],
   /** `GET /online-booking/requests/pending-count` (APPOINTMENT_ROLES, DX-016; la bandeja la atiende el mostrador). */
   onlineRequests: ['ADMIN', 'RECEPTION'],
-  /** `GET /inventory/items?lowStockOnly` (INVENTORY_ROLES). */
+  /**
+   * `GET /inventory/items?lowStockOnly` (INVENTORY_READ_ROLES desde DX-078):
+   * reponer es trabajo de ADMIN y la asistente; recepción solo consulta.
+   */
   lowStock: ['ADMIN', 'ASSISTANT'],
+  /** DX-078: `GET /inventory/expiring` — «N lotes caducan en 30 días» (caducados incluidos). */
+  expiringLots: ['ADMIN', 'ASSISTANT'],
   /** Lista «Por reponer»: la asistente prepara el material; ADMIN ve el conteo. */
   lowStockList: ['ASSISTANT'],
   /** `GET /dashboard` (DASHBOARD_ROLES) + `GET /reports/locations-comparison` (REPORT_ROLES). */

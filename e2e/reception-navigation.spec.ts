@@ -54,7 +54,7 @@ test.beforeAll(async ({ playwright }) => {
   }
 });
 
-test('RECEPTION no ve el menú de catálogo ni las pestañas clínicas del paciente', async ({ page }) => {
+test('RECEPTION no ve el menú de catálogo ni las pestañas clínicas del paciente; el inventario sí, en lectura', async ({ page }) => {
   await loginAs(page, origin, receptionEmail, RECEPTION_PASSWORD);
   await page.goto(`${origin}/patients`);
   await expect(page.getByRole('heading', { name: 'Pacientes' })).toBeVisible({ timeout: 15_000 });
@@ -68,7 +68,9 @@ test('RECEPTION no ve el menú de catálogo ni las pestañas clínicas del pacie
   await expect(nav.getByRole('link', { name: 'Agenda' })).toBeVisible();
   // I1: Inicio es de los cuatro roles (cada bloque pide solo lo que su rol lee).
   await expect(nav.getByRole('link', { name: 'Inicio' })).toBeVisible();
-  for (const hidden of ['Catálogo', 'Inventario', 'Personal']) {
+  // DX-078: el Inventario sí, en solo lectura (e2e/inventory-lots.spec.ts).
+  await expect(nav.getByRole('link', { name: 'Inventario', exact: true })).toBeVisible();
+  for (const hidden of ['Catálogo', 'Personal']) {
     await expect(page.getByRole('link', { name: hidden, exact: true }), hidden).toHaveCount(0);
   }
 

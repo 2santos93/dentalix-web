@@ -318,11 +318,20 @@ const patientImport = {
 
 // ── Clínica y administración ────────────────────────────────────────────────
 
+/** DX-078: el semáforo del insumo (`stockStatus` de la API). */
 const inventoryStock = {
-  LOW: s('warning', 'Bajo stock'),
-  OK: s('success', 'OK'),
+  OUT: s('danger', 'Sin stock'),
+  LOW: s('warning', 'Bajo mínimo'),
+  OK: s('success', 'Suficiente'),
   UNKNOWN: s('neutral', '—'),
-} satisfies Presentations<'LOW' | 'OK' | 'UNKNOWN'>;
+} satisfies Presentations<NonNullable<Schemas['InventoryItemDto']['stockStatus']> | 'UNKNOWN'>;
+
+/** DX-078: un lote caducado o que caduca dentro del plazo mirado. */
+const inventoryLotExpiry = {
+  EXPIRED: s('danger', 'Caducado'),
+  SOON: s('warning', 'Caduca pronto'),
+  VALID: s('success', 'Vigente'),
+} satisfies Presentations<'EXPIRED' | 'SOON' | 'VALID'>;
 
 /** Directorio del personal: miembro activo, invitación pendiente o inactivo. */
 const staff = {
@@ -516,6 +525,7 @@ export const STATUS_PRESENTATION = {
   agreement,
   patientImport,
   inventoryStock,
+  inventoryLotExpiry,
   staff,
   invitationEmail,
   tenantDomain,
