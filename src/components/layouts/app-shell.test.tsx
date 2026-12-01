@@ -158,8 +158,9 @@ describe('AppShell', () => {
       hidden: ['Caja', 'Cartera', 'Gastos', 'Presupuestos', 'Personal', 'Auditoría', 'Reportes', 'Pendiente de cerrar'],
     },
     RECEPTION: {
-      visible: ['Inicio', 'Pacientes', 'Agenda', 'Caja', 'Cartera', 'Reportes', 'Presupuestos', 'Pendiente de cerrar'],
-      hidden: ['Gastos', 'Catálogo', 'Inventario', 'Personal', 'Auditoría'],
+      // DX-078: el Inventario, en solo lectura.
+      visible: ['Inicio', 'Pacientes', 'Agenda', 'Caja', 'Cartera', 'Reportes', 'Presupuestos', 'Pendiente de cerrar', 'Inventario'],
+      hidden: ['Gastos', 'Catálogo', 'Personal', 'Auditoría'],
     },
   };
   it.each(Object.keys(ROLE_NAV))('el menú de %s solo enseña lo que su rol puede abrir', async (role) => {
@@ -362,16 +363,16 @@ describe('AppShell', () => {
       expect(nav.getByText('Finanzas')).toHaveClass('t-overline');
     });
 
-    it('RECEPTION: sin Clínica; Administración solo con Ajustes', async () => {
+    it('RECEPTION: Clínica solo con Inventario (DX-078); Administración solo con Ajustes', async () => {
       const nav = sidebarFor('RECEPTION');
       await nav.findByRole('link', { name: 'Caja' });
       expect(groupsOf(nav)).toEqual([
         [null, ['/dashboard', '/agenda', '/patients']],
         ['Atención', ['/agenda/pendiente-de-cerrar', '/presupuestos', '/prospectos']],
         ['Finanzas', ['/caja', '/caja/cartera', '/reportes']],
+        ['Clínica', ['/inventory']],
         ['Administración', ['/settings']],
       ]);
-      expect(nav.queryByText('Clínica')).not.toBeInTheDocument();
     });
 
     it('DENTIST: Finanzas solo con Reportes (DX-423: su producción)', async () => {
@@ -495,7 +496,7 @@ describe('AppShell', () => {
   describe('A4: paleta de comandos', () => {
     it.each([
       ['ADMIN', ['Inicio', 'Caja', 'Personal', 'Pendiente de cerrar', 'Ajustes'], [] as string[]],
-      ['RECEPTION', ['Inicio', 'Agenda', 'Caja', 'Presupuestos', 'Pendiente de cerrar', 'Ajustes'], ['Personal', 'Inventario', 'Auditoría']],
+      ['RECEPTION', ['Inicio', 'Agenda', 'Caja', 'Presupuestos', 'Pendiente de cerrar', 'Ajustes', 'Inventario'], ['Personal', 'Auditoría']],
     ])('%s: ⌘K la abre y «Ir a» solo lista lo que su rol puede abrir', async (role, visible, hidden) => {
       const user = userEvent.setup();
       mockAccessToken = tokenForRole(role);

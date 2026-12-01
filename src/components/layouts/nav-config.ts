@@ -144,8 +144,13 @@ const CATALOG: NavItem = {
   icon: ClipboardList,
   roles: ['ADMIN', 'DENTIST', 'ASSISTANT'],
 };
-// INVENTORY_ROLES.
-const INVENTORY: NavItem = { href: '/inventory', label: 'Inventario', icon: Package, roles: ['ADMIN', 'ASSISTANT'] };
+// INVENTORY_READ_ROLES (DX-078): recepción lo consulta en solo lectura.
+const INVENTORY: NavItem = {
+  href: '/inventory',
+  label: 'Inventario',
+  icon: Package,
+  roles: ['ADMIN', 'ASSISTANT', 'RECEPTION'],
+};
 // La pantalla lee `GET /staff/directory`: STAFF_WRITE_ROLES.
 const STAFF: NavItem = { href: '/staff', label: 'Personal', icon: UserCog, roles: ['ADMIN'] };
 // Índice de ajustes: lo abren todos (cada pantalla filtra sus entradas por rol).

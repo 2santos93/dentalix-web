@@ -16,6 +16,7 @@ import { ClinicFiscalNotice } from '@/components/clinic-settings/clinic-fiscal-n
 import { AgingSection } from './aging-section';
 import { EquipmentMaintenanceSection } from './equipment-maintenance-section';
 import { LowStockSection } from './dashboard-sections';
+import { ExpiringLotsNotice } from './expiring-lots-notice';
 import { canSeeBlock, INICIO_DESCRIPTION, INICIO_DESCRIPTION_FALLBACK } from './inicio-roles';
 import { MyProductionSection } from './my-production-section';
 import { OnboardingCard } from './onboarding-card';
@@ -142,6 +143,8 @@ export function DashboardView({ token }: DashboardViewProps) {
         <RateBacklogNotice token={token} />
         {/* DX-019: datos fiscales pendientes (solo ADMIN). */}
         <ClinicFiscalNotice token={token} />
+        {/* DX-078: «N lotes caducan en 30 días» (ADMIN y asistente; se calla sin lotes). */}
+        {canSeeBlock('expiringLots', role) ? <ExpiringLotsNotice token={token} scopeKey={scopeKey} /> : null}
 
         {/* Hoy (8) + Pendientes (4) desde xl; una columna debajo, Hoy primero. */}
         <div className="grid items-start gap-10 xl:grid-cols-12 xl:gap-6">

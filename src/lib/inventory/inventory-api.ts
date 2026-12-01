@@ -112,3 +112,98 @@ export async function listInventoryMovements(
 ): Promise<InventoryMovement[]> {
   return apiFetch<InventoryMovement[]>(`/inventory/items/${itemId}/movements`, { token });
 }
+
+// ── DX-078: lotes, caducidad, proveedores, «Por pedir» y valoración ─────────
+
+export type InventoryLot = components['schemas']['InventoryLotDto'];
+export type InventoryStockStatus = NonNullable<InventoryItem['stockStatus']>;
+export type NextExpiry = components['schemas']['NextExpiryDto'];
+export type RecordedInventoryMovement = components['schemas']['RecordedInventoryMovementDto'];
+export type ExpiringLot = components['schemas']['ExpiringLotDto'];
+export type ExpiringLotsResponse = components['schemas']['ExpiringLotsResponseDto'];
+export type ToOrderResponse = components['schemas']['ToOrderResponseDto'];
+export type ToOrderGroup = components['schemas']['ToOrderGroupDto'];
+export type ToOrderLine = components['schemas']['ToOrderLineDto'];
+export type StockValuation = components['schemas']['StockValuationResponseDto'];
+export type LocationValuation = components['schemas']['LocationValuationDto'];
+export type InventorySupplier = components['schemas']['InventorySupplierDto'];
+export type CreateInventorySupplierInput = components['schemas']['CreateInventorySupplierDto'];
+export type UpdateInventorySupplierInput = components['schemas']['UpdateInventorySupplierDto'];
+
+/** Días por defecto de «Caducan pronto» (los mismos que la API). */
+export const EXPIRING_DEFAULT_DAYS = 30;
+/** Tope de `days` en `GET /inventory/expiring`. */
+export const EXPIRING_MAX_DAYS = 365;
+
+/**
+ * `POST /inventory/items/:id/movements` con la respuesta completa (DX-078): una
+ * salida FEFO puede repartirse entre varios lotes y `movements` trae todos los
+ * movimientos creados, en orden de consumo.
+ */
+export async function recordInventoryMovementDetailed(
+  token: string,
+  itemId: string,
+  input: RecordMovementInput,
+): Promise<RecordedInventoryMovement> {
+  return apiFetch<RecordedInventoryMovement>(`/inventory/items/${itemId}/movements`, {
+    method: 'POST',
+    body: input,
+    token,
+  });
+}
+
+/**
+ * `GET /inventory/items/:id/lots` — los lotes del insumo por caducidad. Por
+ * defecto solo los que tienen existencias; con `includeEmpty`, también los agotados.
+ */
+export async function listInventoryLots(
+  token: string,
+  itemId: string,
+  options: { includeEmpty?: boolean } = {},
+): Promise<InventoryLot[]> {
+  const qs = options.includeEmpty ? '?includeEmpty=true' : '';
+  return apiFetch<InventoryLot[]>(`/inventory/items/${itemId}/lots${qs}`, { token });
+}
+
+/** `GET /inventory/expiring?days=N` — lotes caducados o que caducan en ≤ N días. */
+export async function listExpiringLots(
+  token: string,
+  days: number = EXPIRING_DEFAULT_DAYS,
+): Promise<ExpiringLotsResponse> {
+  return apiFetch<ExpiringLotsResponse>(`/inventory/expiring?days=${days}`, { token });
+}
+
+/** `GET /inventory/to-order` — insumos bajo mínimo, agrupados por proveedor. */
+export async function getToOrder(token: string): Promise<ToOrderResponse> {
+  return apiFetch<ToOrderResponse>('/inventory/to-order', { token });
+}
+
+/** `GET /inventory/valuation` — stock valorado por sede (solo ADMIN). */
+export async function getStockValuation(token: string): Promise<StockValuation> {
+  return apiFetch<StockValuation>('/inventory/valuation', { token });
+}
+
+/** `GET /inventory/suppliers` — proveedores vivos de la clínica, por nombre. */
+export async function listSuppliers(token: string): Promise<InventorySupplier[]> {
+  return apiFetch<InventorySupplier[]>('/inventory/suppliers', { token });
+}
+
+export async function createSupplier(
+  token: string,
+  input: CreateInventorySupplierInput,
+): Promise<InventorySupplier> {
+  return apiFetch<InventorySupplier>('/inventory/suppliers', { method: 'POST', body: input, token });
+}
+
+export async function updateSupplier(
+  token: string,
+  id: string,
+  patch: UpdateInventorySupplierInput,
+): Promise<InventorySupplier> {
+  return apiFetch<InventorySupplier>(`/inventory/suppliers/${id}`, { method: 'PATCH', body: patch, token });
+}
+
+/** `DELETE /inventory/suppliers/:id` — borrado blando (409 si es el habitual de algún insumo). */
+export async function deleteSupplier(token: string, id: string): Promise<void> {
+  await apiFetchOrNull<null>(`/inventory/suppliers/${id}`, { method: 'DELETE', token });
+}
