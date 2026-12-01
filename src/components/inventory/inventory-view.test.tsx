@@ -37,12 +37,14 @@ const mockedListMovements = listInventoryMovements as jest.MockedFunction<typeof
 
 const guantes = {
   id: 'i1', name: 'Guantes de nitrilo', sku: 'GUA-N', unit: 'caja', minStock: 5,
+  locationId: 'loc1', supplierId: null, supplierName: null, maxStock: null, tracksLots: false,
   notes: null, createdById: null, createdAt: '2026-07-31T10:00:00.000Z',
   updatedAt: '2026-07-31T10:00:00.000Z', stock: 2, lowStock: true,
 };
 const gasa = { ...guantes, id: 'i2', name: 'Gasa estéril', sku: null, unit: 'unidad', minStock: 10, stock: 40, lowStock: false };
 const algodon = {
   id: 'i3', name: 'Algodón', sku: null, unit: 'unidad', minStock: 3,
+  locationId: 'loc1', supplierId: null, supplierName: null, maxStock: null, tracksLots: false,
   notes: null, createdById: null, createdAt: '2026-07-31T10:00:00.000Z',
   updatedAt: '2026-07-31T10:00:00.000Z',
   // stock/lowStock intentionally absent: item with no movements yet.
@@ -185,7 +187,7 @@ it('crea un insumo con el payload correcto y refresca la lista', async () => {
 it('registra una salida y refresca el stock', async () => {
   mockedList.mockResolvedValueOnce(page([guantes]));
   mockedRecord.mockResolvedValue({
-    id: 'm1', itemId: 'i1', type: 'OUT', quantity: 1, reason: 'Uso en consulta',
+    id: 'm1', itemId: 'i1', lotId: null, lotNumber: null, lotExpiresOn: null, type: 'OUT', quantity: 1, reason: 'Uso en consulta',
     occurredAt: '2026-07-31T12:00:00.000Z', createdById: null, createdAt: '2026-07-31T12:00:00.000Z',
   });
   mockedList.mockResolvedValueOnce(page([{ ...guantes, stock: 1 }]));
@@ -236,9 +238,9 @@ it('rechaza una entrada con cantidad 0 sin llamar al API', async () => {
 it('muestra el historial de movimientos de un insumo', async () => {
   mockedList.mockResolvedValue(page([guantes]));
   mockedListMovements.mockResolvedValue([
-    { id: 'm1', itemId: 'i1', type: 'IN', quantity: 10, reason: 'Compra',
+    { id: 'm1', itemId: 'i1', lotId: null, lotNumber: null, lotExpiresOn: null, type: 'IN', quantity: 10, reason: 'Compra',
       occurredAt: '2026-07-30T10:00:00.000Z', createdById: null, createdAt: '2026-07-30T10:00:00.000Z' },
-    { id: 'm2', itemId: 'i1', type: 'OUT', quantity: 8, reason: null,
+    { id: 'm2', itemId: 'i1', lotId: null, lotNumber: null, lotExpiresOn: null, type: 'OUT', quantity: 8, reason: null,
       occurredAt: '2026-07-31T10:00:00.000Z', createdById: null, createdAt: '2026-07-31T10:00:00.000Z' },
   ]);
 
@@ -449,7 +451,7 @@ describe('historial de movimientos con el formato de la sede (DX-354b)', () => {
   async function openHistory() {
     mockedList.mockResolvedValue(page([guantes]));
     mockedListMovements.mockResolvedValue([
-      { id: 'm1', itemId: 'i1', type: 'IN', quantity: 10, reason: 'Compra', occurredAt: at, createdById: null, createdAt: at },
+      { id: 'm1', itemId: 'i1', lotId: null, lotNumber: null, lotExpiresOn: null, type: 'IN', quantity: 10, reason: 'Compra', occurredAt: at, createdById: null, createdAt: at },
     ]);
     const user = setupUser();
     render(<InventoryView token="tok" />);

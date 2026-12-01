@@ -40,6 +40,7 @@ function detail(overrides: Partial<ItemDetail> = {}): ItemDetail {
     sku: 'JER-01',
     unit: 'unidad',
     minStock: 10,
+    locationId: 'loc1', supplierId: null, supplierName: null, maxStock: null, tracksLots: false,
     notes: null,
     createdById: null,
     createdAt: '2026-07-01T00:00:00.000Z',
@@ -47,9 +48,9 @@ function detail(overrides: Partial<ItemDetail> = {}): ItemDetail {
     stock: 7,
     lowStock: true,
     movements: [
-      { id: 'm1', itemId: 'item1', type: 'IN', quantity: 5, reason: 'Compra', occurredAt: '2026-07-02T10:00:00.000Z', createdById: null, createdAt: '2026-07-02T10:00:00.000Z' },
-      { id: 'm2', itemId: 'item1', type: 'OUT', quantity: 3, reason: null, occurredAt: '2026-07-03T10:00:00.000Z', createdById: null, createdAt: '2026-07-03T10:00:00.000Z' },
-      { id: 'm3', itemId: 'item1', type: 'ADJUSTMENT', quantity: -2, reason: 'Merma', occurredAt: '2026-07-04T10:00:00.000Z', createdById: null, createdAt: '2026-07-04T10:00:00.000Z' },
+      { id: 'm1', itemId: 'item1', lotId: null, lotNumber: null, lotExpiresOn: null, type: 'IN', quantity: 5, reason: 'Compra', occurredAt: '2026-07-02T10:00:00.000Z', createdById: null, createdAt: '2026-07-02T10:00:00.000Z' },
+      { id: 'm2', itemId: 'item1', lotId: null, lotNumber: null, lotExpiresOn: null, type: 'OUT', quantity: 3, reason: null, occurredAt: '2026-07-03T10:00:00.000Z', createdById: null, createdAt: '2026-07-03T10:00:00.000Z' },
+      { id: 'm3', itemId: 'item1', lotId: null, lotNumber: null, lotExpiresOn: null, type: 'ADJUSTMENT', quantity: -2, reason: 'Merma', occurredAt: '2026-07-04T10:00:00.000Z', createdById: null, createdAt: '2026-07-04T10:00:00.000Z' },
     ],
     ...overrides,
   };
@@ -80,7 +81,7 @@ describe('InventoryItem', () => {
   it('records a valid movement and refreshes', async () => {
     mockedGetItem.mockResolvedValue(detail());
     mockedRecord.mockResolvedValue({
-      id: 'm3', itemId: 'item1', type: 'IN', quantity: 5, reason: null,
+      id: 'm3', itemId: 'item1', lotId: null, lotNumber: null, lotExpiresOn: null, type: 'IN', quantity: 5, reason: null,
       occurredAt: '2026-07-04T10:00:00.000Z', createdById: null, createdAt: '2026-07-04T10:00:00.000Z',
     });
     const user = userEvent.setup();

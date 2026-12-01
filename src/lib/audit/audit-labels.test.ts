@@ -88,6 +88,7 @@ describe('etiquetas de auditoría', () => {
       PRESCRIPTION_TEMPLATE: 'Plantilla de receta',
       INVENTORY_ITEM: 'Artículo de inventario',
       INVENTORY_MOVEMENT: 'Movimiento de inventario',
+      INVENTORY_SUPPLIER: 'Proveedor de inventario',
     } as const;
     for (const [resource, label] of Object.entries(expected)) {
       expect(AUDIT_RESOURCE_LABELS[resource as keyof typeof expected]).toBe(label);
