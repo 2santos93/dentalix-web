@@ -38,6 +38,9 @@ import { addCivilDays, wallDay } from '@/lib/time/wall-clock';
 import { endSentence } from '@/lib/format/text';
 import { listChairs, type Chair } from '@/lib/chairs/chairs-api';
 import { openingsHolidaysNote, type OpeningsHoliday } from '@/lib/appointments/openings-holidays';
+import { getTokenRole } from '@/lib/auth/token-role';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
 
 // Copy as constants (i18n-ready, es-first).
 const copy = {
@@ -66,7 +69,23 @@ const copy = {
   entryGone: (name: string) =>
     `${name} ya no está en pendientes: alguien lo agendó o lo descartó.`,
   pickProvider: 'Elige un profesional.',
+  // DX-471: huecos reservados (DX-446) y «Agendar igualmente» con motivo.
+  reservedBadge: 'Reservado',
+  reservedHint:
+    'Los huecos «Reservado» están guardados para otros tipos de cita: agendar en ellos pide un motivo y queda registrado.',
+  overrideTitle: (when: string) => `Agendar igualmente en el hueco reservado · ${when}`,
+  overrideReason: 'Motivo (obligatorio)',
+  overrideReasonHint: 'Entre 5 y 300 caracteres. Queda registrado con tu nombre.',
+  overrideReasonLength: 'Escribe un motivo de entre 5 y 300 caracteres.',
+  overrideConfirm: 'Agendar igualmente',
+  overrideCancel: 'Volver a los huecos',
 };
+
+/** DX-471: quien puede saltarse un hueco reservado (como la API). */
+function canOverrideReserved(token: string): boolean {
+  const role = getTokenRole(token);
+  return role === 'ADMIN' || role === 'DENTIST';
+}
 
 const ANY_CHAIR = 'any';
 /** Sillones que acepta «Buscar hueco» de una vez. */
@@ -148,6 +167,11 @@ export function OpeningsDialog({
   const [loadError, setLoadError] = useState<string | null>(null);
   const [bookingStart, setBookingStart] = useState<string | null>(null);
   const [bookError, setBookError] = useState<string | null>(null);
+  // DX-471: hueco reservado al que se va a agendar igualmente, y su motivo.
+  const [overrideFor, setOverrideFor] = useState<Opening | null>(null);
+  const [overrideReason, setOverrideReason] = useState('');
+  const [overrideError, setOverrideError] = useState<string | null>(null);
+  const canOverride = canOverrideReserved(token);
   const name = waitlistPatientName(entry);
   const holidaysNote = openingsHolidaysNote(holidays);
 
@@ -182,6 +206,9 @@ export function OpeningsDialog({
           durationMinutes: entry.durationMinutes,
           patientId: entry.patientId,
           chairIds: query.chairIds,
+          // DX-471: el reservado para el tipo de la entrada (p. ej. urgencias) sale libre.
+          appointmentTypeId: entry.appointmentTypeId,
+          includeReserved: canOverride,
         });
         if (cancelled) return;
         setOpenings(result.openings);
@@ -199,7 +226,7 @@ export function OpeningsDialog({
     return () => {
       cancelled = true;
     };
-  }, [token, entry, query, reloadKey]);
+  }, [token, entry, query, reloadKey, canOverride]);
 
   function search(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -215,7 +242,15 @@ export function OpeningsDialog({
     setQuery({ providerId, from, to, chairIds });
   }
 
-  async function book(opening: Opening) {
+  async function book(opening: Opening, reason?: string) {
+    // DX-471: un hueco reservado pide antes el motivo.
+    if (opening.reserved && reason === undefined) {
+      setBookError(null);
+      setOverrideError(null);
+      setOverrideReason('');
+      setOverrideFor(opening);
+      return;
+    }
     setBookError(null);
     setBookingStart(opening.start);
     try {
@@ -223,7 +258,9 @@ export function OpeningsDialog({
         providerId: query.providerId,
         start: opening.start,
         ...(opening.chair ? { chairId: opening.chair.id } : {}),
+        ...(reason !== undefined ? { overrideReason: reason } : {}),
       });
+      setOverrideFor(null);
       const when = `${civilDateLabel(wallDay(created.start, clock.timeZone), { weekday: 'short', day: 'numeric', month: 'short' })} ${sedeTimeRange(created.start, created.end, clock)}`;
       toast.success(copy.scheduled(name, when));
       announceAppointmentWarnings(created);
@@ -232,6 +269,18 @@ export function OpeningsDialog({
       if (isEntryGone(err)) {
         toast.info(copy.entryGone(name));
         onEntryGone();
+        return;
+      }
+      // DX-471: el hueco resultó reservado y quien agenda puede saltárselo.
+      if (err instanceof ApiError && err.code === 'RESERVED_SLOT' && err.canOverride === true && reason === undefined) {
+        setOverrideReason('');
+        setOverrideError(null);
+        setOverrideFor(opening);
+        setBookError(apiErrorMessage(err, copy.scheduleError));
+        return;
+      }
+      if (reason !== undefined) {
+        setOverrideError(apiErrorMessage(err, copy.scheduleError));
         return;
       }
       setBookError(apiErrorMessage(err, copy.scheduleError));
@@ -245,6 +294,17 @@ export function OpeningsDialog({
   }
 
   const groups = groupOpeningsByDay(openings, clock.timeZone);
+  const hasReserved = openings.some((o) => o.reserved);
+
+  function confirmOverride() {
+    if (!overrideFor) return;
+    const reasonText = overrideReason.trim();
+    if (reasonText.length < 5 || reasonText.length > 300) {
+      setOverrideError(copy.overrideReasonLength);
+      return;
+    }
+    void book(overrideFor, reasonText);
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -307,6 +367,52 @@ export function OpeningsDialog({
 
         {bookError ? <InlineError variant="summary">{bookError}</InlineError> : null}
 
+        {overrideFor ? (
+          <section
+            aria-labelledby="openings-override-title"
+            data-testid="openings-override"
+            className="flex flex-col gap-3 rounded-lg border border-border bg-surface-sunken p-3"
+          >
+            <h3 id="openings-override-title" className="text-sm font-medium text-ink">
+              {copy.overrideTitle(
+                `${dayLabel(wallDay(overrideFor.start, clock.timeZone))} ${sedeTime(overrideFor.start, clock)}`,
+              )}
+            </h3>
+            <FormField htmlFor="openings-override-reason" label={copy.overrideReason}>
+              <Input
+                id="openings-override-reason"
+                value={overrideReason}
+                maxLength={300}
+                autoFocus
+                aria-invalid={overrideError ? true : undefined}
+                aria-describedby="openings-override-hint"
+                onChange={(e) => {
+                  setOverrideReason(e.target.value);
+                  setOverrideError(null);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    confirmOverride();
+                  }
+                }}
+              />
+              <p id="openings-override-hint" className="mt-1 text-xs text-muted">
+                {copy.overrideReasonHint}
+              </p>
+              {overrideError ? <InlineError>{overrideError}</InlineError> : null}
+            </FormField>
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <Button type="button" variant="ghost" onClick={() => setOverrideFor(null)}>
+                {copy.overrideCancel}
+              </Button>
+              <Button type="button" loading={bookingStart !== null} onClick={confirmOverride}>
+                {copy.overrideConfirm}
+              </Button>
+            </div>
+          </section>
+        ) : null}
+
         <section aria-label={copy.results} className="flex max-h-[50dvh] flex-col gap-3 overflow-y-auto">
           {loading ? (
             <div role="status" aria-live="polite" className="flex flex-col gap-2">
@@ -338,7 +444,7 @@ export function OpeningsDialog({
                   <ul className="flex flex-col divide-y divide-border-subtle rounded-lg border border-border bg-surface">
                     {group.openings.map((opening) => (
                       <li
-                        key={`${opening.start}-${opening.chair?.id ?? ''}`}
+                        key={`${opening.start}-${opening.chair?.id ?? ''}-${opening.reserved ? 'r' : ''}`}
                         data-testid="opening"
                         className="flex min-h-11 items-center justify-between gap-3 px-3 py-1.5"
                       >
@@ -349,13 +455,20 @@ export function OpeningsDialog({
                               {opening.chair.name}
                             </span>
                           ) : null}
+                          {opening.reserved ? (
+                            <Badge variant="neutral" data-testid="opening-reserved" className="self-start">
+                              {copy.reservedBadge}
+                            </Badge>
+                          ) : null}
                         </span>
                         <Button
                           type="button"
                           size="sm"
                           loading={bookingStart === opening.start}
                           disabled={bookingStart !== null}
-                          aria-label={copy.bookHereAt(`${dayLabel(group.day)} a las ${sedeTime(opening.start, clock)}`)}
+                          aria-label={copy.bookHereAt(
+                            `${dayLabel(group.day)} a las ${sedeTime(opening.start, clock)}${opening.reserved ? ' (hueco reservado)' : ''}`,
+                          )}
                           onClick={() => void book(opening)}
                         >
                           {copy.bookHere}
@@ -366,6 +479,7 @@ export function OpeningsDialog({
                 </div>
               ))}
               {truncated ? <p className="text-xs text-muted">{copy.truncated}</p> : null}
+              {hasReserved ? <p className="text-xs text-muted">{copy.reservedHint}</p> : null}
               {holidaysNote ? (
                 <p data-testid="openings-holidays" className="text-xs text-muted">
                   {holidaysNote}
