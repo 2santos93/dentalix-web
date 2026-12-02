@@ -209,6 +209,9 @@ describe('resumen semanal (DX-568)', () => {
 describe('chairDetail (DX-211)', () => {
   it('nombra el orden, la desactivación y la reactivación de un sillón', () => {
     expect(chairDetail({ reason: 'CHAIR_ORDER' })).toBe('Orden de los sillones');
+    // DX-512: el alta y la edición, con su antes y después en configChangeItems.
+    expect(chairDetail({ reason: 'CHAIR_CREATED' })).toBe('Sillón creado');
+    expect(chairDetail({ reason: 'CHAIR_UPDATED' })).toBe('Sillón editado');
     expect(chairDetail({ reason: 'CHAIR_DEACTIVATED' })).toBe('Sillón desactivado');
     expect(chairDetail({ reason: 'CHAIR_REACTIVATED' })).toBe('Sillón reactivado');
     expect(chairDetail({ reason: 'EQUIPMENT_RETIRED' })).toBe('Equipo dado de baja');

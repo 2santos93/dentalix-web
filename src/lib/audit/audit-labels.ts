@@ -646,6 +646,9 @@ const SEDATION_REASONS: Record<string, string> = {
 };
 
 const CHAIR_REASONS: Record<string, string> = {
+  // DX-512: el antes y el después los pinta `configChangeItems`.
+  CHAIR_CREATED: 'Sillón creado',
+  CHAIR_UPDATED: 'Sillón editado',
   CHAIR_ORDER: 'Orden de los sillones',
   CHAIR_DEACTIVATED: 'Sillón desactivado',
   CHAIR_REACTIVATED: 'Sillón reactivado',
@@ -653,7 +656,7 @@ const CHAIR_REASONS: Record<string, string> = {
   EQUIPMENT_RETIRED: 'Equipo dado de baja',
 };
 
-/** DX-211: qué se hizo con un sillón (orden, desactivar, reactivar) o, DX-542, la baja de un equipo; o null. */
+/** DX-211: qué se hizo con un sillón (alta, edición, orden, desactivar, reactivar) o, DX-542, la baja de un equipo; o null. */
 export function chairDetail(metadata: AuditMetadata): string | null {
   return (metadata.reason && CHAIR_REASONS[metadata.reason]) ?? null;
 }
