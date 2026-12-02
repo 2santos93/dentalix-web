@@ -26,6 +26,7 @@ import { addCivilDays, wallDay, wallMinuteOfDay } from '@/lib/time/wall-clock';
 import {
   blockBandForDay,
   blockLabel,
+  blockTimeLabel,
   type ScheduleBlockLike,
 } from '@/lib/appointments/schedule-blocks';
 import { OverdueChip } from '@/components/collections/overdue-chip';
@@ -235,15 +236,26 @@ export function WeekTimeGrid({
                 y un bloqueo de día completo empieza a las 00:00). */}
             {blocks
               .filter((block) => blockBandForDay(block, date, WHOLE_DAY, timeZone))
-              .map((block) => (
-                <span
-                  key={block.id}
-                  data-testid="week-block-chip"
-                  className="mt-1 block truncate rounded border border-dashed border-warning/50 bg-warning-subtle px-1 text-xs font-medium text-ink"
-                >
-                  {labelOf(block)}
-                </span>
-              ))}
+              .map((block) => {
+                // DX-471: la hora distingue dos bloqueos iguales del mismo día.
+                const time = blockTimeLabel(block, date, timeZone, (m) => sedeMinute(m, clock.fmt));
+                return (
+                  <span
+                    key={block.id}
+                    data-testid="week-block-chip"
+                    data-block-kind={block.kind}
+                    className={cn(
+                      'mt-1 block truncate rounded border px-1 text-xs font-medium text-ink',
+                      block.kind === 'RESERVED'
+                        ? 'border-dashed border-border-input bg-surface-sunken'
+                        : 'border-dashed border-warning/50 bg-warning-subtle',
+                    )}
+                  >
+                    {time ? <span className="tabular-nums">{time} · </span> : null}
+                    {labelOf(block)}
+                  </span>
+                );
+              })}
           </button>
         ))}
 
@@ -300,7 +312,15 @@ export function WeekTimeGrid({
                     data-testid="week-schedule-block"
                     role="note"
                     aria-label={copy.blockAria(labelOf(block))}
-                    className="pointer-events-none absolute inset-x-0 border-y border-dashed border-warning/50 bg-warning-subtle [background-image:repeating-linear-gradient(45deg,transparent_0_7px,color-mix(in_oklab,var(--color-warning)_22%,transparent)_7px_9px)]"
+                    className={cn(
+                      'pointer-events-none absolute inset-x-0',
+                      // DX-471: el reservado, neutro y discontinuo (no se confunde con la cita urgente).
+                      block.kind === 'RESERVED'
+                        ? block.released
+                          ? 'border border-dotted border-border-input'
+                          : 'border-2 border-dashed border-border-input bg-surface-sunken [background-image:repeating-linear-gradient(90deg,transparent_0_9px,var(--color-border)_9px_10px)]'
+                        : 'border-y border-dashed border-warning/50 bg-warning-subtle [background-image:repeating-linear-gradient(45deg,transparent_0_7px,color-mix(in_oklab,var(--color-warning)_22%,transparent)_7px_9px)]',
+                    )}
                     style={{
                       top: (band.start / SLOT_MINUTES) * ROW_HEIGHT_PX,
                       height: ((band.end - band.start) / SLOT_MINUTES) * ROW_HEIGHT_PX,

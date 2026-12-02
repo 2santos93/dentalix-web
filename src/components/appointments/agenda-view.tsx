@@ -43,6 +43,7 @@ import { getTokenRole, getTokenUserId } from '@/lib/auth/token-role';
 import {
   blocksOwnAgendaOnly,
   canWriteScheduleBlocks,
+  deleteReservedSeries,
   deleteScheduleBlock,
   listScheduleBlocks,
   type ScheduleBlock,
@@ -98,6 +99,7 @@ import { canDeliverPostOp, postOpPanelMode } from '@/lib/postop/postop-api';
 import { NewEvolutionModal } from '@/components/clinical-notes/new-evolution-modal';
 import { canRegisterEvolution } from '@/lib/clinical-notes/evolution-access';
 import { ScheduleBlockDialog } from '@/components/appointments/schedule-block-dialog';
+import { ScheduleBlockEditDialog } from '@/components/appointments/schedule-block-edit-dialog';
 import {
   WaitlistPanel,
   attendingStaff,
@@ -287,6 +289,12 @@ const copy = {
   removeBlockDescription: (label: string) =>
     `«${label}» deja de bloquear la agenda. Las citas no cambian.`,
   removeBlockConfirm: 'Quitar bloqueo',
+  // DX-471: una serie de reservados se quita desde el día elegido.
+  removeSeriesTitle: 'Quitar el reservado desde este día',
+  removeSeriesDescription: (label: string, day: string) =>
+    `«${label}» deja de reservar la agenda desde el ${day} (los días siguientes de la serie también). Las citas no cambian.`,
+  removeSeriesConfirm: 'Quitar desde este día',
+  blockSaved: 'Bloqueo actualizado.',
   removeBlockError: 'No pudimos quitar el bloqueo. Intenta de nuevo.',
   blockRemoved: 'Bloqueo quitado.',
   waitlistButton: 'Pendientes',
@@ -532,6 +540,10 @@ function AgendaScreen({ token, clock }: AgendaViewProps & { clock: AgendaClock }
   // DX-339: agenda de contingencia en PDF (ADMIN y RECEPTION).
   const [showContingency, setShowContingency] = useState(false);
   const [removingBlock, setRemovingBlock] = useState<ScheduleBlockLike | null>(null);
+  // DX-471: «Quitar desde este día» de una serie de reservados (día civil de la sede).
+  const [removeSeriesFrom, setRemoveSeriesFrom] = useState<string | null>(null);
+  // DX-471: la etiqueta de un bloqueo abre su edición (con «Quitar» dentro).
+  const [editingBlock, setEditingBlock] = useState<ScheduleBlock | null>(null);
   const [removeBlockError, setRemoveBlockError] = useState<string | null>(null);
   const [removingBlockPending, setRemovingBlockPending] = useState(false);
   const [waitlistReloadKey, setWaitlistReloadKey] = useState(0);
@@ -839,8 +851,13 @@ function AgendaScreen({ token, clock }: AgendaViewProps & { clock: AgendaClock }
     setRemovingBlockPending(true);
     setRemoveBlockError(null);
     try {
-      await deleteScheduleBlock(token, removingBlock.id);
+      if (removeSeriesFrom !== null && removingBlock.seriesId) {
+        await deleteReservedSeries(token, removingBlock.seriesId, removeSeriesFrom);
+      } else {
+        await deleteScheduleBlock(token, removingBlock.id);
+      }
       setRemovingBlock(null);
+      setRemoveSeriesFrom(null);
       toast.success(copy.blockRemoved);
       setBlocksReloadKey((k) => k + 1);
     } catch (err) {
@@ -955,6 +972,7 @@ function AgendaScreen({ token, clock }: AgendaViewProps & { clock: AgendaClock }
     showWalkIn ||
     showContingency ||
     removingBlock !== null ||
+    editingBlock !== null ||
     fillSlot !== null ||
     keepOverbooked !== null ||
     flow.pendingId !== null;
@@ -1990,8 +2008,8 @@ function AgendaScreen({ token, clock }: AgendaViewProps & { clock: AgendaClock }
                 onSelectBlock={
                   canWriteBlocks
                     ? (block) => {
-                        setRemoveBlockError(null);
-                        setRemovingBlock(block);
+                        const full = blocks.find((b) => b.id === block.id);
+                        if (full) setEditingBlock(full);
                       }
                     : undefined
                 }
@@ -2534,23 +2552,54 @@ function AgendaScreen({ token, clock }: AgendaViewProps & { clock: AgendaClock }
         />
       ) : null}
 
+      {editingBlock ? (
+        <ScheduleBlockEditDialog
+          open
+          onOpenChange={(open) => {
+            if (!open) setEditingBlock(null);
+          }}
+          token={token}
+          block={editingBlock}
+          clock={clock}
+          onSaved={() => {
+            setEditingBlock(null);
+            toast.success(copy.blockSaved);
+            setBlocksReloadKey((k) => k + 1);
+          }}
+          onRemove={(applyTo, fromDate) => {
+            setRemoveBlockError(null);
+            setRemoveSeriesFrom(applyTo === 'series' ? fromDate : null);
+            setRemovingBlock(editingBlock);
+            setEditingBlock(null);
+          }}
+        />
+      ) : null}
+
       <ConfirmDialog
         open={removingBlock !== null}
         onOpenChange={(open) => {
-          if (!open) setRemovingBlock(null);
+          if (!open) {
+            setRemovingBlock(null);
+            setRemoveSeriesFrom(null);
+          }
         }}
-        title={copy.removeBlockTitle}
+        title={removeSeriesFrom !== null ? copy.removeSeriesTitle : copy.removeBlockTitle}
         description={
           removingBlock
-            ? copy.removeBlockDescription(
-                blockLabel(
-                  removingBlock,
-                  removingBlock.providerId ? staffName(removingBlock.providerId) : undefined,
-                ),
-              )
+            ? removeSeriesFrom !== null
+              ? copy.removeSeriesDescription(
+                  blockLabel(removingBlock, removingBlock.providerId ? staffName(removingBlock.providerId) : undefined),
+                  civilDateLabel(removeSeriesFrom, { weekday: 'long', day: 'numeric', month: 'long' }),
+                )
+              : copy.removeBlockDescription(
+                  blockLabel(
+                    removingBlock,
+                    removingBlock.providerId ? staffName(removingBlock.providerId) : undefined,
+                  ),
+                )
             : undefined
         }
-        confirmLabel={copy.removeBlockConfirm}
+        confirmLabel={removeSeriesFrom !== null ? copy.removeSeriesConfirm : copy.removeBlockConfirm}
         onConfirm={() => void confirmRemoveBlock()}
         confirming={removingBlockPending}
         error={removeBlockError}

@@ -4,6 +4,7 @@ import { clearSegments, dateGroup, typeDate, typeTime } from './date-segments-fo
 import { ScheduleBlockDialog } from './schedule-block-dialog';
 import { ApiError } from '@/lib/api/client';
 import {
+  createReservedSeries,
   createScheduleBlock,
   listAffectedAppointments,
   type SavedScheduleBlock,
@@ -22,6 +23,7 @@ const CLOCK = testAgendaClock();
 
 jest.mock('../../lib/appointments/schedule-blocks-api', () => ({
   createScheduleBlock: jest.fn(),
+  createReservedSeries: jest.fn(),
   listAffectedAppointments: jest.fn(),
 }));
 jest.mock('../../lib/appointments/appointment-types-api', () => ({
@@ -29,6 +31,7 @@ jest.mock('../../lib/appointments/appointment-types-api', () => ({
 }));
 const mockedCreate = createScheduleBlock as jest.MockedFunction<typeof createScheduleBlock>;
 const mockedAffected = listAffectedAppointments as jest.MockedFunction<typeof listAffectedAppointments>;
+const mockedSeries = createReservedSeries as jest.MockedFunction<typeof createReservedSeries>;
 const mockedTypes = listAppointmentTypes as jest.MockedFunction<typeof listAppointmentTypes>;
 const typeOf = (id: string, name: string, isUrgent: boolean) => ({
   id,
@@ -317,5 +320,66 @@ describe('ScheduleBlockDialog — hueco reservado (DX-446)', () => {
     expect(await screen.findByText('Tipos no disponibles')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /reintentar/i }));
     expect(await screen.findByRole('checkbox', { name: /Consulta de urgencia/ })).toBeChecked();
+  });
+});
+
+describe('ScheduleBlockDialog — reservado recurrente (DX-471)', () => {
+  const series = { id: 's-1', seriesId: 's-1' } as Awaited<ReturnType<typeof createReservedSeries>>;
+  beforeEach(() => {
+    mockedCreate.mockReset();
+    mockedSeries.mockReset().mockResolvedValue(series);
+    mockedTypes
+      .mockReset()
+      .mockResolvedValue([typeOf('lim', 'Limpieza', false), typeOf('urg', 'Consulta de urgencia', true)]);
+  });
+
+  it('«Repetir cada semana»: días marcados (el del día por omisión), hasta y la regla en minutos de la sede', async () => {
+    const onCreated = renderDialog();
+    await userEvent.selectOptions(screen.getByLabelText('Motivo'), 'RESERVED');
+    await screen.findByRole('checkbox', { name: /Consulta de urgencia/ });
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Repetir cada semana' }));
+    // 2031-03-04 es martes: viene marcado; se añade el jueves con el teclado.
+    expect(screen.getByRole('checkbox', { name: 'Martes' })).toBeChecked();
+    screen.getByRole('checkbox', { name: 'Jueves' }).focus();
+    await userEvent.keyboard(' ');
+    await typeDate(userEvent, 'Repetir hasta (incluido)', '2031-04-29');
+    await userEvent.click(screen.getByRole('button', { name: 'Bloquear' }));
+
+    await waitFor(() => expect(onCreated).toHaveBeenCalledWith(series));
+    expect(mockedCreate).not.toHaveBeenCalled();
+    expect(mockedSeries).toHaveBeenCalledWith('tok', {
+      providerId: 'prov-2',
+      locationId: 'loc-1',
+      fromDate: DAY,
+      untilDate: '2031-04-29',
+      weekdays: [2, 4],
+      startMinute: 900,
+      endMinute: 930,
+      reservedForTypeIds: ['urg'],
+      releaseAtMinute: null,
+      note: null,
+      confirmAffected: false,
+    });
+  });
+
+  it('sin días marcados no envía; con citas en algún día pide confirmar y reenvía con confirmAffected', async () => {
+    mockedSeries.mockRejectedValueOnce(
+      new ApiError(409, 'Hay 2 citas en ese horario. Las citas no se borran: revísalas y confirma el bloqueo.'),
+    );
+    renderDialog();
+    await userEvent.selectOptions(screen.getByLabelText('Motivo'), 'RESERVED');
+    await screen.findByRole('checkbox', { name: /Consulta de urgencia/ });
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Repetir cada semana' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Martes' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Bloquear' }));
+    expect(await screen.findByText('Marca al menos un día de la semana.')).toBeInTheDocument();
+    expect(mockedSeries).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Martes' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Bloquear' }));
+    expect(await screen.findByRole('dialog', { name: 'Hay citas en ese horario' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Bloquear igualmente' }));
+    await waitFor(() => expect(mockedSeries).toHaveBeenCalledTimes(2));
+    expect(mockedSeries.mock.calls[1][1]).toMatchObject({ confirmAffected: true });
   });
 });

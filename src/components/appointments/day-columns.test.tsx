@@ -414,16 +414,16 @@ describe('DayColumns (DX-121)', () => {
       expect(screen.queryByTestId('schedule-block')).not.toBeInTheDocument();
     });
 
-    it('con permiso, la etiqueta abre el bloqueo para quitarlo', async () => {
+    it('con permiso, la etiqueta abre el bloqueo para editarlo (DX-471)', async () => {
       const onSelectBlock = jest.fn();
       renderColumns({ blocks: [lunch], activeLocationId: 'loc-1', onSelectBlock });
-      await userEvent.click(screen.getAllByRole('button', { name: /^Quitar bloqueo: Almuerzo/ })[0]);
+      await userEvent.click(screen.getAllByRole('button', { name: /^Editar bloqueo: Almuerzo/ })[0]);
       expect(onSelectBlock).toHaveBeenCalledWith(lunch);
     });
 
     it('sin permiso sobre ese bloqueo, la etiqueta no ofrece quitarlo', () => {
       renderColumns({ blocks: [lunch], activeLocationId: 'loc-1', onSelectBlock: jest.fn(), canSelectBlock: () => false });
-      expect(screen.queryByRole('button', { name: /^Quitar bloqueo/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /^Editar bloqueo/ })).not.toBeInTheDocument();
       expect(screen.getAllByText(/^Almuerzo/).length).toBeGreaterThan(0);
     });
   });
