@@ -298,9 +298,11 @@ test('el HTML lleva una CSP con nonce y los scripts de Next lo usan', async ({ p
   for (const tag of scripts) expect(tag).toContain(`nonce="${nonce}"`);
 });
 
-// PNG de 1×1 válido (para que el <img> tenga naturalWidth > 0).
+// PNG de 1×1 válido (para que el <img> tenga naturalWidth > 0). SEC-012: la
+// API lo re-codifica, así que tiene que decodificar sin avisos (el de antes
+// tenía el IDAT dañado y el navegador lo pintaba igual).
 const PNG_1X1 = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYPj/HwADBwIAMCbHYQAAAABJRU5ErkJggg==',
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
   'base64',
 );
 

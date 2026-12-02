@@ -143,13 +143,21 @@ it('un periodo de más de 366 días se rechaza junto a «Hasta»', async () => {
   await within(dialog).findByTestId('receipts-summary-preview');
   mockedGet.mockClear();
 
-  await typeDate(user, within(dialog).getByRole('group', { name: 'Desde' }), today.subtract({ days: 366 }).toString());
+  const tooLongFrom = today.subtract({ days: 366 }).toString();
+  await typeDate(user, within(dialog).getByRole('group', { name: 'Desde' }), tooLongFrom);
   expect(await within(dialog).findByText(summaryRangeCopy.tooLong)).toBeInTheDocument();
-  expect(mockedGet).not.toHaveBeenCalled();
+  // El periodo de más de 366 días nunca se pide. (Mientras se teclea día, mes
+  // y año, una fecha intermedia válida —p. ej. el 1 de diciembre con el año
+  // aún sin tocar— sí puede pedirse: por eso no vale «ninguna petición».)
+  expect(mockedGet).not.toHaveBeenCalledWith('tok', 'pat-1', expect.objectContaining({ from: tooLongFrom }));
+  mockedGet.mockClear();
 
   // 366 días justos (hoy incluido) sí valen.
-  await typeDate(user, within(dialog).getByRole('group', { name: 'Desde' }), today.subtract({ days: 365 }).toString());
-  await waitFor(() => expect(mockedGet).toHaveBeenCalledTimes(1));
+  const yearFrom = today.subtract({ days: 365 }).toString();
+  await typeDate(user, within(dialog).getByRole('group', { name: 'Desde' }), yearFrom);
+  await waitFor(() =>
+    expect(mockedGet).toHaveBeenCalledWith('tok', 'pat-1', expect.objectContaining({ from: yearFrom })),
+  );
   expect(within(dialog).queryByText(summaryRangeCopy.tooLong)).not.toBeInTheDocument();
 });
 

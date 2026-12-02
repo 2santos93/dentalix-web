@@ -7,6 +7,10 @@ import { expectNoHorizontalScroll } from './support/layout';
 import { enrollPlatformAdmin } from './support/platform-mfa';
 import { totpNow } from './support/totp';
 import { tenantOrigin } from './support/urls';
+import { shot } from './support/qa-shot';
+import { E2E_REGION, type RegionalSettings } from './support/regional';
+import { SEDE_TZ } from './support/clock';
+import { regionalFormat } from '../src/lib/format/regional-format';
 
 /**
  * SEC-008 — acceso de soporte (break-glass) del superadmin a una clínica.
@@ -26,7 +30,19 @@ import { tenantOrigin } from './support/urls';
 const PASSWORD = 'Password123!';
 const REASON = 'Ticket e2e: revisar el cierre de caja';
 
-function clinic(tag: string) {
+/**
+ * DX-221: la clínica de destino, con su sede en una zona y un reloj que NO son
+ * los del navegador de la suite (America/Caracas): así el aviso de la sesión de
+ * soporte demuestra que pinta la hora de la sede.
+ */
+const TARGET_REGION: RegionalSettings = {
+  ...E2E_REGION,
+  timeZone: 'Europe/Madrid',
+  locale: 'es-ES',
+  hourCycle: 'h23',
+};
+
+function clinic(tag: string, location?: RegionalSettings) {
   const suffix = `${tag}${randomUUID().slice(0, 8)}`;
   return {
     subdomain: `bg-${suffix}`,
@@ -34,6 +50,7 @@ function clinic(tag: string) {
     fullName: `Persona ${tag}`,
     email: `bg.${suffix}@example.com`,
     password: PASSWORD,
+    ...(location ? { location } : {}),
   };
 }
 
@@ -47,7 +64,7 @@ test('el superadmin enrola el MFA, entra a una clínica con código y motivo, y 
 
   // La clínica a la que se entra como soporte, y otra cuyo dueño será el
   // superadmin (así tiene contraseña), sin membresía en la primera.
-  const target = clinic('dest');
+  const target = clinic('dest', TARGET_REGION);
   const home = clinic('sup');
   await registerClinicViaApi(page.request, target);
   await registerClinicViaApi(page.request, home);
@@ -101,6 +118,28 @@ test('el superadmin enrola el MFA, entra a una clínica con código y motivo, y 
   await expect(page).toHaveURL(/\/patients$/, { timeout: 15_000 });
   await expect(page.getByRole('heading', { name: 'Pacientes' })).toBeVisible();
 
+  // --- DX-221: el aviso de la sesión de soporte ------------------------------
+  // «Sesión de soporte · hasta HH:MM» con la hora de fin en la zona y el reloj
+  // de la SEDE (no los del navegador), legible a 1440 y a 390 px.
+  const banner = page.getByTestId('break-glass-banner');
+  await expect(banner).toContainText('Sesión de soporte');
+  const until = await banner.locator('time').getAttribute('datetime');
+  expect(until).not.toBeNull();
+  const endsAt = new Date(until as string);
+  const sedeFmt = regionalFormat(TARGET_REGION);
+  const expected = sedeFmt.time(endsAt, TARGET_REGION.timeZone);
+  expect(expected).not.toBe(sedeFmt.time(endsAt, SEDE_TZ));
+  await expect(banner).toContainText(`hasta ${expected}`);
+  // Termina en ≤ 60 min (el TTL del token break-glass).
+  expect(endsAt.getTime() - Date.now()).toBeLessThanOrEqual(60 * 60_000);
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    await expect(banner).toBeVisible();
+    await expect(banner.getByRole('button', { name: 'Salir', exact: true })).toBeVisible();
+    if (width === 390) await expectNoHorizontalScroll(page);
+    await shot(page, 'break-glass-banner', width);
+  }
+
   // --- 3. El ADMIN de la clínica ve el acceso -----------------------------
   for (const viewport of [
     { width: 1440, height: 900 },
@@ -118,9 +157,16 @@ test('el superadmin enrola el MFA, entra a una clínica con código y motivo, y 
         : adminPage.getByRole('table', { name: 'Accesos de soporte a la clínica' });
     await expect(table).toContainText(REASON, { timeout: 15_000 });
     await expect(table).toContainText(home.email);
+    // Una sesión normal no lleva el aviso de soporte.
+    await expect(adminPage.getByTestId('break-glass-banner')).toHaveCount(0);
     if (viewport.width === 390) await expectNoHorizontalScroll(adminPage);
     await context.close();
   }
+
+  // --- DX-221: «Salir» cierra la sesión de soporte -------------------------
+  await banner.getByRole('button', { name: 'Salir', exact: true }).click();
+  await expect(page).toHaveURL(/\/login$/, { timeout: 15_000 });
+  await expect(page.getByTestId('break-glass-banner')).toHaveCount(0);
 });
 
 test('sin MFA el superadmin no puede entrar a una clínica (mensaje claro)', async ({ page }) => {
