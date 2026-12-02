@@ -251,7 +251,10 @@ test.describe('desbloqueo del login: cuentas con acceso a otra clínica', () => 
       await expect(page.getByRole('alert').filter({ hasText: OTHER_CLINIC })).toBeVisible();
       await expect(page.getByRole('dialog')).toBeHidden();
       // La pantalla sigue entera.
-      await expect(page.getByLabel('Nombre completo')).toHaveValue(compartida.fullName);
+      await expect(page.getByLabel('Nombre visible en esta clínica')).toHaveAttribute(
+        'placeholder',
+        compartida.fullName,
+      );
       await expect(page.getByText(/Inicio de sesión bloqueado por intentos fallidos/)).toBeVisible();
       await expectNoHorizontalScroll(page);
 

@@ -88,6 +88,7 @@ describe('etiquetas de auditoría', () => {
       PRESCRIPTION_TEMPLATE: 'Plantilla de receta',
       INVENTORY_ITEM: 'Artículo de inventario',
       INVENTORY_MOVEMENT: 'Movimiento de inventario',
+      INVENTORY_SUPPLIER: 'Proveedor de inventario',
     } as const;
     for (const [resource, label] of Object.entries(expected)) {
       expect(AUDIT_RESOURCE_LABELS[resource as keyof typeof expected]).toBe(label);
@@ -749,6 +750,16 @@ describe('staffDetail (DX-359)', () => {
         staffAccess: { before: { role: 'RECEPTION' }, after: { role: 'ASSISTANT' } },
       }),
     ).toBe('Datos del miembro cambiados · Nombre · Rol: Recepción → Asistente');
+  });
+
+  it('SEC-015: el nombre visible en la clínica también se nombra sin su valor', () => {
+    expect(
+      staffDetail({
+        reason: 'STAFF_UPDATED',
+        changedFields: ['displayName', 'role'],
+        staffAccess: { before: { role: 'RECEPTION' }, after: { role: 'ASSISTANT' } },
+      }),
+    ).toBe('Datos del miembro cambiados · Nombre visible en la clínica · Rol: Recepción → Asistente');
   });
 
   it('sin los nombres de las sedes, las cuenta ([] = ninguna)', () => {

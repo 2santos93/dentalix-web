@@ -24,7 +24,12 @@ export type StaffMember = Omit<
 };
 
 export interface UpdateStaffInput {
-  fullName?: string;
+  /**
+   * SEC-015: nombre visible SOLO en esta clínica; `null` lo borra y vuelve a
+   * verse el de su cuenta. El nombre de la cuenta solo lo cambia su dueño en
+   * «Mi cuenta» (`PATCH /me`); la API ya no lo toca desde aquí.
+   */
+  displayName?: string | null;
   role?: ClinicRole;
   /** Nº de registro profesional (DX-013); `''` lo borra. */
   professionalLicense?: string;
@@ -39,8 +44,9 @@ export async function listStaff(token: string): Promise<StaffMember[]> {
 }
 
 /**
- * `PATCH /staff/:userId` — update `fullName`, `role`, `professionalLicense`
- * and/or `professionalSpecialty` (the response carries both too).
+ * `PATCH /staff/:userId` — update `displayName` (SEC-015, solo esta clínica),
+ * `role`, `professionalLicense` and/or `professionalSpecialty`. La respuesta
+ * trae `fullName` ya efectivo (el visible o, si no hay, el de la cuenta).
  */
 export async function updateStaff(
   token: string,
@@ -143,6 +149,14 @@ export async function listStaffDirectory(
 
 export interface StaffMemberDetail extends StaffMember {
   status: 'ACTIVE' | 'INACTIVE';
+  /**
+   * SEC-015: nombre visible que fijó el ADMIN de esta clínica; `null` = se ve
+   * el de la cuenta. `fullName` ya es el efectivo. Opcional: una API anterior
+   * no lo trae.
+   */
+  displayName?: string | null;
+  /** SEC-015: nombre de la cuenta, al que se vuelve si se borra el visible. */
+  accountName?: string;
   /** Nº de registro profesional que exige la receta (DX-013). */
   professionalLicense?: string | null;
   /** Especialidad del profesional (DX-324); `null` = sin especialidad. */
