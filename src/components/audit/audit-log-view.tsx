@@ -373,7 +373,7 @@ export function AuditLogView({ token, patientId, onClearPatient, initialFilters 
         event,
         time: auditTime(event, clock, locationNames),
         detail: eventDetail(event, locationNames, clock, staffNames),
-        change: configChangeItems(event.metadata, clock.fmt),
+        change: configChangeItems(event.metadata, clock.fmt, staffNames),
       }))
     : [];
   const columns = auditColumns(!patientId);
