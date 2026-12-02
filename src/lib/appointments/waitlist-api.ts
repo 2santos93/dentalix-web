@@ -71,6 +71,10 @@ export async function findOpenings(
     excludeAppointmentId?: string;
     /** DX-492: solo huecos con alguno de estos sillones libre (cada uno dice cuál). */
     chairIds?: readonly string[];
+    /** DX-471: el tipo de la cita: un reservado para él (o ya liberado) cuenta como libre. */
+    appointmentTypeId?: string | null;
+    /** DX-471: también los huecos que empiezan en un reservado (`reserved`), si el rol puede saltárselo. */
+    includeReserved?: boolean;
   },
 ): Promise<Openings> {
   const search = new URLSearchParams({
@@ -83,5 +87,7 @@ export async function findOpenings(
   if (params.patientId) search.set('patientId', params.patientId);
   if (params.excludeAppointmentId) search.set('excludeAppointmentId', params.excludeAppointmentId);
   for (const id of params.chairIds ?? []) search.append('chairIds', id);
+  if (params.appointmentTypeId) search.set('appointmentTypeId', params.appointmentTypeId);
+  if (params.includeReserved) search.set('includeReserved', 'true');
   return apiFetch<Openings>(`/appointments/openings?${search.toString()}`, { token });
 }

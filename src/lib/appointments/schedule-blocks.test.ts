@@ -3,6 +3,7 @@ import {
   blockBandForDay,
   blockLabel,
   blockShownInColumn,
+  blockTimeLabel,
   reservedBlockColor,
   type ScheduleBlockLike,
 } from './schedule-blocks';
@@ -104,11 +105,29 @@ describe('huecos reservados (DX-446)', () => {
     });
 
   it('«Urgencias» si todos los tipos son de urgencia; si no, sus nombres; la nota manda', () => {
-    expect(blockLabel(reserved())).toBe('Urgencias · reservado');
-    expect(blockLabel(reserved({ reservedForTypes: [urgent, cleaning] }), 'Dra. Ana')).toBe(
+    const fixed = { releaseAtMinute: null };
+    expect(blockLabel(reserved(fixed))).toBe('Urgencias · reservado');
+    expect(blockLabel(reserved({ ...fixed, reservedForTypes: [urgent, cleaning] }), 'Dra. Ana')).toBe(
       'Consulta de urgencia, Limpieza · Dra. Ana · reservado',
     );
-    expect(blockLabel(reserved({ note: 'Urgencias de la tarde' }))).toBe('Urgencias de la tarde · reservado');
+    expect(blockLabel(reserved({ ...fixed, note: 'Urgencias de la tarde' }))).toBe('Urgencias de la tarde · reservado');
+  });
+
+  it('DX-471: antes de liberarse dice a qué hora se libera, con el reloj de la sede', () => {
+    expect(blockLabel(reserved())).toBe('Urgencias · reservado · se libera a las 11:00');
+    expect(blockLabel(reserved(), undefined, () => '11:00 a. m.')).toBe(
+      'Urgencias · reservado · se libera a las 11:00 a. m.',
+    );
+  });
+
+  it('DX-471: la hora del bloqueo en el día (chips de la Semana); nada si cubre el día entero', () => {
+    expect(blockTimeLabel(reserved({ start: local(DAY, '15:00'), end: local(DAY, '15:30') }), DAY, ZONE)).toBe(
+      '15:00–15:30',
+    );
+    expect(
+      blockTimeLabel(block({ start: local('2031-03-03', '00:00'), end: local('2031-03-08', '00:00') }), DAY, ZONE),
+    ).toBeNull();
+    expect(blockTimeLabel(reserved(), '2031-03-05', ZONE)).toBeNull();
   });
 
   it('liberado: «Libre desde HH:MM» con el reloj que se le pase', () => {

@@ -3117,6 +3117,38 @@ export interface paths {
         patch: operations["AppointmentTypesController_update"];
         trace?: never;
     };
+    "/api/v1/schedule-blocks/series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ScheduleBlocksController_createReservedSeries"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schedule-blocks/series/{seriesId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ScheduleBlocksController_getReservedSeries"];
+        put?: never;
+        post?: never;
+        delete: operations["ScheduleBlocksController_removeReservedSeries"];
+        options?: never;
+        head?: never;
+        patch: operations["ScheduleBlocksController_updateReservedSeries"];
+        trace?: never;
+    };
     "/api/v1/schedule-blocks": {
         parameters: {
             query?: never;
@@ -17862,6 +17894,8 @@ export interface components {
             end: string;
             /** @description DX-492: el sillón libre en todo el hueco. Solo si se pidió `chairIds`. */
             chair?: components["schemas"]["ChairSummaryDto"];
+            /** @description DX-471: el hueco empieza en un reservado sin liberar (solo con `includeReserved`). Agendarlo pide `overrideReason`. */
+            reserved?: boolean;
         };
         OpeningHolidayDto: {
             /**
@@ -18405,6 +18439,123 @@ export interface components {
             /** @description DX-564: la lista ENTERA de indicaciones previas (un idioma que no viene se quita; vacía = sin indicaciones). Sin el campo, no se tocan. Idiomas de la lista de la clínica y sin repetir; una entrada con texto vacío se descarta. */
             preVisitInstructions?: components["schemas"]["PreVisitInstructionDto"][];
         };
+        CreateReservedSeriesDto: {
+            /**
+             * @description Primer día (zona de la sede), incluido. Al editar: «desde este día»; los días anteriores y el que ya empezó no se tocan.
+             * @example 2027-03-01
+             */
+            fromDate: string;
+            /**
+             * @description Último día, incluido. Como mucho 366 días desde `fromDate`.
+             * @example 2027-05-31
+             */
+            untilDate: string;
+            /**
+             * @description Días de la semana (0 = domingo … 6 = sábado), sin repetir.
+             * @example [
+             *       1,
+             *       3,
+             *       5
+             *     ]
+             */
+            weekdays: number[];
+            /**
+             * @description Inicio, en minutos de pared de la SEDE (900 = 15:00): la misma hora todo el año, también tras el cambio de hora.
+             * @example 900
+             */
+            startMinute: number;
+            /**
+             * @description Fin, en minutos de pared de la sede; posterior al inicio.
+             * @example 930
+             */
+            endMinute: number;
+            /** @description DX-446: tipos de cita que SÍ se pueden agendar en un bloque RESERVED (1–20, de esta clínica y activos: 404 si alguno es ajeno, 400 si está desactivado). Vacío o ausente en los demás tipos. */
+            reservedForTypeIds: string[];
+            /** @description DX-446: «Liberar a partir de», minutos desde las 00:00 de la hora de la SEDE del día del bloque (0–1439; 660 = 11:00), antes de su inicio. Pasada esa hora (reloj del servidor) el hueco admite cualquier tipo. null = no se libera. Solo en RESERVED. */
+            releaseAtMinute?: number | null;
+            note?: string | null;
+            /** @description Si hay citas dentro de algún día la API responde 409 (no las toca). Con true, se crea igualmente. */
+            confirmAffected?: boolean;
+            /**
+             * Format: uuid
+             * @description Profesional. Sin él, el reservado es de toda la sede. Un odontólogo solo puede indicarse a sí mismo.
+             */
+            providerId?: string;
+            /**
+             * Format: uuid
+             * @description Sede (obligatoria): su zona decide la hora de cada día.
+             */
+            locationId: string;
+        };
+        ReservedSeriesDto: {
+            /**
+             * Format: uuid
+             * @description El de la serie (= `seriesId`).
+             */
+            id: string;
+            /** Format: uuid */
+            seriesId: string;
+            /** Format: uuid */
+            locationId: string | null;
+            /** Format: uuid */
+            providerId: string | null;
+            /** @example America/Caracas */
+            timeZone: string;
+            /** @description Primer día que queda por delante (o el primero, si ya pasaron todos). */
+            fromDate: string;
+            /** @description Último día de la serie. */
+            untilDate: string;
+            weekdays: number[];
+            startMinute: number;
+            endMinute: number;
+            reservedForTypeIds: string[];
+            releaseAtMinute: number | null;
+            note: string | null;
+            /** @description Días que aún no han empezado. */
+            upcoming: number;
+        };
+        ReservedSeriesRuleDto: {
+            /**
+             * @description Primer día (zona de la sede), incluido. Al editar: «desde este día»; los días anteriores y el que ya empezó no se tocan.
+             * @example 2027-03-01
+             */
+            fromDate: string;
+            /**
+             * @description Último día, incluido. Como mucho 366 días desde `fromDate`.
+             * @example 2027-05-31
+             */
+            untilDate: string;
+            /**
+             * @description Días de la semana (0 = domingo … 6 = sábado), sin repetir.
+             * @example [
+             *       1,
+             *       3,
+             *       5
+             *     ]
+             */
+            weekdays: number[];
+            /**
+             * @description Inicio, en minutos de pared de la SEDE (900 = 15:00): la misma hora todo el año, también tras el cambio de hora.
+             * @example 900
+             */
+            startMinute: number;
+            /**
+             * @description Fin, en minutos de pared de la sede; posterior al inicio.
+             * @example 930
+             */
+            endMinute: number;
+            /** @description DX-446: tipos de cita que SÍ se pueden agendar en un bloque RESERVED (1–20, de esta clínica y activos: 404 si alguno es ajeno, 400 si está desactivado). Vacío o ausente en los demás tipos. */
+            reservedForTypeIds: string[];
+            /** @description DX-446: «Liberar a partir de», minutos desde las 00:00 de la hora de la SEDE del día del bloque (0–1439; 660 = 11:00), antes de su inicio. Pasada esa hora (reloj del servidor) el hueco admite cualquier tipo. null = no se libera. Solo en RESERVED. */
+            releaseAtMinute?: number | null;
+            note?: string | null;
+            /** @description Si hay citas dentro de algún día la API responde 409 (no las toca). Con true, se crea igualmente. */
+            confirmAffected?: boolean;
+        };
+        RetiredSeriesDto: {
+            /** @description Días retirados (borrado lógico). */
+            retired: number;
+        };
         /**
          * @description VACATION (vacaciones), MEETING (reunión o congreso), LUNCH (almuerzo), OTHER, RESERVED (DX-446: hueco reservado para `reservedForTypeIds`; exige sede).
          * @enum {string}
@@ -18452,6 +18603,11 @@ export interface components {
             reservedForTypeIds: string[];
             /** @description DX-446: «Liberar a partir de», minutos desde las 00:00 de la hora de la SEDE del día del bloque (0–1439; 660 = 11:00), antes de su inicio. Pasada esa hora (reloj del servidor) el hueco admite cualquier tipo. null = no se libera. Solo en RESERVED. */
             releaseAtMinute: number | null;
+            /**
+             * Format: uuid
+             * @description DX-471: serie de reservados recurrentes a la que pertenece este día (`/schedule-blocks/series/{seriesId}`). null = bloque suelto.
+             */
+            seriesId: string | null;
             /** Format: uuid */
             createdById: string | null;
             /** Format: date-time */
@@ -18553,6 +18709,11 @@ export interface components {
             reservedForTypeIds: string[];
             /** @description DX-446: «Liberar a partir de», minutos desde las 00:00 de la hora de la SEDE del día del bloque (0–1439; 660 = 11:00), antes de su inicio. Pasada esa hora (reloj del servidor) el hueco admite cualquier tipo. null = no se libera. Solo en RESERVED. */
             releaseAtMinute: number | null;
+            /**
+             * Format: uuid
+             * @description DX-471: serie de reservados recurrentes a la que pertenece este día (`/schedule-blocks/series/{seriesId}`). null = bloque suelto.
+             */
+            seriesId: string | null;
             /** Format: uuid */
             createdById: string | null;
             /** Format: date-time */
@@ -20105,6 +20266,8 @@ export interface components {
             chairId?: string;
             reason?: string;
             notes?: string;
+            /** @description DX-471: «Agendar igualmente» en un hueco reservado (DX-446) con un tipo no permitido y sin liberar, como en la agenda. Solo ADMIN y DENTIST (403 para el resto); 5–300 caracteres en una línea. El motivo queda en `appointment_reserved_overrides`. */
+            overrideReason?: string;
         };
         LinkOfferAcceptedByDto: {
             /** Format: uuid */
@@ -43118,6 +43281,10 @@ export interface operations {
                 excludeAppointmentId?: string;
                 /** @description DX-492: sillones activos de la sede. Solo salen los huecos en los que también está libre alguno de ellos, y cada hueco dice cuál (`chair`). Uno de otra sede o desactivado da 400; de otra clínica, 404. Hasta 12; se repite el parámetro: ?chairIds=a&chairIds=b. */
                 chairIds?: string[];
+                /** @description DX-471: tipo de la cita. Un hueco reservado para ese tipo (DX-446), o ya liberado, cuenta como libre; sin tipo, el reservado ocupa hasta su liberación. 404 si no es de esta clínica. */
+                appointmentTypeId?: string;
+                /** @description DX-471: además, los huecos que empiezan en un reservado sin liberar, marcados `reserved: true` («Agendar igualmente» con motivo). Solo para ADMIN y DENTIST; para el resto no cambia nada. Por omisión, no. */
+                includeReserved?: boolean;
             };
             header?: never;
             path?: never;
@@ -43125,7 +43292,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description DX-122 «Buscar hueco»: huecos del profesional dentro del horario de la sede (su zona horaria), fuera de bloqueos y sin solape con sus citas (ni con las del paciente, si se indica). Nunca en el pasado. DX-492: con `chairIds`, solo los huecos con alguno de esos sillones libre, y cada hueco lleva el suyo en `chair`. */
+            /** @description DX-122 «Buscar hueco»: huecos del profesional dentro del horario de la sede (su zona horaria), fuera de bloqueos y sin solape con sus citas (ni con las del paciente, si se indica). Nunca en el pasado. DX-471: un hueco reservado (DX-446) cuenta como libre para su tipo (`appointmentTypeId`) o ya liberado; con `includeReserved`, ADMIN y DENTIST ven además los que empiezan en un reservado sin liberar (`reserved: true`). DX-492: con `chairIds`, solo los huecos con alguno de esos sillones libre, y cada hueco lleva el suyo en `chair`. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -43141,7 +43308,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Sede, profesional, paciente, cita a excluir o sillón de otra clínica */
+            /** @description Sede, profesional, paciente, cita a excluir, sillón o tipo de cita (DX-471) de otra clínica */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -44131,6 +44298,180 @@ export interface operations {
                 content?: never;
             };
             /** @description Ya existe un tipo con ese nombre */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ScheduleBlocksController_createReservedSeries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateReservedSeriesDto"];
+            };
+        };
+        responses: {
+            /** @description DX-471: reservado recurrente. Un bloque RESERVED por cada día elegido entre `fromDate` y `untilDate`, a la misma hora de pared de la sede (también tras el cambio de hora), con el mismo `seriesId`. Los días ya empezados no se crean. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReservedSeriesDto"];
+                };
+            };
+            /** @description Fechas, días u horas inválidos, más de 366 días, ningún día por delante, sin tipos, tipo desactivado o liberación tras el inicio */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Asistente, o un odontólogo que reserva otra agenda o la sede */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sede, profesional o tipo de cita de otra clínica */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Hay citas dentro de algún día y no vino `confirmAffected: true` (no se tocan) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ScheduleBlocksController_getReservedSeries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                seriesId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description DX-471: la regla de la serie leída de sus días que quedan por delante (días de la semana, horas, tipos, liberación y nota). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReservedSeriesDto"];
+                };
+            };
+            /** @description Serie no encontrada en esta clínica */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ScheduleBlocksController_removeReservedSeries: {
+        parameters: {
+            query?: {
+                /** @description Quitar desde este día (zona de la sede). Por omisión, todos los que aún no han empezado. */
+                fromDate?: string;
+            };
+            header?: never;
+            path: {
+                seriesId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description DX-471: retira (borrado lógico) los días de la serie desde `fromDate` que aún no han empezado. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetiredSeriesDto"];
+                };
+            };
+            /** @description Asistente, o un odontólogo con una serie ajena */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Serie no encontrada en esta clínica */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ScheduleBlocksController_updateReservedSeries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                seriesId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReservedSeriesRuleDto"];
+            };
+        };
+        responses: {
+            /** @description DX-471: «este día y los siguientes». Los días de la serie desde `fromDate` que aún no han empezado se sustituyen por los de la regla nueva; los anteriores no se tocan. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReservedSeriesDto"];
+                };
+            };
+            /** @description Regla inválida (como al crear) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Asistente, o un odontólogo con una serie ajena */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Serie no encontrada en esta clínica */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description La regla nueva cubre citas y no vino `confirmAffected` */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -46973,7 +47314,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description La entrada ya no está abierta, el horario está bloqueado o se solapa con otra cita */
+            /** @description La entrada ya no está abierta, el horario está bloqueado o se solapa con otra cita. DX-471: hueco reservado (DX-446) para otros tipos y sin liberar: `code: RESERVED_SLOT` con `canOverride` (ADMIN y DENTIST reintentan con `overrideReason`) */
             409: {
                 headers: {
                     [name: string]: unknown;

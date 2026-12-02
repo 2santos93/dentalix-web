@@ -35,6 +35,8 @@ export interface ScheduleBlockLike {
   releaseAtMinute?: number | null;
   /** DX-446: ya pasó la liberación (reloj del servidor). */
   released?: boolean;
+  /** DX-471: serie de reservados recurrentes a la que pertenece (o null). */
+  seriesId?: string | null;
 }
 
 export const SCHEDULE_BLOCK_KIND_LABELS: Record<ScheduleBlockKind, string> = {
@@ -105,6 +107,8 @@ export function reservedBlockColor(block: ScheduleBlockLike): string | null {
  * «Vacaciones: Congreso · Dra. Ana» / «Almuerzo · se puede agendar».
  * DX-446: «Urgencias · reservado» o, ya liberado, «Urgencias · Libre desde
  * 11:00» (`formatMinute` pinta la hora con el reloj de la sede).
+ * DX-471: antes de liberarse, la hora a la que se libera: «Urgencias ·
+ * reservado · se libera a las 11:00».
  */
 export function blockLabel(
   block: ScheduleBlockLike,
@@ -115,9 +119,11 @@ export function blockLabel(
   if (block.kind === 'RESERVED') {
     const head = block.note || reservedTypesLabel(block.reservedForTypes ?? []);
     const state =
-      block.released && block.releaseAtMinute != null
-        ? `Libre desde ${formatMinute(block.releaseAtMinute)}`
-        : 'reservado';
+      block.releaseAtMinute == null
+        ? 'reservado'
+        : block.released
+          ? `Libre desde ${formatMinute(block.releaseAtMinute)}`
+          : `reservado · se libera a las ${formatMinute(block.releaseAtMinute)}`;
     return [head, who, state].filter(Boolean).join(' · ');
   }
   const kind = SCHEDULE_BLOCK_KIND_LABELS[block.kind];
@@ -125,4 +131,20 @@ export function blockLabel(
   return [head, who, block.allowsBooking ? 'se puede agendar' : null]
     .filter(Boolean)
     .join(' · ');
+}
+
+/**
+ * DX-471: la hora del bloqueo ese día, «15:00–15:30», para distinguir dos
+ * bloqueos iguales del mismo día (los chips de la Semana). `null` si cubre el
+ * día entero (vacaciones) o no toca ese día.
+ */
+export function blockTimeLabel(
+  block: Pick<ScheduleBlockLike, 'start' | 'end'>,
+  day: string,
+  timeZone: string,
+  formatMinute: (minute: number) => string = minutesToTime,
+): string | null {
+  const band = blockBandForDay(block, day, { start: 0, end: 24 * 60 }, timeZone);
+  if (!band || (band.start === 0 && band.end === 24 * 60)) return null;
+  return `${formatMinute(band.start)}–${formatMinute(band.end)}`;
 }

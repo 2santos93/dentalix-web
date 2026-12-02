@@ -1578,6 +1578,7 @@ describe('AgendaView', () => {
       reservedForTypes: [],
       releaseAt: null,
       released: false,
+      seriesId: null,
       createdById: 'u1',
       createdAt: '2026-01-01T00:00:00.000Z',
       updatedAt: '2026-01-01T00:00:00.000Z',
@@ -1607,7 +1608,10 @@ describe('AgendaView', () => {
       const range = mockedListBlocks.mock.calls.at(-1)![1];
       expect(range).toEqual(wallDayRange(today, 'UTC'));
 
-      await user.click(screen.getAllByRole('button', { name: /^Quitar bloqueo: Almuerzo/ })[0]);
+      // DX-471: la etiqueta abre la edición; «Quitar bloqueo» está dentro.
+      await user.click(screen.getAllByRole('button', { name: /^Editar bloqueo: Almuerzo/ })[0]);
+      const edit = await screen.findByRole('dialog', { name: 'Editar: Almuerzo' });
+      await user.click(within(edit).getByRole('button', { name: 'Quitar bloqueo' }));
       const dialog = await screen.findByRole('dialog', { name: 'Quitar el bloqueo' });
       const calls = mockedListBlocks.mock.calls.length;
       await user.click(within(dialog).getByRole('button', { name: 'Quitar bloqueo' }));

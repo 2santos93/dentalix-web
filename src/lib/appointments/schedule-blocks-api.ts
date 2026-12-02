@@ -64,3 +64,50 @@ export async function createScheduleBlock(
 export async function deleteScheduleBlock(token: string, id: string): Promise<void> {
   await apiFetchOrNull<null>(`/schedule-blocks/${id}`, { method: 'DELETE', token });
 }
+
+export type UpdateScheduleBlockInput = components['schemas']['UpdateScheduleBlockDto'];
+
+/**
+ * DX-471: cambia un bloqueo (rango, nota, tipos y liberación de un reservado).
+ * 409 si el nuevo rango cubre citas y no viene `confirmAffected: true`.
+ */
+export async function updateScheduleBlock(
+  token: string,
+  id: string,
+  input: UpdateScheduleBlockInput,
+): Promise<SavedScheduleBlock> {
+  return apiFetch<SavedScheduleBlock>(`/schedule-blocks/${id}`, { method: 'PATCH', body: input, token });
+}
+
+// DX-471: reservados recurrentes por día de la semana (una fila por día).
+export type ReservedSeries = components['schemas']['ReservedSeriesDto'];
+export type ReservedSeriesRule = components['schemas']['ReservedSeriesRuleDto'];
+export type CreateReservedSeriesInput = components['schemas']['CreateReservedSeriesDto'];
+
+/** 409 si algún día tiene citas y no viene `confirmAffected: true` (no se tocan). */
+export async function createReservedSeries(
+  token: string,
+  input: CreateReservedSeriesInput,
+): Promise<ReservedSeries> {
+  return apiFetch<ReservedSeries>('/schedule-blocks/series', { method: 'POST', body: input, token });
+}
+
+/** La regla de la serie leída de sus días que quedan por delante. */
+export async function getReservedSeries(token: string, seriesId: string): Promise<ReservedSeries> {
+  return apiFetch<ReservedSeries>(`/schedule-blocks/series/${seriesId}`, { token });
+}
+
+/** «Este día y los siguientes»: sustituye los días desde `fromDate` que no han empezado. */
+export async function updateReservedSeries(
+  token: string,
+  seriesId: string,
+  input: ReservedSeriesRule,
+): Promise<ReservedSeries> {
+  return apiFetch<ReservedSeries>(`/schedule-blocks/series/${seriesId}`, { method: 'PATCH', body: input, token });
+}
+
+/** Quita los días de la serie desde `fromDate` (zona de la sede) que no han empezado. */
+export async function deleteReservedSeries(token: string, seriesId: string, fromDate?: string): Promise<void> {
+  const query = fromDate ? `?fromDate=${encodeURIComponent(fromDate)}` : '';
+  await apiFetch<{ retired: number }>(`/schedule-blocks/series/${seriesId}${query}`, { method: 'DELETE', token });
+}

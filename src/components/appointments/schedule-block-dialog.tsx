@@ -3,11 +3,16 @@ import * as React from 'react';
 import { useEffect, useState } from 'react';
 import { apiErrorMessage } from '@/lib/api/error-message';
 import {
+  createReservedSeries,
   createScheduleBlock,
   listAffectedAppointments,
   type AffectedAppointmentsPage,
+  type ReservedSeries,
   type SavedScheduleBlock,
 } from '@/lib/appointments/schedule-blocks-api';
+import { ApiError } from '@/lib/api/client';
+import { WeekdayPicker } from '@/components/appointments/weekday-picker';
+import { civilWeekdayOf } from '@/lib/appointments/reserved-series';
 import {
   SCHEDULE_BLOCK_KINDS,
   SCHEDULE_BLOCK_KIND_LABELS,
@@ -85,7 +90,18 @@ const copy = {
   reservedNeedsLocation: 'Un hueco reservado es de una sede: elige la sede.',
   reservedOneDay: 'Un hueco reservado tiene que caber en un solo día.',
   releaseBeforeStart: '«Liberar a partir de» tiene que ser antes de la hora de inicio.',
+  // DX-471: reservado recurrente por día de la semana.
+  repeatWeekly: 'Repetir cada semana',
+  repeatHint: 'Un hueco cada día marcado, a la misma hora de la sede (también tras el cambio de hora).',
+  weekdays: 'Días de la semana',
+  repeatUntil: 'Repetir hasta (incluido)',
+  repeatNeedsDay: 'Marca al menos un día de la semana.',
+  repeatUntilBefore: '«Repetir hasta» no puede ser anterior a «Desde».',
+  seriesAffected: (message: string) => `${message} Los días con citas quedan con el hueco reservado y las citas.`,
 };
+
+/** DX-471: por omisión, ocho semanas de reservado recurrente. */
+const DEFAULT_REPEAT_DAYS = 55;
 
 type Scope = 'provider' | 'location';
 
@@ -122,7 +138,8 @@ interface ScheduleBlockDialogProps {
    * demás), así que ni elige profesional ni puede bloquear la sede.
    */
   ownProviderId?: string | null;
-  onCreated: (block: SavedScheduleBlock) => void;
+  /** DX-471: un reservado recurrente devuelve la serie, no un bloque. */
+  onCreated: (block: SavedScheduleBlock | ReservedSeries) => void;
 }
 
 /**
@@ -175,6 +192,13 @@ export function ScheduleBlockDialog({
   const [reservedTypeIds, setReservedTypeIds] = useState<string[]>([]);
   const [releaseAt, setReleaseAt] = useState('');
   const reserved = kind === 'RESERVED';
+  // DX-471: «Repetir cada semana» (solo reservados).
+  const [repeat, setRepeat] = useState(false);
+  const [weekdays, setWeekdays] = useState<number[]>(() => [civilWeekdayOf(defaultDate)]);
+  const [untilDate, setUntilDate] = useState(() => addCivilDays(defaultDate, DEFAULT_REPEAT_DAYS));
+  /** 409 de la serie: hay citas en algún día; se confirma con el mismo botón. */
+  const [seriesAffected, setSeriesAffected] = useState<string | null>(null);
+  const series = reserved && repeat;
 
   useEffect(() => {
     if (!reserved || types !== null) return;
@@ -267,8 +291,16 @@ export function ScheduleBlockDialog({
         setError(copy.reservedNeedsLocation);
         return;
       }
-      if (fromDate !== toDate) {
+      if (!series && fromDate !== toDate) {
         setError(copy.reservedOneDay);
+        return;
+      }
+      if (series && weekdays.length === 0) {
+        setError(copy.repeatNeedsDay);
+        return;
+      }
+      if (series && (!isCivilDay(untilDate) || untilDate < fromDate)) {
+        setError(copy.repeatUntilBefore);
         return;
       }
       if (reservedTypeIds.length === 0) {
@@ -282,6 +314,34 @@ export function ScheduleBlockDialog({
       }
     }
     setSubmitting(true);
+    if (series) {
+      try {
+        const created = await createReservedSeries(token, {
+          ...(scope === 'provider' ? { providerId } : {}),
+          locationId: blockLocationId,
+          fromDate,
+          untilDate,
+          weekdays,
+          startMinute: timeToMinutes(fromTime) ?? 0,
+          endMinute: timeToMinutes(toTime) ?? 0,
+          reservedForTypeIds: reservedTypeIds,
+          releaseAtMinute,
+          note: note.trim() || null,
+          confirmAffected: seriesAffected !== null,
+        });
+        onCreated(created);
+      } catch (err) {
+        // Citas en algún día: se pide confirmación (no se tocan).
+        if (err instanceof ApiError && err.status === 409 && seriesAffected === null) {
+          setSeriesAffected(apiErrorMessage(err, copy.genericError));
+        } else {
+          setError(apiErrorMessage(err, copy.genericError));
+        }
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
     try {
       // Primer envío: ¿hay citas dentro? Se enseñan y se pide confirmación.
       if (affected === null) {
@@ -318,7 +378,8 @@ export function ScheduleBlockDialog({
   }
 
   const affectedTotal = affected?.total ?? 0;
-  const confirming = affectedTotal > 0;
+  const confirmingSeries = seriesAffected !== null;
+  const confirming = affectedTotal > 0 || confirmingSeries;
   const noLocations = restricted && locations.length === 0;
 
   return (
@@ -326,7 +387,13 @@ export function ScheduleBlockDialog({
       open={open}
       onOpenChange={onOpenChange}
       title={confirming ? copy.confirmTitle : copy.title}
-      description={confirming ? copy.affected(affectedTotal) : copy.description}
+      description={
+        confirmingSeries
+          ? copy.seriesAffected(seriesAffected)
+          : confirming
+            ? copy.affected(affectedTotal)
+            : copy.description
+      }
       onSubmit={handleSubmit}
       submitLabel={confirming ? copy.confirmSubmit : copy.submit}
       submitting={submitting}
@@ -350,7 +417,15 @@ export function ScheduleBlockDialog({
         <p className="text-sm text-muted">{copy.affectedMore(affectedTotal - affectedList.length)}</p>
       ) : null}
       {confirming ? (
-        <Button type="button" variant="ghost" className="self-start" onClick={() => setAffected(null)}>
+        <Button
+          type="button"
+          variant="ghost"
+          className="self-start"
+          onClick={() => {
+            setAffected(null);
+            setSeriesAffected(null);
+          }}
+        >
           {copy.back}
         </Button>
       ) : (
@@ -434,7 +509,16 @@ export function ScheduleBlockDialog({
             </NativeSelect>
           </FormField>
           {reserved ? (
-            <span aria-hidden="true" />
+            <Checkbox
+              checked={repeat}
+              onChange={(e) => {
+                setRepeat(e.target.checked);
+                setSeriesAffected(null);
+                if (e.target.checked && isCivilDay(fromDate)) setWeekdays([civilWeekdayOf(fromDate)]);
+              }}
+              label={copy.repeatWeekly}
+              className="self-end"
+            />
           ) : (
             <Checkbox
               checked={wholeDays}
@@ -454,14 +538,28 @@ export function ScheduleBlockDialog({
               }}
             />
           </FormField>
-          <FormField htmlFor="block-to-date" label={copy.toDate}>
-            <DatePicker
-              id="block-to-date"
-              value={toDate || null}
-              min={isCivilDay(fromDate) ? fromDate : undefined}
-              onChange={(next) => setToDate(next ?? '')}
-            />
-          </FormField>
+          {series ? (
+            <FormField htmlFor="block-repeat-until" label={copy.repeatUntil}>
+              <DatePicker
+                id="block-repeat-until"
+                value={untilDate || null}
+                min={isCivilDay(fromDate) ? fromDate : undefined}
+                onChange={(next) => {
+                  setUntilDate(next ?? '');
+                  setSeriesAffected(null);
+                }}
+              />
+            </FormField>
+          ) : (
+            <FormField htmlFor="block-to-date" label={copy.toDate}>
+              <DatePicker
+                id="block-to-date"
+                value={toDate || null}
+                min={isCivilDay(fromDate) ? fromDate : undefined}
+                onChange={(next) => setToDate(next ?? '')}
+              />
+            </FormField>
+          )}
           {!wholeDays && (
             <>
               <FormField htmlFor="block-from-time" label={copy.fromTime}>
@@ -480,6 +578,19 @@ export function ScheduleBlockDialog({
               </FormField>
             </>
           )}
+
+          {series ? (
+            <WeekdayPicker
+              id="block-weekdays"
+              legend={copy.weekdays}
+              hint={copy.repeatHint}
+              value={weekdays}
+              onChange={(next) => {
+                setWeekdays(next);
+                setSeriesAffected(null);
+              }}
+            />
+          ) : null}
 
           {reserved ? (
             <>

@@ -219,3 +219,90 @@ describe('OpeningsDialog (DX-122)', () => {
     expect(onEntryGone).not.toHaveBeenCalled();
   });
 });
+
+describe('OpeningsDialog — huecos reservados (DX-471)', () => {
+  const tokenFor = (role: string): string => {
+    const b64url = (value: string) => btoa(value).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    return `${b64url('{"alg":"HS256"}')}.${b64url(JSON.stringify({ sub: 'u1', role }))}.firma`;
+  };
+  const urgentEntry = { ...entry, appointmentTypeId: 'urg' } as WaitlistEntry;
+  const free = { start: at('2031-03-10', '09:00'), end: at('2031-03-10', '15:00') };
+  const reserved = { start: at('2031-03-10', '15:00'), end: at('2031-03-10', '17:00'), reserved: true };
+  const result = (openings: { start: string; end: string; reserved?: boolean }[]) => ({
+    timeZone: 'UTC',
+    durationMinutes: 30,
+    truncated: false,
+    defaultHours: false,
+    holidays: [],
+    openings,
+  });
+
+  function renderAs(role: string, e: WaitlistEntry = urgentEntry) {
+    const onScheduled = jest.fn();
+    render(
+      <OpeningsDialog
+        clock={CLOCK}
+        open
+        onOpenChange={jest.fn()}
+        token={tokenFor(role)}
+        entry={e}
+        providers={providers}
+        onScheduled={onScheduled}
+        onEntryGone={jest.fn()}
+      />,
+    );
+    return onScheduled;
+  }
+
+  beforeEach(() => {
+    mockedOpenings.mockReset();
+    mockedSchedule.mockReset();
+    mockedChairs.mockReset().mockResolvedValue([]);
+  });
+
+  it('busca con el tipo de la entrada; recepción no pide los reservados', async () => {
+    mockedOpenings.mockResolvedValue(result([free]));
+    renderAs('RECEPTION');
+    await waitFor(() => expect(mockedOpenings).toHaveBeenCalled());
+    expect(mockedOpenings.mock.calls[0][1]).toMatchObject({ appointmentTypeId: 'urg', includeReserved: false });
+  });
+
+  it('ADMIN: el reservado sale marcado y agendar en él pide motivo (5–300) antes de enviar', async () => {
+    mockedOpenings.mockResolvedValue(result([free, reserved]));
+    mockedSchedule.mockResolvedValue({ id: 'a1', start: reserved.start, end: at('2031-03-10', '15:30') } as never);
+    const onScheduled = renderAs('ADMIN');
+    await waitFor(() => expect(mockedOpenings).toHaveBeenCalled());
+    expect(mockedOpenings.mock.calls[0][1]).toMatchObject({ includeReserved: true });
+    expect(await screen.findByTestId('opening-reserved')).toHaveTextContent('Reservado');
+
+    await userEvent.click(screen.getByRole('button', { name: /hueco reservado\)$/ }));
+    expect(mockedSchedule).not.toHaveBeenCalled();
+    const panel = screen.getByTestId('openings-override');
+    await userEvent.type(within(panel).getByLabelText('Motivo (obligatorio)'), 'ay');
+    await userEvent.click(within(panel).getByRole('button', { name: 'Agendar igualmente' }));
+    expect(await within(panel).findByText('Escribe un motivo de entre 5 y 300 caracteres.')).toBeInTheDocument();
+    expect(mockedSchedule).not.toHaveBeenCalled();
+
+    await userEvent.type(within(panel).getByLabelText('Motivo (obligatorio)'), 'Dolor agudo{Enter}');
+    await waitFor(() => expect(onScheduled).toHaveBeenCalled());
+    expect(mockedSchedule.mock.calls[0][2]).toEqual({
+      providerId: 'prov-2',
+      start: reserved.start,
+      overrideReason: 'ayDolor agudo',
+    });
+  });
+
+  it('un 409 RESERVED_SLOT con canOverride abre el motivo sobre ese mismo hueco', async () => {
+    mockedOpenings.mockResolvedValue(result([free]));
+    mockedSchedule.mockRejectedValueOnce(
+      new ApiError(409, 'Ese horario está reservado para urgencias (Consulta de urgencia).', {
+        code: 'RESERVED_SLOT',
+        canOverride: true,
+      }),
+    );
+    renderAs('DENTIST');
+    await userEvent.click(await screen.findByRole('button', { name: /^Agendar aquí/ }));
+    expect(await screen.findByTestId('openings-override')).toBeInTheDocument();
+    expect(screen.getByText(/reservado para urgencias/)).toBeInTheDocument();
+  });
+});

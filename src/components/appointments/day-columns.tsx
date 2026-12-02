@@ -84,7 +84,10 @@ const copy = {
   dragPreview: (time: string, provider: string) => `Mover a las ${time} · ${provider}`,
   blockAria: (label: string, range: string) => `Bloqueo: ${label}, ${range}`,
   blockLegend: 'Horario bloqueado (vacaciones, reunión, almuerzo…)',
-  blockRemove: (label: string) => `Quitar bloqueo: ${label}`,
+  // DX-471: el hueco reservado se distingue de la cita urgente (tarjeta sólida).
+  reservedLegend: 'Hueco reservado (p. ej. urgencias): libre para sus tipos de cita',
+  // DX-471: abre la edición del bloqueo (con «Quitar» dentro).
+  blockEdit: (label: string) => `Editar bloqueo: ${label}`,
   freeGap: 'Hueco libre',
   // Empieza por el texto visible del botón («Hueco libre · rango»): label-in-name.
   freeGapFor: (range: string, provider: string) =>
@@ -585,8 +588,9 @@ export function DayColumns({
                     const band = blockBandForDay(block, date, span, timeZone);
                     if (!band) return null;
                     const label = blockLabel(block, undefined, (m) => sedeMinute(m, fmt));
-                    // DX-446: un hueco reservado lleva el color de su tipo; liberado, apenas un tinte.
+                    // DX-446: el color del tipo identifica el reservado (una marca junto a la etiqueta).
                     const reservedColor = reservedBlockColor(block);
+                    const isReserved = block.kind === 'RESERVED';
                     const aria = copy.blockAria(label, sedeMinuteRanges([{ startMinute: band.start, endMinute: band.end }], fmt));
                     return (
                       <div
@@ -594,40 +598,40 @@ export function DayColumns({
                         data-testid="schedule-block"
                         data-block-id={block.id}
                         data-block-kind={block.kind}
+                        data-released={isReserved ? String(Boolean(block.released)) : undefined}
                         role="note"
                         aria-label={aria}
                         className={cn(
-                          'pointer-events-none absolute inset-x-0 border-y border-dashed',
-                          // DX-446: el hueco reservado lleva el color de su tipo (inline,
-                          // abajo); el bloqueo normal, el rayado de aviso sobre warning-subtle.
-                          reservedColor
-                            ? // Sin franja lateral gruesa (DESIGN): el color del tipo va en el borde y el fondo.
-                              'border-x'
-                            : 'border-warning/50 bg-warning-subtle [background-image:repeating-linear-gradient(45deg,transparent_0_7px,color-mix(in_oklab,var(--color-warning)_22%,transparent)_7px_9px)]',
+                          'pointer-events-none absolute inset-x-0',
+                          // DX-471: el reservado es un HUECO, no una cita: rayado vertical
+                          // neutro con borde discontinuo (tokens), para que no se confunda con
+                          // la tarjeta sólida de la cita urgente (color de su tipo). Liberado,
+                          // solo un contorno punteado. El bloqueo normal, el rayado de aviso.
+                          isReserved
+                            ? block.released
+                              ? 'border border-dotted border-border-input'
+                              : 'border-2 border-dashed border-border-input bg-surface-sunken [background-image:repeating-linear-gradient(90deg,transparent_0_9px,var(--color-border)_9px_10px)]'
+                            : 'border-y border-dashed border-warning/50 bg-warning-subtle [background-image:repeating-linear-gradient(45deg,transparent_0_7px,color-mix(in_oklab,var(--color-warning)_22%,transparent)_7px_9px)]',
                         )}
                         style={{
                           top: offsetFromMinute(band.start, span),
                           height: (band.end - band.start) * PX_PER_MINUTE,
-                          ...(reservedColor
-                            ? {
-                                borderColor: `color-mix(in oklab, ${reservedColor} 55%, transparent)`,
-                                backgroundColor: `color-mix(in oklab, ${reservedColor} ${block.released ? 4 : 12}%, transparent)`,
-                              }
-                            : {}),
                         }}
                       >
                         {onSelectBlock && canSelectBlock(block) ? (
                           <button
                             type="button"
-                            aria-label={copy.blockRemove(label)}
+                            aria-label={copy.blockEdit(label)}
                             onClick={() => onSelectBlock(block)}
-                            className="pointer-events-auto m-1 max-w-[calc(100%-0.5rem)] truncate rounded bg-surface/90 px-1.5 py-0.5 text-left text-xs font-medium text-ink shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-text"
+                            className="pointer-events-auto m-1 inline-flex max-w-[calc(100%-0.5rem)] items-center gap-1 rounded bg-surface/90 px-1.5 py-0.5 text-left text-xs font-medium text-ink shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-text"
                           >
-                            {label}
+                            <ReservedSwatch color={reservedColor} />
+                            <span className="truncate">{label}</span>
                           </button>
                         ) : (
-                          <span className="m-1 inline-block max-w-[calc(100%-0.5rem)] truncate rounded bg-surface/90 px-1.5 py-0.5 text-xs font-medium text-ink">
-                            {label}
+                          <span className="m-1 inline-flex max-w-[calc(100%-0.5rem)] items-center gap-1 rounded bg-surface/90 px-1.5 py-0.5 text-xs font-medium text-ink">
+                            <ReservedSwatch color={reservedColor} />
+                            <span className="truncate">{label}</span>
                           </span>
                         )}
                       </div>
@@ -912,13 +916,23 @@ export function DayColumns({
         </div>
       </div>
 
-      {blocks.length > 0 && (
+      {blocks.some((b) => b.kind !== 'RESERVED') && (
         <p className="flex items-center gap-2 text-xs text-muted">
           <span
             aria-hidden
             className="inline-block size-3 rounded-sm border border-dashed border-warning/50 bg-warning-subtle"
           />
           {copy.blockLegend}
+        </p>
+      )}
+
+      {blocks.some((b) => b.kind === 'RESERVED') && (
+        <p className="flex items-center gap-2 text-xs text-muted">
+          <span
+            aria-hidden
+            className="inline-block size-3 rounded-sm border border-dashed border-border-input bg-surface-sunken [background-image:repeating-linear-gradient(90deg,transparent_0_3px,var(--color-border)_3px_4px)]"
+          />
+          {copy.reservedLegend}
         </p>
       )}
 
@@ -943,6 +957,12 @@ export function DayColumns({
       )}
     </div>
   );
+}
+
+/** DX-471: el color del tipo reservado, como una marca pequeña junto a la etiqueta. */
+function ReservedSwatch({ color }: { color: string | null }) {
+  if (!color) return null;
+  return <span aria-hidden className="size-2.5 shrink-0 rounded-sm" style={{ backgroundColor: color }} />;
 }
 
 function durationMinutes(a: Appointment): number {
