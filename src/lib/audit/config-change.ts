@@ -5,7 +5,7 @@ import { MOVEMENT_TYPE_LABELS } from "@/components/inventory/movement-format";
 import { weekdayName, type RegionalFormat } from "@/lib/format/regional-format";
 import { sedeNumber } from "@/lib/format/sede-number";
 import { FORMER_PROVIDER, type StaffNames } from "@/lib/audit/audit-labels";
-import { genericDocTypeName } from "@/lib/patients/doc-type";
+import { DOC_TYPES, genericDocTypeName } from "@/lib/patients/doc-type";
 import {
   PAYMENT_ADJUSTMENT_CALCULATION_LABELS as ADJUSTMENT_CALCULATION_LABELS,
   PAYMENT_ADJUSTMENT_TYPE_LABELS as ADJUSTMENT_TYPE_LABELS,
@@ -67,11 +67,6 @@ const FIELD_LABELS: Record<string, string> = {
   regionalSettingsReviewedAt: "Valores regionales revisados",
   healthRegistrationNumber: "Nº de registro sanitario",
   showHealthRegistrationNumber: "Nº de registro en los documentos",
-  docTypeNameNationalId: `Nombre del documento «${genericDocTypeName("NATIONAL_ID")}»`,
-  docTypeNamePassport: `Nombre del documento «${genericDocTypeName("PASSPORT")}»`,
-  docTypeNameResidencePermit: `Nombre del documento «${genericDocTypeName("RESIDENCE_PERMIT")}»`,
-  docTypeNameTaxId: `Nombre del documento «${genericDocTypeName("TAX_ID")}»`,
-  docTypeNameOther: `Nombre del documento «${genericDocTypeName("OTHER")}»`,
   // DX-512: sillones (el orden va como la lista de nombres).
   defaultProviderId: "Profesional por defecto",
   order: "Orden",
@@ -265,9 +260,22 @@ const CONFIG_REASON =
 
 const NONE = "—";
 
+/**
+ * DX-512: los nombres de documento de una sede (`docTypeName` + el tipo en
+ * PascalCase), con el nombre genérico del tipo, el mismo de Ajustes. Se derivan
+ * de `DOC_TYPES` (DX-327: un solo resolvedor, sin las claves escritas a mano).
+ */
+function docTypeNameLabel(field: string): string | null {
+  const match = /^docTypeName([A-Z][A-Za-z]*)$/.exec(field);
+  if (!match) return null;
+  const code = match[1].replace(/([a-z])([A-Z])/g, "$1_$2").toUpperCase();
+  const type = DOC_TYPES.find((t) => t === code);
+  return type ? `Nombre del documento «${genericDocTypeName(type)}»` : null;
+}
+
 /** Un campo sin etiqueta, legible: `maxDailySlots` → «Max daily slots». */
 export function fieldLabel(field: string): string {
-  const known = FIELD_LABELS[field];
+  const known = FIELD_LABELS[field] ?? docTypeNameLabel(field);
   if (known) return known;
   const words = field
     .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
