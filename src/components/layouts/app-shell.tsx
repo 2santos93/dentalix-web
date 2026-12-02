@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Ellipsis, PanelLeftClose, PanelLeftOpen, Phone, Search } from 'lucide-react';
 import { UserMenu, useLogout } from '@/components/profile/user-menu';
+import { BreakGlassBanner } from '@/components/auth/break-glass-banner';
 import { useIdleLogout } from '@/components/auth/use-idle-logout';
 import { useAuthStore } from '@/lib/auth/auth-store';
 import { useSessionBootstrap } from '@/lib/auth/use-session-bootstrap';
@@ -458,6 +459,10 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
           </button>
           <UserMenu variant="compact" />
         </header>
+
+        {/* DX-221: en una sesión de soporte (break-glass), el aviso con su hora
+            de fin y «Salir». En una sesión normal no pinta nada. */}
+        <BreakGlassBanner />
 
         {/* `min-h-0` deja que main se encoja por debajo de su contenido; lo que
             sobra scrollea aquí dentro, no en la página: la barra lateral, la
