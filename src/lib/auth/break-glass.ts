@@ -1,3 +1,5 @@
+import { readJwtClaims } from '@/lib/auth/jwt-claims';
+
 /**
  * Acceso de soporte (break-glass) de un superadmin a una clínica en la que no
  * es miembro (SEC-008). Los mismos topes que la API (`LoginDto`).
@@ -18,4 +20,18 @@ export const MFA_COOLDOWN = 'MFA_COOLDOWN';
 export function normalizeTotpCode(raw: string): string | null {
   const digits = raw.replace(/[\s-]/g, '');
   return /^\d{6}$/.test(digits) ? digits : null;
+}
+
+/**
+ * DX-221: si el access token es de una sesión de soporte (claim `breakGlass`),
+ * el instante en que caduca (claim `exp`, en segundos) como ISO; si no, `null`.
+ * El token break-glass no tiene refresh: su `exp` es el final de la sesión.
+ * Solo decide qué se PINTA (el aviso de la cabecera); la API valida el token.
+ */
+export function breakGlassExpiresAt(token: string | null | undefined): string | null {
+  const claims = readJwtClaims(token);
+  if (claims?.breakGlass !== true) return null;
+  const exp = claims.exp;
+  if (typeof exp !== 'number' || !Number.isFinite(exp)) return null;
+  return new Date(exp * 1000).toISOString();
 }
