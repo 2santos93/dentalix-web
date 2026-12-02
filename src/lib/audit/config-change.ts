@@ -4,6 +4,8 @@ import { CLINIC_LANGUAGE_LABEL, languageName } from "@/lib/patients/patient-lang
 import { MOVEMENT_TYPE_LABELS } from "@/components/inventory/movement-format";
 import { weekdayName, type RegionalFormat } from "@/lib/format/regional-format";
 import { sedeNumber } from "@/lib/format/sede-number";
+import { FORMER_PROVIDER, type StaffNames } from "@/lib/audit/audit-labels";
+import { genericDocTypeName } from "@/lib/patients/doc-type";
 import {
   PAYMENT_ADJUSTMENT_CALCULATION_LABELS as ADJUSTMENT_CALCULATION_LABELS,
   PAYMENT_ADJUSTMENT_TYPE_LABELS as ADJUSTMENT_TYPE_LABELS,
@@ -60,6 +62,19 @@ const FIELD_LABELS: Record<string, string> = {
   hourCycle: "Reloj",
   phone: "Teléfono",
   defaultPhoneRegion: "Región telefónica",
+  // DX-512: la edición de una sede (la dirección y la revisión, solo por nombre).
+  address: "Dirección",
+  regionalSettingsReviewedAt: "Valores regionales revisados",
+  healthRegistrationNumber: "Nº de registro sanitario",
+  showHealthRegistrationNumber: "Nº de registro en los documentos",
+  docTypeNameNationalId: `Nombre del documento «${genericDocTypeName("NATIONAL_ID")}»`,
+  docTypeNamePassport: `Nombre del documento «${genericDocTypeName("PASSPORT")}»`,
+  docTypeNameResidencePermit: `Nombre del documento «${genericDocTypeName("RESIDENCE_PERMIT")}»`,
+  docTypeNameTaxId: `Nombre del documento «${genericDocTypeName("TAX_ID")}»`,
+  docTypeNameOther: `Nombre del documento «${genericDocTypeName("OTHER")}»`,
+  // DX-512: sillones (el orden va como la lista de nombres).
+  defaultProviderId: "Profesional por defecto",
+  order: "Orden",
   body: "Texto",
   notes: "Notas",
   policyText: "Texto completo de la política",
@@ -134,6 +149,8 @@ const NULL_LABELS: Record<string, string> = {
   expiryLeadMinutes: "Por defecto",
   // DX-497: sin preferencia, el paciente recibe el idioma de la clínica.
   preferredLanguage: CLINIC_LANGUAGE_LABEL,
+  // DX-512: un sillón sin profesional asignado.
+  defaultProviderId: "Ninguno",
 };
 
 /** DX-497: campos cuyo valor es una etiqueta de idioma (BCP 47). */
@@ -221,9 +238,30 @@ const ACQUISITION_REASON = "PATIENT_ACQUISITION_CHANGED";
 const ACQUISITION_DROPPED = new Set(["sourceId"]);
 const ACQUISITION_ID_FIELDS = new Set(["referredByPatientId"]);
 
+/**
+ * DX-512: el profesional por defecto de un sillón llega como id de usuario; se
+ * lee su nombre. Sin la lista del personal (no cargó) no se nombra a nadie y
+ * nunca se enseña el id.
+ */
+const PROVIDER_FIELDS = new Set(["defaultProviderId"]);
+const UNNAMED_PROVIDER = "un profesional";
+
+function providerName(value: ConfigValue | undefined, staff: StaffNames | null): string | null {
+  if (typeof value !== "string") return null;
+  if (!staff) return UNNAMED_PROVIDER;
+  return staff.get(value.toLowerCase()) ?? FORMER_PROVIDER;
+}
+
+/**
+ * DX-512: el nº de registro sanitario y si sale en los documentos tienen su
+ * propia línea (DX-319, `metadata.healthRegistration`); con ella, sus nombres
+ * en `changedFields` no se repiten como «cambió».
+ */
+const HEALTH_REGISTRATION_FIELDS = new Set(["healthRegistrationNumber", "showHealthRegistrationNumber"]);
+
 /** Eventos de configuración de DX-360 (también los que solo traen `changedFields`). */
 const CONFIG_REASON =
-  /^(LOCATION_CREATED|DOMAIN_REGISTERED|PRIVACY_POLICY_PUBLISHED|REMINDER_SETTINGS_UPDATED|INVENTORY_MOVEMENT_RECORDED|RECALL_TYPE_TRIGGERS_UPDATED|(APPOINTMENT_TYPE|RECALL_TYPE|PAYER|CONSENT_TEMPLATE|PRESCRIPTION_TEMPLATE|INVENTORY_ITEM)_(CREATED|UPDATED|DELETED))$/;
+  /^(LOCATION_CREATED|LOCATION_UPDATED|CHAIR_(CREATED|UPDATED|DEACTIVATED|REACTIVATED|ORDER)|DOMAIN_REGISTERED|PRIVACY_POLICY_PUBLISHED|REMINDER_SETTINGS_UPDATED|INVENTORY_MOVEMENT_RECORDED|RECALL_TYPE_TRIGGERS_UPDATED|(APPOINTMENT_TYPE|RECALL_TYPE|PAYER|CONSENT_TEMPLATE|PRESCRIPTION_TEMPLATE|INVENTORY_ITEM)_(CREATED|UPDATED|DELETED))$/;
 
 const NONE = "—";
 
@@ -316,6 +354,7 @@ function byScreenOrder(a: string, b: string): number {
 export function configChangeItems(
   metadata: AuditMetadata,
   fmt: RegionalFormat | null,
+  staff: StaffNames | null = null,
 ): ConfigChangeItem[] | null {
   const change = metadata.configChange;
   const isConfig =
@@ -334,6 +373,7 @@ export function configChangeItems(
     .filter((f) => !(acquisition && ACQUISITION_DROPPED.has(f)))
     .sort(order);
   const valueOf = (field: string, value: ConfigValue | undefined) =>
+    (PROVIDER_FIELDS.has(field) ? providerName(value, staff) : null) ??
     (digest ? weeklyDigestValue(field, value, fmt) : null) ??
     (followUp ? quoteFollowUpValue(field, value, fmt) : null) ??
     bare(field, value, fmt);
@@ -368,6 +408,7 @@ export function configChangeItems(
   // Lo que la API no guarda (texto libre o largo) figura solo en changedFields.
   const hidden = (metadata.changedFields ?? [])
     .filter((f) => !fields.includes(f) && !(acquisition && ACQUISITION_DROPPED.has(f)))
+    .filter((f) => !(metadata.healthRegistration && HEALTH_REGISTRATION_FIELDS.has(f)))
     .sort(order);
   for (const field of hidden)
     items.push({ field, label: labelOf(field), kind: "hidden" });

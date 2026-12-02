@@ -839,6 +839,51 @@ describe('AuditLogView', () => {
       ]);
     });
 
+    it('DX-512: sillón editado con el nombre del profesional (no su id) y sede editada sin repetir el registro sanitario', async () => {
+      const chairEdit: AuditEvent = {
+        ...typeEdit,
+        id: 'ev-cfg-chair',
+        resourceType: 'CHAIR',
+        metadata: {
+          reason: 'CHAIR_UPDATED',
+          changedFields: ['defaultProviderId', 'name'],
+          configChange: {
+            before: { name: 'Sillón 1', defaultProviderId: null },
+            after: { name: 'Sillón Chacao', defaultProviderId: 'U-DENT' },
+          },
+        },
+      };
+      const locationEdit: AuditEvent = {
+        ...typeEdit,
+        id: 'ev-cfg-sede',
+        resourceType: 'LOCATION',
+        metadata: {
+          reason: 'LOCATION_UPDATED',
+          changedFields: ['address', 'healthRegistrationNumber', 'phone'],
+          configChange: { before: { phone: '+58 212 555 0101' }, after: { phone: '+58 212 555 0199' } },
+          healthRegistration: { before: { number: null, shown: false }, after: { number: 'MPPS-4521', shown: false } },
+        },
+      };
+      mockedList.mockResolvedValue(page({ items: [chairEdit, locationEdit] }));
+      render(<AuditLogView token={ADMIN} />);
+      const table = await screen.findByRole('table', { name: 'Registro de auditoría' });
+      const [, chair, sede] = within(table).getAllByRole('row');
+      expect(within(chair).getByText('Sillón editado')).toBeInTheDocument();
+      // El personal llega aparte: hasta entonces, «un profesional», nunca el id.
+      await waitFor(() =>
+        expect(pairs(chair)).toEqual([
+          ['Nombre:', 'Sillón 1 → Sillón Chacao'],
+          ['Profesional por defecto:', 'Ninguno → Dra. Laura Gómez'],
+        ]),
+      );
+      expect(chair).not.toHaveTextContent('U-DENT');
+      expect(within(sede).getByText('Nº de registro sanitario: sin nº → «MPPS-4521»')).toBeInTheDocument();
+      expect(pairs(sede)).toEqual([
+        ['Teléfono:', '+58 212 555 0101 → +58 212 555 0199'],
+        ['Dirección:', 'cambió'],
+      ]);
+    });
+
     it('un evento sin cambio de configuración no añade lista', async () => {
       mockedList.mockResolvedValue(page());
       render(<AuditLogView token={ADMIN} />);

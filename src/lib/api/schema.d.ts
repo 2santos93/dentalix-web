@@ -1705,6 +1705,10 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
+        /**
+         * Edita una sede
+         * @description Queda en la auditoría (LOCATION_UPDATED), en la misma transacción, con los campos que cambiaron y su antes y después (nombre, país, teléfono, región telefónica, activa, moneda, zona, formato, reloj y nombres de documento); de la dirección, solo que cambió; el nº de registro sanitario, en healthRegistration.
+         */
         patch: operations["LocationsController_update"];
         trace?: never;
     };

@@ -4,6 +4,7 @@ import {
   fieldLabel,
 } from "./config-change";
 import { regionalFormat } from "@/lib/format/regional-format";
+import { staffNameMap } from "@/lib/audit/audit-labels";
 
 // Una sede de Madrid: coma decimal («2,5»).
 const fmt = regionalFormat({ locale: "es-ES", hourCycle: "h23" });
@@ -539,5 +540,142 @@ describe("DX-172: «¿Cómo nos conoció?» en la auditoría", () => {
         })!,
       ),
     ).toBe("Activa: Sí → No");
+  });
+});
+
+describe("configChangeItems: sillones y edición de sede (DX-512)", () => {
+  const ANA = "6F0C2B1E-4A7D-4C1B-9E55-0A1B2C3D4E5F";
+  const LUIS = "0b9f8e7d-6c5b-4a39-8271-605f4e3d2c1b";
+  const RETIRED = "11111111-2222-4333-8444-555555555555";
+  const staff = staffNameMap([
+    { userId: ANA.toLowerCase(), fullName: "Ana Pérez" },
+    { userId: LUIS, fullName: "Luis Gómez" },
+  ]);
+  const uuid = /[0-9a-f]{8}-[0-9a-f]{4}-/i;
+
+  it("el alta de un sillón, con el nombre del profesional por defecto", () => {
+    const items = items_(
+      {
+        reason: "CHAIR_CREATED",
+        configChange: { after: { name: "Sillón Caracas 1", sortOrder: 2, defaultProviderId: ANA, active: true } },
+      },
+      fmt,
+      staff,
+    );
+    expect(configChangeText(items!)).toBe(
+      "Nombre: Sillón Caracas 1 · Activo: Sí · Profesional por defecto: Ana Pérez · Orden: 2",
+    );
+  });
+
+  it("la edición: el profesional antes y después; nunca el id, aunque ya no esté o el personal no cargara", () => {
+    const metadata = {
+      reason: "CHAIR_UPDATED",
+      changedFields: ["defaultProviderId", "name"],
+      configChange: {
+        before: { name: "Sillón 1", defaultProviderId: LUIS },
+        after: { name: "Sillón Maracaibo", defaultProviderId: null },
+      },
+    };
+    expect(configChangeText(items_(metadata, fmt, staff)!)).toBe(
+      "Nombre: Sillón 1 → Sillón Maracaibo · Profesional por defecto: Luis Gómez → Ninguno",
+    );
+    const retired = items_(
+      { ...metadata, configChange: { before: { defaultProviderId: RETIRED }, after: { defaultProviderId: ANA } } },
+      fmt,
+      staff,
+    );
+    expect(configChangeText(retired!)).toBe("Profesional por defecto: profesional retirado → Ana Pérez · Nombre: cambió");
+    const unloaded = configChangeText(items_(metadata, fmt, null)!);
+    expect(unloaded).toBe("Nombre: Sillón 1 → Sillón Maracaibo · Profesional por defecto: un profesional → Ninguno");
+    expect(unloaded).not.toMatch(uuid);
+  });
+
+  it("desactivar, reactivar y ordenar", () => {
+    expect(
+      configChangeText(
+        configChangeItems({
+          reason: "CHAIR_DEACTIVATED",
+          changedFields: ["active"],
+          configChange: { before: { active: true }, after: { active: false } },
+        })!,
+      ),
+    ).toBe("Activo: Sí → No");
+    expect(
+      configChangeText(
+        configChangeItems({
+          reason: "CHAIR_ORDER",
+          changedFields: ["order"],
+          configChange: { before: { order: ["Sillón 1", "Sillón 2"] }, after: { order: ["Sillón 2", "Sillón 1"] } },
+        })!,
+      ),
+    ).toBe("Orden: Sillón 1, Sillón 2 → Sillón 2, Sillón 1");
+    // Más de 50 sillones: la API solo deja el nombre del campo.
+    expect(configChangeText(configChangeItems({ reason: "CHAIR_ORDER", changedFields: ["order"] })!)).toBe(
+      "Orden: cambió",
+    );
+  });
+
+  it("la edición de una sede, en español, con lo oculto solo por nombre", () => {
+    const items = configChangeItems({
+      reason: "LOCATION_UPDATED",
+      changedFields: ["address", "currency", "docTypeNameNationalId", "name", "regionalSettingsReviewedAt"],
+      configChange: {
+        before: { name: "Sede Centro", currency: "VES", docTypeNameNationalId: null },
+        after: { name: "Sede Chacao", currency: "USD", docTypeNameNationalId: "Cédula de identidad" },
+      },
+    });
+    expect(configChangeText(items!)).toBe(
+      "Nombre: Sede Centro → Sede Chacao · Moneda: VES → USD · " +
+        "Nombre del documento «Documento nacional»: — → Cédula de identidad · Dirección: cambió · " +
+        "Valores regionales revisados: cambió",
+    );
+  });
+
+  it("los cinco nombres de documento tienen etiqueta en español", () => {
+    expect(fieldLabel("docTypeNamePassport")).toBe("Nombre del documento «Pasaporte»");
+    expect(fieldLabel("docTypeNameResidencePermit")).toBe("Nombre del documento «Permiso de residencia»");
+    expect(fieldLabel("docTypeNameTaxId")).toBe("Nombre del documento «Identificación fiscal»");
+    expect(fieldLabel("docTypeNameOther")).toBe("Nombre del documento «Otro documento»");
+  });
+
+  it("solo la dirección: el evento sigue diciendo que cambió", () => {
+    expect(configChangeText(configChangeItems({ reason: "LOCATION_UPDATED", changedFields: ["address"] })!)).toBe(
+      "Dirección: cambió",
+    );
+  });
+
+  it("el nº de registro sanitario no se repite cuando ya trae su bloque", () => {
+    const healthRegistration = {
+      before: { number: null, shown: false },
+      after: { number: "MPPS-4521", shown: true },
+    };
+    expect(
+      configChangeItems({
+        reason: "LOCATION_UPDATED",
+        changedFields: ["healthRegistrationNumber", "showHealthRegistrationNumber"],
+        healthRegistration,
+      }),
+    ).toBeNull();
+    expect(
+      configChangeText(
+        configChangeItems({
+          reason: "LOCATION_UPDATED",
+          changedFields: ["healthRegistrationNumber", "phone"],
+          configChange: { before: { phone: "+58 212 555 0101" }, after: { phone: "+58 212 555 0199" } },
+          healthRegistration,
+        })!,
+      ),
+    ).toBe("Teléfono: +58 212 555 0101 → +58 212 555 0199");
+    // Sin el bloque (p. ej. un evento recortado), el nombre sí sale.
+    expect(
+      configChangeText(configChangeItems({ reason: "LOCATION_UPDATED", changedFields: ["healthRegistrationNumber"] })!),
+    ).toBe("Nº de registro sanitario: cambió");
+  });
+
+  it("los eventos antiguos del interceptor (`params`, sin reason) no ganan líneas de cambio", () => {
+    expect(
+      configChangeItems({ params: { id: "c-1" }, changedFields: ["name", "address"] }),
+    ).toBeNull();
+    expect(configChangeItems({ reason: "CHAIR_DEACTIVATED", params: { id: "c-1" } })).toBeNull();
   });
 });
