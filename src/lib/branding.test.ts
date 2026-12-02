@@ -111,6 +111,14 @@ describe('fetchBrandingForHost (DX-517-ter)', () => {
       expect(init?.headers).toBeUndefined();
     });
 
+    it('DX-087: lleva el request id de la página a la API (solo si es válido)', async () => {
+      await fetchBrandingForHost('avila.dentalix.app', 'web-req-00000001');
+      expect(fetchMock.mock.calls[0][1]?.headers).toEqual({ 'x-request-id': 'web-req-00000001' });
+      resetBrandingCacheForTests();
+      await fetchBrandingForHost('otra.dentalix.app', 'mal "id"');
+      expect(fetchMock.mock.calls[1][1]?.headers).toBeUndefined();
+    });
+
     it.each([
       'demo.localhost&host=avila.dentalix.app',
       'demo.localhost#x',

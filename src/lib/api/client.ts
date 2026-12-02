@@ -361,6 +361,8 @@ export function apiErrorFromBody(
     appointmentIds: idList(data.appointmentIds),
     // DX-465: el 404 del lote de intentos nombra los recalls que no existen.
     recallIds: idList(data.recallIds),
+    // DX-087: el request id de un 5xx, para el servicio de errores.
+    requestId: text(data.requestId),
   });
 }
 

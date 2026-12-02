@@ -3,6 +3,7 @@ import https from 'node:https';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { apiUrl } from '@/lib/api/api-base';
+import { REQUEST_ID_HEADER, resolveRequestId } from '@/lib/request-id';
 import { importUploadPaths, MAX_IMPORT_BYTES, type ImportUploadTarget } from './import-upload-routes';
 
 /**
@@ -131,6 +132,8 @@ export async function forwardImportUpload(
   // Como el rewrite: la API saca el tenant del host de la clínica (con
   // TRUST_PROXY), nunca de un X-Forwarded-Host que mande el cliente.
   headers['x-forwarded-host'] = req.headers.get('host') ?? '';
+  // DX-087: request id hacia la API (estas rutas no pasan por `proxy.ts`).
+  headers[REQUEST_ID_HEADER] = resolveRequestId(req.headers.get(REQUEST_ID_HEADER));
 
   const url = new URL(`${(opts.apiUrl ?? apiUrl()).replace(/\/+$/, '')}${paths.api}`);
   const client = url.protocol === 'https:' ? https : http;

@@ -7,6 +7,8 @@ import { CurrencyTextsSync } from "@/components/brand/currency-texts-sync";
 import { Toaster } from "@/components/errors/toaster";
 import { ServiceWorkerRegistrar } from "@/components/pwa/service-worker-registrar";
 import { brandingForRequest } from "@/lib/branding";
+import { ErrorReportingBootstrap } from "@/components/errors/error-reporting-bootstrap";
+import { readErrorReportingConfig } from "@/lib/error-reporting/config";
 import { accentStyleSheet } from "@/lib/color/accent";
 import "./globals.css";
 
@@ -23,7 +25,8 @@ const inter = Inter({
 // (`app/manifest.ts`, de la marca del host); aquí el icono de iOS
 // (`/pwa-icon/180`) y el modo app en iOS con el nombre de la clínica.
 export async function generateMetadata(): Promise<Metadata> {
-  const branding = await brandingForRequest((await headers()).get("host"));
+  const h = await headers();
+  const branding = await brandingForRequest(h.get("host"), h.get("x-request-id"));
   return {
     title: "Dentalix",
     description: "Plataforma de gestión odontológica",
@@ -61,9 +64,12 @@ export default async function RootLayout({
   // recibió Next: el mismo que su proxy manda a la API como X-Forwarded-Host
   // para las llamadas del navegador. Una consulta por petición (React
   // `cache`, la comparte `authContext`) y caché por host de 30 s.
-  const branding = await brandingForRequest(h.get("host"));
+  const branding = await brandingForRequest(h.get("host"), h.get("x-request-id"));
   // Nonce de la CSP de esta petición (lo genera proxy.ts, DX-062).
   const nonce = h.get("x-nonce") ?? undefined;
+  // DX-087: servicio de errores del navegador, solo con SENTRY_DSN (runtime).
+  // Sin DSN no se pinta el arranque y el SDK no se descarga.
+  const errorReporting = readErrorReportingConfig();
   // The tenant picks ONE color; the whole accent family (fill, ink on it,
   // hover, text, subtle, border — light and dark) is derived from it with
   // guaranteed AA contrast (see `@/lib/color/accent`). `null` for an
@@ -100,6 +106,11 @@ export default async function RootLayout({
           </BrandingProvider>
           <Toaster />
           <ServiceWorkerRegistrar />
+          {errorReporting && (
+            <ErrorReportingBootstrap
+              config={{ ...errorReporting, pageRequestId: h.get("x-request-id") }}
+            />
+          )}
         </ThemeProvider>
       </body>
     </html>

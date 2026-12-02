@@ -9,6 +9,8 @@ import {
   apiUrl,
   filesOrigin,
 } from './lib/api/api-base';
+import { errorReportingOrigin, readErrorReportingConfig } from './lib/error-reporting/config';
+import { REQUEST_ID_HEADER, resolveRequestId } from './lib/request-id';
 
 /** Cuerpo del 413 con el formato de errores de la API (DX-259). */
 export const API_BODY_TOO_LARGE = {
@@ -45,7 +47,11 @@ function proxyToApi(req: NextRequest): NextResponse {
   if (Number.isFinite(length) && length > API_PROXY_MAX_BODY_BYTES) {
     return NextResponse.json(API_BODY_TOO_LARGE, { status: 413, headers: { Connection: 'close' } });
   }
-  return NextResponse.rewrite(apiProxyDestination(req.nextUrl, apiUrl()));
+  // DX-087: el request id viaja a la API (el del balanceador si es válido;
+  // si no, uno nuevo) y la API lo devuelve en `X-Request-Id`.
+  const headers = new Headers(req.headers);
+  headers.set(REQUEST_ID_HEADER, resolveRequestId(req.headers.get(REQUEST_ID_HEADER)));
+  return NextResponse.rewrite(apiProxyDestination(req.nextUrl, apiUrl()), { request: { headers } });
 }
 
 /**
@@ -93,6 +99,9 @@ function isHealthFormPath(pathname: string): boolean {
  *    aplica el navegador) y en la PETICIÓN (Next extrae el nonce de ahí y lo
  *    pone en sus scripts); `x-nonce` lo expone a quien lo necesite (el script
  *    de next-themes en el layout).
+ * 3. DX-087: `x-request-id` (el del balanceador si es válido; si no, uno
+ *    nuevo) en la petición y en la respuesta: el servidor de Next lo reenvía
+ *    a la API y lo pone en sus errores. También va en las llamadas `/api/v1`.
  */
 export function proxy(req: NextRequest) {
   if (req.nextUrl.pathname.startsWith(`${API_PROXY_PATH}/`)) return proxyToApi(req);
@@ -103,16 +112,22 @@ export function proxy(req: NextRequest) {
     isDev: process.env.NODE_ENV === 'development',
     apiOrigin: apiOrigin(),
     filesOrigin: filesOrigin(),
+    errorReportingOrigin: errorReportingOrigin(readErrorReportingConfig()),
   });
+  // DX-087: request id de la página, para el servidor de Next (lo reenvía a la
+  // API y etiqueta sus errores) y para el navegador (en la respuesta).
+  const requestId = resolveRequestId(req.headers.get(REQUEST_ID_HEADER));
 
   const requestHeaders = new Headers(req.headers);
   requestHeaders.delete('x-tenant');
   if (tenant) requestHeaders.set('x-tenant', tenant);
   requestHeaders.set('x-nonce', nonce);
   requestHeaders.set('content-security-policy', csp);
+  requestHeaders.set(REQUEST_ID_HEADER, requestId);
 
   const res = NextResponse.next({ request: { headers: requestHeaders } });
   res.headers.set('content-security-policy', csp);
+  res.headers.set('X-Request-Id', requestId);
   if (isHealthFormPath(req.nextUrl.pathname)) {
     for (const [key, value] of Object.entries(HEALTH_FORM_HEADERS)) res.headers.set(key, value);
   }

@@ -9,6 +9,7 @@ import { buildWebManifest } from '@/lib/pwa/web-manifest';
  * HTML. Lee `headers()`, así que se genera en cada petición (no al compilar).
  */
 export default async function manifest(): Promise<MetadataRoute.Manifest> {
-  const branding = await brandingForRequest((await headers()).get('host'));
+  const h = await headers();
+  const branding = await brandingForRequest(h.get('host'), h.get('x-request-id'));
   return buildWebManifest(branding);
 }

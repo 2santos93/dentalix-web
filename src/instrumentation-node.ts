@@ -1,4 +1,5 @@
 import { assertRuntimeConfig, legacyEnvWarnings } from './lib/api/api-base';
+import { errorReportingWarnings, readErrorReportingConfig } from './lib/error-reporting/config';
 
 /**
  * Comprobación de arranque del servidor Node (la importa `instrumentation.ts`
@@ -17,11 +18,23 @@ export function checkRuntimeConfig(): void {
     NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL,
     NEXT_PUBLIC_FILES_ORIGIN: process.env.NEXT_PUBLIC_FILES_ORIGIN,
   };
-  for (const warning of legacyEnvWarnings(env)) console.warn(warning);
+  for (const warning of [...legacyEnvWarnings(env), ...errorReportingWarnings(env)]) console.warn(warning);
   try {
     assertRuntimeConfig(env);
   } catch (err) {
     console.error(String(err));
     process.exit(1);
   }
+}
+
+/**
+ * DX-087: servicio de errores del servidor de Next, solo con `SENTRY_DSN`
+ * válido; sin él no se importa el SDK.
+ */
+export async function startServerErrorReporting(): Promise<boolean> {
+  const config = readErrorReportingConfig(process.env);
+  if (!config) return false;
+  const { initServerErrorReporting } = await import('./lib/error-reporting/server');
+  initServerErrorReporting(config);
+  return true;
 }

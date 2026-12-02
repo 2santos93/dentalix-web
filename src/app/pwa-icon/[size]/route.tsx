@@ -13,7 +13,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ size: string }>
   const size = Number((await ctx.params).size);
   if (!isIconSize(size)) return new Response(null, { status: 404 });
   const maskable = new URL(req.url).searchParams.get('maskable') === '1';
-  const branding = await fetchBrandingForHost(req.headers.get('host'));
+  const branding = await fetchBrandingForHost(req.headers.get('host'), req.headers.get('x-request-id'));
   const { fill, ink } = iconColors(branding.primaryColor);
   const letters = iconMonogram(branding.name);
   const scale = maskable ? 0.3 : letters.length > 1 ? 0.4 : 0.5;
