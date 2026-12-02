@@ -31,6 +31,12 @@ misma imagen sirve en staging y en producción:
 | `API_URL` | Destino del proxy `/api/v1` (`src/proxy.ts`), SSR y subida de la importación | `http://localhost:3000/api/v1` |
 | `FILES_ORIGIN` | Origen del bucket en la CSP (`img-src`, `frame-src`, `connect-src`) | el origen de `API_URL` |
 | `NEXT_PUBLIC_ROOT_DOMAIN` | Dominio raíz de las clínicas; se incrusta al compilar (build-arg de la imagen) | `dentalix.local` |
+| `SENTRY_DSN` | DX-087: servicio de errores (Sentry o GlitchTip) del servidor de Next y del navegador. Vacío = apagado: ni se carga el SDK ni crece el JS. Con DSN, su origen entra en `connect-src` | vacío |
+| `SENTRY_ENVIRONMENT` | DX-087: entorno de los eventos | `NODE_ENV` |
+| `APP_VERSION` | DX-087: release de los eventos (p. ej. el SHA corto de la imagen) | vacío |
+
+Qué se envía al servicio de errores (scrubber `src/lib/error-reporting/scrub-event.ts`), el request id que viaja a
+la API y los monitores: `docs/operacion/monitorizacion.md` de `dentalix-api`.
 
 **Migración**: `NEXT_PUBLIC_API_URL` y `NEXT_PUBLIC_FILES_ORIGIN` ya no se
 leen. Si siguen en tu `.env.local`, renómbralas a `API_URL` y `FILES_ORIGIN`;

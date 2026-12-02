@@ -11,7 +11,8 @@
  *   estilos no ejecutan código; la barrera contra XSS es `script-src`.
  * - `connect-src 'self'`: el navegador llega a la API por `/api/v1` del mismo
  *   host (ver `api-base.ts`). Más `filesOrigin` (DX-259): la subida directa
- *   de documentos es un XHR al bucket (o a la API con el disco).
+ *   de documentos es un XHR al bucket (o a la API con el disco). DX-087: y
+ *   el origen del servicio de errores, solo si hay `SENTRY_DSN`.
  * - `img-src`: logos y avatares los sirve la API (otro origen), `data:` para la
  *   firma de consentimientos y `blob:` para la vista previa de imágenes.
  * - `img-src`/`frame-src` + `filesOrigin` (DX-151): el visor de documentos
@@ -29,10 +30,16 @@ export interface CspOptions {
   apiOrigin: string;
   /** Origen de las URL firmadas de documentos; por defecto, `apiOrigin`. */
   filesOrigin?: string;
+  /**
+   * DX-087: origen del servicio de errores (el del DSN), SOLO con
+   * `SENTRY_DSN`: el navegador le manda los eventos. Sin DSN no se añade.
+   */
+  errorReportingOrigin?: string | null;
 }
 
-export function buildCsp({ nonce, isDev, apiOrigin, filesOrigin = apiOrigin }: CspOptions): string {
+export function buildCsp({ nonce, isDev, apiOrigin, filesOrigin = apiOrigin, errorReportingOrigin }: CspOptions): string {
   const files = filesOrigin === apiOrigin ? [] : [filesOrigin];
+  const reporting = errorReportingOrigin ? [errorReportingOrigin] : [];
   const directives: [string, string[]][] = [
     ['default-src', ["'self'"]],
     ['script-src', ["'self'", `'nonce-${nonce}'`, "'strict-dynamic'", ...(isDev ? ["'unsafe-eval'"] : [])]],
@@ -40,7 +47,7 @@ export function buildCsp({ nonce, isDev, apiOrigin, filesOrigin = apiOrigin }: C
     ['img-src', ["'self'", 'data:', 'blob:', apiOrigin, ...files]],
     ['frame-src', ["'self'", filesOrigin]],
     ['font-src', ["'self'"]],
-    ['connect-src', ["'self'", filesOrigin]],
+    ['connect-src', ["'self'", filesOrigin, ...reporting]],
     ['manifest-src', ["'self'"]],
     ['worker-src', ["'self'"]],
     ['object-src', ["'none'"]],

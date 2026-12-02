@@ -128,6 +128,12 @@ export class ApiError extends Error {
   public readonly appointmentIds: readonly string[] | null;
   /** DX-465: los recalls que no existen en el 404 del registro de intentos en lote. */
   public readonly recallIds: readonly string[] | null;
+  /**
+   * DX-087: el request id de un 5xx de la API (`requestId` del cuerpo). El
+   * servicio de errores del navegador lo pone como etiqueta, el mismo que la
+   * API usó en su log y en su evento.
+   */
+  public readonly requestId: string | null;
 
   constructor(
     public readonly status: number,
@@ -154,6 +160,7 @@ export class ApiError extends Error {
       seriesConflicts?: readonly SeriesConflictRef[] | null;
       appointmentIds?: readonly string[] | null;
       recallIds?: readonly string[] | null;
+      requestId?: string | null;
     } = {},
   ) {
     super(message);
@@ -179,6 +186,7 @@ export class ApiError extends Error {
     this.seriesConflicts = details.seriesConflicts ?? null;
     this.appointmentIds = details.appointmentIds ?? null;
     this.recallIds = details.recallIds ?? null;
+    this.requestId = details.requestId ?? null;
   }
 }
 

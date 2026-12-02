@@ -2,6 +2,7 @@ import { cache } from 'react';
 import { apiUrl } from '@/lib/api/api-base';
 import { readCurrencyTexts, type CurrencyTexts } from '@/lib/format/currency-text';
 import { isPlatformHost } from '@/lib/tenant';
+import { isValidRequestId, REQUEST_ID_HEADER } from '@/lib/request-id';
 
 // `primaryColor` is tenant-admin-settable data crossing a trust boundary and
 // gets spliced raw into a `<style>` tag in layout.tsx. Validate it here, at
@@ -85,7 +86,7 @@ function readBranding(data: Partial<Record<keyof Branding, unknown>>): ServerBra
   });
 }
 
-async function lookup(host: string): Promise<ServerBranding> {
+async function lookup(host: string, requestId: string | null): Promise<ServerBranding> {
   // El host va SOLO al query (URLSearchParams) sobre la base fija API_URL:
   // nada de él llega a la ruta. Sin cabeceras de clínica: la API la elige por
   // el parámetro, no por la petición.
@@ -94,7 +95,13 @@ async function lookup(host: string): Promise<ServerBranding> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), BRANDING_FETCH_TIMEOUT_MS);
   try {
-    const res = await fetch(url, { cache: 'no-store', signal: controller.signal });
+    // DX-087: el request id de la página que la pidió (la consulta se
+    // comparte entre las peticiones del mismo host que llegan a la vez).
+    const res = await fetch(url, {
+      cache: 'no-store',
+      signal: controller.signal,
+      ...(isValidRequestId(requestId) ? { headers: { [REQUEST_ID_HEADER]: requestId } } : {}),
+    });
     if (res.status === 404) return NONE;
     if (!res.ok) return UNKNOWN;
     return readBranding((await res.json()) as Partial<Record<keyof Branding, unknown>>);
@@ -143,7 +150,10 @@ function remember(key: string, value: ServerBranding): void {
  * `X-Forwarded-Host` para las llamadas `/api/v1` del navegador: servidor y
  * navegador resuelven la misma clínica.
  */
-export async function fetchBrandingForHost(rawHost: string | null | undefined): Promise<ServerBranding> {
+export async function fetchBrandingForHost(
+  rawHost: string | null | undefined,
+  requestId: string | null = null,
+): Promise<ServerBranding> {
   if (!rawHost || isPlatformHost(rawHost)) return NONE;
   const key = brandingHostKey(rawHost);
   if (!key) return NONE;
@@ -161,7 +171,7 @@ export async function fetchBrandingForHost(rawHost: string | null | undefined): 
   // Si `forgetBrandingForHost` borra esta consulta mientras va en vuelo (se
   // guardó la marca), su respuesta, quizá anterior al guardado, no se guarda.
   const flight: Inflight = { promise: Promise.resolve(NONE) };
-  flight.promise = lookup(key).then((value) => {
+  flight.promise = lookup(key, requestId).then((value) => {
     if (inflight.get(key) === flight) {
       remember(key, value);
       inflight.delete(key);
@@ -185,7 +195,11 @@ export function forgetBrandingForHost(rawHost: string | null | undefined): void 
   inflight.delete(key);
 }
 
-/** Una sola consulta por petición (layout raíz + páginas de acceso). */
+/**
+ * Una sola consulta por petición (layout raíz + páginas de acceso). Todas las
+ * llamadas de una petición pasan los mismos argumentos (host y request id de
+ * `headers()`), así React `cache` las junta.
+ */
 export const brandingForRequest = cache(fetchBrandingForHost);
 
 /** Solo tests. */

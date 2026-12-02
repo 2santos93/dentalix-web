@@ -280,3 +280,42 @@ describe('proxy (DX-083: URL de la API y origen de ficheros en runtime)', () => 
     expect(other).toContain("frame-src 'self' https://bucket.example.com");
   });
 });
+
+describe('proxy (DX-087: request id hacia la API y CSP del servicio de errores)', () => {
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+  const savedDsn = process.env.SENTRY_DSN;
+  afterEach(() => {
+    if (savedDsn === undefined) delete process.env.SENTRY_DSN;
+    else process.env.SENTRY_DSN = savedDsn;
+  });
+
+  it('cada página lleva un request id (en la petición al render y en la respuesta); respeta el válido del balanceador', () => {
+    const res = run('http://demo.dentalix.app/patients', { host: 'demo.dentalix.app' });
+    const id = forwarded(res, 'x-request-id');
+    expect(id).toMatch(UUID);
+    expect(res.headers.get('x-request-id')).toBe(id);
+
+    const lb = run('http://demo.dentalix.app/patients', { host: 'demo.dentalix.app', 'x-request-id': 'lb-01:req.42' });
+    expect(forwarded(lb, 'x-request-id')).toBe('lb-01:req.42');
+    const bad = run('http://demo.dentalix.app/patients', { host: 'demo.dentalix.app', 'x-request-id': 'mal "id"' });
+    expect(forwarded(bad, 'x-request-id')).toMatch(UUID);
+  });
+
+  it('las llamadas /api/v1 reescritas llevan el request id a la API', () => {
+    const res = run('http://demo.dentalix.app/api/v1/patients', { host: 'demo.dentalix.app' });
+    expect(res.headers.get('x-middleware-rewrite')).toMatch(/\/api\/v1\/patients$/);
+    expect(forwarded(res, 'x-request-id')).toMatch(UUID);
+    const lb = run('http://demo.dentalix.app/api/v1/patients', { host: 'demo.dentalix.app', 'x-request-id': 'lb-01:req.42' });
+    expect(forwarded(lb, 'x-request-id')).toBe('lb-01:req.42');
+  });
+
+  it('connect-src solo incluye el origen del DSN cuando hay SENTRY_DSN', () => {
+    delete process.env.SENTRY_DSN;
+    const off = run('http://demo.dentalix.app/patients').headers.get('content-security-policy') as string;
+    expect(off).not.toContain('sentry');
+    process.env.SENTRY_DSN = 'https://abc123@o1.ingest.sentry.io/42';
+    const on = run('http://demo.dentalix.app/patients').headers.get('content-security-policy') as string;
+    expect(on).toMatch(/connect-src 'self' [^;]* https:\/\/o1\.ingest\.sentry\.io/);
+    expect(on).not.toContain('abc123');
+  });
+});

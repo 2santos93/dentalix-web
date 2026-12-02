@@ -114,6 +114,17 @@ describe('forwardImportUpload (DX-107 × DX-259)', () => {
     expect(got.headers.cookie).toBeUndefined();
   });
 
+  it('DX-087: lleva a la API el request id válido que trae la petición o uno nuevo', async () => {
+    await forwardImportUpload(
+      uploadRequest('http://demo.dentalix.app/api/import-upload/inspect', { ...SESSION, 'x-request-id': 'lb-01:req.42' }),
+      'inspect',
+      { apiUrl },
+    );
+    await forwardImportUpload(uploadRequest('http://demo.dentalix.app/api/import-upload/inspect', SESSION), 'inspect', { apiUrl });
+    expect(received[0].headers['x-request-id']).toBe('lb-01:req.42');
+    expect(received[1].headers['x-request-id']).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
   it('el dry-run va a POST /patient-imports y pasa el 201 y el Retry-After', async () => {
     handler = (req, res, r) =>
       readAll(req, r, () => {
