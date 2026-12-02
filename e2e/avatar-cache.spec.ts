@@ -52,7 +52,7 @@ test('el avatar sale de la caché del navegador en la segunda carga y cambiarlo 
   });
   expect(upload.ok(), await upload.text()).toBeTruthy();
   const { avatarUrl } = (await upload.json()) as { avatarUrl: string };
-  expect(avatarUrl).toMatch(/\/files\/avatars\/[0-9a-f-]{36}-[0-9a-f]{16}\.png$/);
+  expect(avatarUrl).toMatch(/\/files\/avatars\/[0-9a-f]{16}-[0-9a-f]{16}\.png$/);
 
   // Primera carga: la API responde 200 con la caché de un año e immutable.
   const first = page.waitForResponse((r) => r.url() === avatarUrl);
@@ -93,6 +93,6 @@ test('el avatar sale de la caché del navegador en la segunda carga y cambiarlo 
   const avatar = page.getByRole('img', { name: 'Foto de perfil' });
   await expect(avatar).not.toHaveAttribute('src', avatarUrl, { timeout: 15_000 });
   const nextUrl = (await avatar.getAttribute('src')) as string;
-  expect(nextUrl).toMatch(/\/files\/avatars\/[0-9a-f-]{36}-[0-9a-f]{16}\.jpg$/);
+  expect(nextUrl).toMatch(/\/files\/avatars\/[0-9a-f]{16}-[0-9a-f]{16}\.jpg$/);
   await expect.poll(() => avatar.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
 });
