@@ -1,5 +1,5 @@
 'use client';
-import { Phone, Send, Calendar, CircleCheck, CheckCheck, CircleX, CircleMinus, Clock, Armchair, Wallet } from 'lucide-react';
+import { MessageCircle, Phone, Send, Calendar, CircleCheck, CheckCheck, CircleX, CircleMinus, Clock, Armchair, Wallet } from 'lucide-react';
 import type { Appointment, AppointmentStatus } from '@/lib/appointments/appointments-api';
 import {
   confirmationIndicator,
@@ -91,6 +91,8 @@ export function StatusBadge({ status }: { status: AppointmentStatus }) {
 export const CONFIRMATION_INDICATOR_LABELS: Record<ConfirmationIndicator, string> = {
   pending: 'Confirmación pendiente',
   callback: 'Pide llamada',
+  // DX-126: texto libre al recordatorio de WhatsApp (mismo aviso que «Pide llamada»).
+  whatsapp: 'Respondió por WhatsApp',
 };
 
 /**
@@ -112,7 +114,8 @@ export function ConfirmationBadge({
 }) {
   const indicator = confirmationIndicator(appointment);
   if (!indicator) return null;
-  const Icon = indicator === 'callback' ? Phone : Send;
+  const Icon = indicator === 'callback' ? Phone : indicator === 'whatsapp' ? MessageCircle : Send;
+  const attention = indicator === 'callback' || indicator === 'whatsapp';
   const label = CONFIRMATION_INDICATOR_LABELS[indicator];
   if (compact) {
     return (
@@ -120,7 +123,7 @@ export function ConfirmationBadge({
         data-testid="appointment-confirmation-indicator"
         data-indicator={indicator}
         title={label}
-        className={cn('inline-flex items-center', indicator === 'callback' ? 'text-warning-text' : 'text-muted', className)}
+        className={cn('inline-flex items-center', attention ? 'text-warning-text' : 'text-muted', className)}
       >
         <Icon aria-hidden className="size-3" />
         <span className="sr-only">{label}</span>
@@ -129,7 +132,7 @@ export function ConfirmationBadge({
   }
   return (
     <Badge
-      variant={indicator === 'callback' ? 'warning' : 'neutral'}
+      variant={attention ? 'warning' : 'neutral'}
       data-testid="appointment-confirmation-indicator"
       data-indicator={indicator}
       className={className}
