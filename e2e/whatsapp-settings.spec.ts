@@ -1,4 +1,5 @@
 import { test, expect } from './support/test';
+import type { Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { registerClinicViaApi, type ApiSession } from './support/api';
 import { loginAs } from './support/auth';
@@ -25,6 +26,17 @@ const ACCESS_TOKEN = 'EAAGplaywrightTokenNoReal0000Zz98';
 const phoneNumberId = `10${Date.now()}`.slice(0, 15);
 
 let session: ApiSession;
+
+/** El skeleton pulsa sin fin: `shot()` esperaría a que acabe su animación. */
+async function loadingShot(page: Page, width: number): Promise<void> {
+  const qaDir = process.env.E2E_QA_DIR;
+  if (!qaDir) return;
+  for (const scheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.screenshot({ path: `${qaDir}/whatsapp-loading-${width}-${scheme}.png` });
+  }
+  await page.emulateMedia({ colorScheme: 'light' });
+}
 
 test.describe.configure({ mode: 'serial' });
 
@@ -109,26 +121,25 @@ for (const width of [1440, 390]) {
   test(`panel «Mensajes»: skeleton al cargar y error con reintento (${width} px)`, async ({ page }) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
     await loginAs(page, origin, admin.email, password);
+    // En desarrollo React monta dos veces: TODAS las lecturas esperan a la
+    // puerta y fallan mientras `failing`; el reintento ya pasa a la API.
     let release: () => void = () => {};
     const gate = new Promise<void>((resolve) => (release = resolve));
-    let calls = 0;
+    let failing = true;
     await page.route('**/api/v1/whatsapp/stats', async (route) => {
-      calls += 1;
-      if (calls === 1) {
-        await gate;
-        await route.fulfill({ status: 500, json: { statusCode: 500, message: 'Error interno' } });
-        return;
-      }
-      await route.continue();
+      if (!failing) return route.continue();
+      await gate;
+      await route.fulfill({ status: 500, json: { statusCode: 500, message: 'Error interno' } });
     });
     await page.goto(`${origin}/settings/recordatorios`);
     const panel = page.getByRole('region', { name: 'Mensajes' });
     await expect(panel.locator('.animate-pulse').first()).toBeVisible({ timeout: 15_000 });
-    await shot(page, 'whatsapp-loading', width);
+    await loadingShot(page, width);
     release();
     await expect(panel.getByRole('alert')).toBeVisible();
     await expectNoHorizontalScroll(page);
     await shot(page, 'whatsapp-error', width);
+    failing = false;
     await panel.getByRole('button', { name: /intent|reintent/i }).click();
     await expect(panel.getByText('Aún no se han enviado recordatorios')).toBeVisible();
   });
