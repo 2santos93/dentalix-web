@@ -7,6 +7,7 @@ import { listCurrencies } from '@/lib/reference/currencies-api';
 import { clinicCurrencyTexts, setClinicCurrencyTexts } from '@/lib/format/clinic-currency-texts';
 import { ApiError } from '@/lib/api/api-error';
 import { forgetServerBranding } from '@/lib/branding-cache-client';
+import { clinicLocation } from '@/lib/test/locations';
 
 const refresh = jest.fn();
 jest.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }));
@@ -141,7 +142,7 @@ describe('Ajustes › Monedas (DX-517)', () => {
   });
 
   it('ninguna sede con formato: el ejemplo sale «—» (nunca con otro formato) y un aviso con Reintentar (DX-354b)', async () => {
-    jest.mocked(listLocations).mockResolvedValue(SEDES.map((s) => ({ ...s, locale: null, hourCycle: null })) as ClinicLocation[]);
+    jest.mocked(listLocations).mockResolvedValue(SEDES.map((s) => clinicLocation({ ...s, locale: null, hourCycle: null })) as ClinicLocation[]);
     mockedGet.mockResolvedValue({ entries: [] });
     render(<CurrencyTextsForm token="tok" allowed />);
     expect((await screen.findAllByText('Así se verá: —')).length).toBe(2);

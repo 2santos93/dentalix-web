@@ -31,8 +31,10 @@ import { regionalFormat, type HourCycle } from '../src/lib/format/regional-forma
  *     pasa A a 24 h y el panel lo pinta en 24 h sin recargar la página.
  *  4. Registro por la UI: el reloj sugerido por el navegador de la prueba sale
  *     marcado y es el que se guarda (no se pasa `hourCycle`: prueba la sugerencia).
- *  5. Una sede con `hourCycle` NULL (fixture por la BD): la web pinta
- *     SedeConfigError kind="locale" y el panel, el 409 de la API; nunca otro reloj.
+ *  5. Una sede con un locale que el runtime no soporta (fixture por la BD;
+ *     desde DX-351 las columnas regionales son NOT NULL, así que es la vía que
+ *     queda hasta el 409): la web pinta SedeConfigError kind="locale" y el
+ *     panel, el 409 LOCATION_LOCALE_REQUIRED de la API; nunca otro formato.
  *
  * Capturas a 390 y 1440 px, claro y oscuro, en E2E_QA_DIR si está definido.
  * Sin E2E_DATABASE_URL los casos que la necesitan se saltan (permitido en
@@ -44,7 +46,7 @@ const origin = tenantOrigin(subdomain);
 const password = 'Password123!';
 const adminEmail = `admin.g1b.${suffix}@example.com`;
 const QA_DIR = process.env.E2E_QA_DIR;
-const DB_SKIP = 'E2E_DATABASE_URL no definido: no se pueden mover a hoy las citas ni quitar el reloj de una sede';
+const DB_SKIP = 'E2E_DATABASE_URL no definido: no se pueden mover a hoy las citas ni dejar una sede con un formato no soportado';
 const MIN = 60_000;
 const DAY = 24 * 60 * MIN;
 
@@ -102,44 +104,12 @@ function psql(sql: string): void {
   execFileSync('psql', [process.env.E2E_DATABASE_URL as string, '-v', 'ON_ERROR_STOP=1', '-c', sql]);
 }
 
-/** Un valor escalar de la BD: sin cabecera, sin alinear y sin la etiqueta «UPDATE 1» (-q). */
-function psqlValue(sql: string): string {
-  return execFileSync('psql', [process.env.E2E_DATABASE_URL as string, '-v', 'ON_ERROR_STOP=1', '-qtAc', sql], {
-    encoding: 'utf8',
-  }).trim();
-}
-
 /**
- * DX-541: el barrido de la API (`locations.regional-backfill`, cron cada 5 min)
- * rellena el reloj NULL que pone la prueba de la sede sin reloj. Si caía entre
- * el UPDATE y la carga (CI del 2026-11-06: UPDATE a las 02:49:58, barrido a las
- * 02:50:01 con `hourCycleFilled: 1`), el aviso no salía. Mientras dura esa
- * prueba se aplaza su programación y se espera a que termine la pasada que ya
- * estuviera encolada o en curso; `resumeRegionalBackfill` la deja como estaba.
+ * Etiqueta BCP 47 bien formada que ni la API ni el navegador soportan (la misma
+ * que usan las pruebas de la API). La BD solo limita su longitud: es lo que
+ * deja una réplica cuyo runtime no conoce el locale guardado.
  */
-const REGIONAL_BACKFILL_JOB = 'locations.regional-backfill';
-const REGIONAL_BACKFILL_SCHEDULE = 'locations.regional-backfill.every-5-min';
-
-async function pauseRegionalBackfill(): Promise<string> {
-  const nextRunAt = psqlValue(
-    `UPDATE job_schedules s SET "nextRunAt" = timezone('utc', now()) + interval '1 hour'
-       FROM (SELECT "nextRunAt" FROM job_schedules WHERE name = '${REGIONAL_BACKFILL_SCHEDULE}' FOR UPDATE) old
-      WHERE s.name = '${REGIONAL_BACKFILL_SCHEDULE}'
-      RETURNING old."nextRunAt"`,
-  );
-  expect(nextRunAt, 'la API registró la programación del barrido regional').not.toBe('');
-  await expect
-    .poll(
-      () => psqlValue(`SELECT count(*) FROM jobs WHERE name = '${REGIONAL_BACKFILL_JOB}' AND state IN ('PENDING', 'RUNNING')`),
-      { message: 'ninguna pasada del barrido regional pendiente ni en curso', timeout: 30_000 },
-    )
-    .toBe('0');
-  return nextRunAt;
-}
-
-function resumeRegionalBackfill(nextRunAt: string): void {
-  psql(`UPDATE job_schedules SET "nextRunAt" = '${nextRunAt}' WHERE name = '${REGIONAL_BACKFILL_SCHEDULE}'`);
-}
+const UNSUPPORTED_LOCALE = 'zz-ZZ';
 
 /** Las llamadas de la sesión en una sede (`X-Location-Id`). */
 function at(sede: 'A' | 'B'): ApiSession {
@@ -541,22 +511,20 @@ test.describe('registro con el reloj del navegador', () => {
   }
 });
 
-test('una sede con el reloj en NULL: el aviso de formato de sede en la importación y el 409 de la API en el panel, nunca otro reloj', async ({
+test('una sede con un formato regional no soportado: el aviso de formato de sede en la importación y el 409 de la API en el panel, nunca otro formato', async ({
   page,
 }) => {
   test.skip(!process.env.E2E_DATABASE_URL, DB_SKIP);
   test.setTimeout(120_000);
-  // DX-541: sin el barrido de por medio; ver pauseRegionalBackfill.
-  const backfillNextRunAt = await pauseRegionalBackfill();
   try {
     for (const viewport of VIEWPORTS) {
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
-      // Fixture por la BD: la sede de una réplica anterior a G1-B, aún sin barrer
-      // (el barrido está aplazado mientras dure la prueba).
-      psql(`UPDATE locations SET "hourCycle" = NULL WHERE id = '${ids.C}'`);
+      // Fixture por la BD: un locale que ni la API ni el navegador soportan. Desde
+      // DX-351 no puede quedar a NULL ni hay barrido que lo cambie.
+      psql(`UPDATE locations SET locale = '${UNSUPPORTED_LOCALE}' WHERE id = '${ids.C}'`);
       await loginAt(page, 'C');
-      // La web no tiene el reloj de la sede: SedeConfigError kind="locale" (nota
-      // sobre la pantalla, que sigue sirviendo), con «Configurar sede» para ADMIN.
+      // La web no puede formatear con el locale de la sede: SedeConfigError kind="locale"
+      // (nota sobre la pantalla, que sigue sirviendo), con «Configurar sede» para ADMIN.
       await page.goto(`${origin}/settings/importar-pacientes`);
       const main = page.getByRole('main');
       await expect(main.getByRole('status').filter({ hasText: 'No se pudo saber el formato regional o el reloj de la sede.' })).toContainText(
@@ -569,7 +537,7 @@ test('una sede con el reloj en NULL: el aviso de formato de sede en la importaci
         `/settings/sedes?sede=${encodeURIComponent(ids.C)}`,
       );
       if (viewport.width === 390) await expectNoHorizontalScroll(page);
-      await shoot(page, 'sede-sin-reloj-importacion', viewport.width);
+      await shoot(page, 'sede-formato-no-soportado-importacion', viewport.width);
       // El panel pide sus horas a la API, que responde 409 LOCATION_LOCALE_REQUIRED:
       // SedeConfigError en su variante de sección, con el texto de la API y la sede.
       const panel = await openInClinic(page);
@@ -583,11 +551,10 @@ test('una sede con el reloj en NULL: el aviso de formato de sede en la importaci
       );
       await expect(panel.locator('[data-appointment-id]')).toHaveCount(0);
       if (viewport.width === 390) await expectNoHorizontalScroll(page);
-      await shoot(page, 'sede-sin-reloj-panel', viewport.width);
+      await shoot(page, 'sede-formato-no-soportado-panel', viewport.width);
     }
   } finally {
-    // La deja como el barrido, también si falla: el resto de la suite no espera al job.
-    psql(`UPDATE locations SET "hourCycle" = 'h23' WHERE id = '${ids.C}' AND "hourCycle" IS NULL`);
-    resumeRegionalBackfill(backfillNextRunAt);
+    // Devuelve a la sede su formato, también si falla.
+    psql(`UPDATE locations SET locale = '${SEDE_C.locale}' WHERE id = '${ids.C}' AND locale = '${UNSUPPORTED_LOCALE}'`);
   }
 });

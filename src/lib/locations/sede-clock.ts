@@ -2,7 +2,7 @@
 import type { RegionalFormat } from '@/lib/format/regional-format';
 import { NO_SEDE_FORMAT } from '@/lib/format/sede-number';
 import type { ClinicLocation } from './locations-api';
-import { locationRegionalFormat, locationTimeZone } from './location-settings';
+import { locationRegionalFormat, locationTimeZone, type LocationRegionalFields } from './location-settings';
 import { useLocationsState } from './use-locations-state';
 import { SEDE_LOCALE_ERROR } from './use-sede-format';
 import { NO_ACTIVE_LOCATION_ERROR, SEDE_TIME_ZONE_ERROR } from './use-sede-time-zone';
@@ -44,7 +44,7 @@ export type SedeClockState =
 
 /** Zona y formato de la sede, o `null` si le falta alguno o este navegador no los entiende. */
 export function locationClock(
-  location: Pick<ClinicLocation, 'timeZone' | 'locale' | 'hourCycle'> | null | undefined,
+  location: Pick<LocationRegionalFields, 'timeZone' | 'locale' | 'hourCycle'> | null | undefined,
 ): SedeClock | null {
   const timeZone = locationTimeZone(location);
   const fmt = locationRegionalFormat(location);

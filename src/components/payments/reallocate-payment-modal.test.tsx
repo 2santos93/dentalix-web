@@ -12,6 +12,7 @@ import {
   type PaymentAllocations,
 } from '@/lib/payments/payment-allocations-api';
 import { ReallocatePaymentModal } from './reallocate-payment-modal';
+import { clinicLocation } from '@/lib/test/locations';
 
 jest.mock('../../lib/payments/payment-allocations-api', () => ({
   getPaymentAllocations: jest.fn(),
@@ -150,7 +151,7 @@ describe('ReallocatePaymentModal (DX-051)', () => {
   });
 
   it('sin formato de la sede: «—» en lugar de los importes y un solo aviso con Reintentar', async () => {
-    mockedLocations.mockResolvedValue([{ ...STAMP_SEDES.caracas, locale: null, hourCycle: null }]);
+    mockedLocations.mockResolvedValue([clinicLocation({ ...STAMP_SEDES.caracas, locale: null, hourCycle: null })]);
     renderModal();
     await loaded();
     expect(await screen.findAllByRole('button', { name: 'Reintentar' })).toHaveLength(1);

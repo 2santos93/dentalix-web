@@ -11,6 +11,7 @@ import { tokenFor } from '@/lib/test/prescriptions';
 import type { ExpenseCategoriesState } from './use-expense-categories';
 import { listLocations } from '@/lib/locations/locations-api';
 import { STAMP_SEDES } from '@/lib/test/stamp';
+import { clinicLocation } from '@/lib/test/locations';
 
 const mockExpenseToday: { today: string | null; error: string | null; retry: jest.Mock } = { today: '2026-10-24', error: null, retry: jest.fn() };
 jest.mock('./use-expense-today', () => ({ useExpenseToday: () => mockExpenseToday }));
@@ -204,7 +205,7 @@ describe('ExpenseFormModal (DX-274)', () => {
 
   it('sede del gasto sin formato: un solo aviso de la sede, con Configurar sede y su Reintentar (E4)', async () => {
     const user = setupUser();
-    const broken = [{ ...expenseLocations[0], locale: 'en-US', hourCycle: null }, expenseLocations[1]];
+    const broken = [clinicLocation({ ...expenseLocations[0], locale: 'en-US', hourCycle: null }), expenseLocations[1]];
     mockedLocations.mockResolvedValue(broken);
     useAuthStore.setState({ accessToken: tokenFor('ADMIN') });
     try {
@@ -225,7 +226,7 @@ describe('ExpenseFormModal (DX-274)', () => {
   });
 
   it('al EDITAR un gasto de una sede sin formato sale el aviso (no «—» sin explicación)', async () => {
-    const broken = [{ ...expenseLocations[0], locale: null, hourCycle: null }, expenseLocations[1]];
+    const broken = [clinicLocation({ ...expenseLocations[0], locale: null, hourCycle: null }), expenseLocations[1]];
     mockedLocations.mockResolvedValue(broken);
     const expense = expenseDetailFixture({ paidAmount: 50_000, pendingAmount: 100_000, status: 'PARTIAL' }, [expensePaymentFixture()]);
     renderModal({ expense, locations: broken });

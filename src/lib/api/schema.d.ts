@@ -12321,26 +12321,26 @@ export interface components {
             /** Format: password */
             password: string;
             fullName: string;
-            /** @description País de la primera sede: código ISO 3166-1 alfa-2 de la lista de países. Obligatorio junto con los otros campos location*. */
-            locationCountry?: string;
+            /** @description País de la primera sede: código ISO 3166-1 alfa-2 de la lista de países. */
+            locationCountry: string;
             /** @description Moneda ISO 4217 de la primera sede (GET /public/currencies). */
-            locationCurrency?: string;
+            locationCurrency: string;
             /**
              * @description Zona horaria IANA de la primera sede.
              * @example Europe/Madrid
              */
-            locationTimeZone?: string;
+            locationTimeZone: string;
             /**
              * @description Formato regional BCP 47 de la primera sede.
              * @example es-ES
              */
-            locationLocale?: string;
+            locationLocale: string;
             /**
-             * @description Reloj de la primera sede: h12 (12 h) o h23 (24 h). Fase 1: sin él, con los otros cuatro location*, la sede recibe el reloj de la función de backfill; fase 2: obligatorio.
+             * @description Reloj de la primera sede: h12 (12 h) o h23 (24 h).
              * @example h23
              * @enum {string}
              */
-            locationHourCycle?: "h12" | "h23";
+            locationHourCycle: "h12" | "h23";
         };
         RegisterAcceptedDto: {
             /** @example Te enviamos un correo para confirmar el registro. Abre el enlace para activar tu clínica. */
@@ -14960,24 +14960,24 @@ export interface components {
             /** @description DX-524: nombre propio de la sede para cada tipo de documento (texto libre de hasta 60 caracteres, distinto por tipo). Solo ADMIN; queda auditado. Una clave ausente no cambia; null o vacío vuelve a heredar el nombre de la clínica (DX-327) y, sin este, el genérico. Siempre trae los cinco; null = hereda. */
             docTypeNames: components["schemas"]["DocumentTypeNamesValuesDto"];
             isActive: boolean;
-            /** @description G1: moneda ISO 4217 de la sede (3 letras; se pasa a mayúsculas). Tiene que estar en GET /currencies. null = sede sin configurar (fase 1). */
-            currency: string | null;
+            /** @description G1: moneda ISO 4217 de la sede (3 letras; se pasa a mayúsculas). Tiene que estar en GET /currencies. */
+            currency: string;
             /**
-             * @description G1: zona horaria IANA de la sede. Define sus días civiles («hoy» en caja, informes y agenda) y cómo se leen sus horarios. null = sede sin configurar (fase 1).
+             * @description G1: zona horaria IANA de la sede. Define sus días civiles («hoy» en caja, informes y agenda) y cómo se leen sus horarios.
              * @example Europe/Madrid
              */
-            timeZone: string | null;
+            timeZone: string;
             /**
-             * @description G1: formato regional BCP 47 de la sede (fechas y números); se guarda canonicalizado (es-mx → es-MX) y sin la palabra clave -u-hc- (el reloj es su propio campo). null = sede sin configurar (fase 1).
+             * @description G1: formato regional BCP 47 de la sede (fechas y números); se guarda canonicalizado (es-mx → es-MX) y sin la palabra clave -u-hc- (el reloj es su propio campo).
              * @example es-ES
              */
-            locale: string | null;
+            locale: string;
             /**
-             * @description G1-B: reloj de la sede, h12 (12 h) o h23 (24 h), en toda hora que se pinte para ella. Nunca se deduce del formato ni del país. null = sede sin reloj (fase 1, réplica anterior aún sin barrer).
+             * @description G1-B: reloj de la sede, h12 (12 h) o h23 (24 h), en toda hora que se pinte para ella. Nunca se deduce del formato ni del país.
              * @example h23
-             * @enum {string|null}
+             * @enum {string}
              */
-            hourCycle: "h12" | "h23" | null;
+            hourCycle: "h12" | "h23";
             /**
              * Format: date-time
              * @description D5: cuándo un ADMIN confirmó moneda, zona y formato (o cambió el reloj); null = asignados al actualizar Dentalix, por revisar.
@@ -15006,11 +15006,11 @@ export interface components {
              */
             locale: string;
             /**
-             * @description G1-B: reloj de la sede, h12 (12 h) o h23 (24 h), en toda hora que se pinte para ella. Nunca se deduce del formato ni del país. Fase 1: sin él (forma de la web anterior) la sede se crea con el reloj que rellena la función de backfill; fase 2: obligatorio.
+             * @description G1-B: reloj de la sede, h12 (12 h) o h23 (24 h), en toda hora que se pinte para ella. Nunca se deduce del formato ni del país.
              * @example h23
              * @enum {string}
              */
-            hourCycle?: "h12" | "h23";
+            hourCycle: "h12" | "h23";
             /** @description DX-222: teléfono de la sede que ven los pacientes en las indicaciones postoperatorias ({{telefono_sede}}). Hasta 40 caracteres. */
             phone?: string;
             /** @description Prefijo telefónico por defecto de la sede: la región (ISO 3166-1 alfa-2) cuyo prefijo se añade a los números escritos sin +. Se sugiere desde el país al crear la sede. null: sin prefijo telefónico por defecto. Sin el campo se sugiere desde el país de la sede, si la librería lo admite. */
@@ -18375,7 +18375,7 @@ export interface components {
         ReplaceLocationScheduleDto: {
             /**
              * @deprecated
-             * @description Obsoleto (G1): la zona es un dato de la sede (PATCH /locations/:id) y nunca se guarda desde aquí. Solo se acepta, para una web antigua, si es igual a la zona de la sede; distinta (o sede sin zona) es 400.
+             * @description Obsoleto (G1): la zona es un dato de la sede (PATCH /locations/:id) y nunca se guarda desde aquí. Desde DX-351, enviarlo es siempre 400, aunque sea la zona de la sede.
              * @example America/Caracas
              */
             timezone?: string;
@@ -44108,7 +44108,7 @@ export interface operations {
                     "application/json": components["schemas"]["LocationScheduleDto"];
                 };
             };
-            /** @description Tramo fuera de rango, fin no posterior al inicio, tramos solapados en el mismo día, o `timezone` (obsoleto) distinta de la zona de la sede */
+            /** @description Tramo fuera de rango, fin no posterior al inicio, tramos solapados en el mismo día, o `timezone` (obsoleto) en el cuerpo */
             400: {
                 headers: {
                     [name: string]: unknown;

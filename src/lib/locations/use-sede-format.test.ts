@@ -11,7 +11,7 @@ import { invalidateLocations } from '@/lib/session/session-store';
 jest.mock('./locations-api', () => ({ listLocations: jest.fn() }));
 const listLocationsMock = listLocations as jest.MockedFunction<typeof listLocations>;
 
-const sede = (id: string, locale: string | null, hourCycle: ClinicLocation['hourCycle']): ClinicLocation =>
+const sede = (id: string, locale: string | null, hourCycle: ClinicLocation['hourCycle'] | null): ClinicLocation =>
   clinicLocation({ id, name: id, locale, hourCycle });
 
 const principal = sede('principal', 'ja-JP', 'h23');
