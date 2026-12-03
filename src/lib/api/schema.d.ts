@@ -11219,6 +11219,112 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/whatsapp/channel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** El canal de WhatsApp de la clínica (sin secretos) */
+        get: operations["WhatsappSettingsController_getChannel"];
+        /**
+         * Da de alta o cambia el canal de WhatsApp de la clínica
+         * @description Los secretos (token de acceso, app secret, verify token) se guardan cifrados y nunca se devuelven; al editar, el que no se manda se conserva. Queda en la auditoría (CLINIC_SETTINGS, WHATSAPP_CHANNEL_UPDATED) con los nombres de los campos cambiados, nunca sus valores secretos.
+         */
+        put: operations["WhatsappSettingsController_saveChannel"];
+        post?: never;
+        /**
+         * Quita el canal de WhatsApp de la clínica
+         * @description Borra las credenciales; ningún recordatorio por WhatsApp vuelve a salir. Auditado (WHATSAPP_CHANNEL_REMOVED).
+         */
+        delete: operations["WhatsappSettingsController_removeChannel"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/whatsapp/locations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** WhatsApp de cada sede */
+        get: operations["WhatsappSettingsController_listLocations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/whatsapp/locations/{locationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Reemplaza el WhatsApp de una sede
+         * @description Activo, antelaciones (por defecto 48 y 2 h) y tope mensual. Activarlo exige el canal de la clínica (409). Auditado como REMINDER_SETTINGS (WHATSAPP_REMINDER_SETTINGS_UPDATED) con el antes y el después; sin evento si nada cambia.
+         */
+        put: operations["WhatsappSettingsController_saveLocation"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/whatsapp/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Panel «Mensajes»: el mes de cada sede
+         * @description Enviados, entregados, leídos, fallidos, no enviados por el tope y coste estimado (USD) del mes civil de cada sede, y si llegó a su tope.
+         */
+        get: operations["WhatsappSettingsController_stats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/whatsapp/webhook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Alta del webhook de WhatsApp (verificación de Meta)
+         * @description Con `hub.mode=subscribe` y el verify token de una clínica, responde el `hub.challenge` en texto plano. Si no, 403.
+         */
+        get: operations["PublicWhatsappWebhookController_verify"];
+        put?: never;
+        /**
+         * Eventos de WhatsApp (estados y respuestas del paciente)
+         * @description Firmado con `X-Hub-Signature-256` (HMAC-SHA256 del cuerpo crudo con el app secret de la clínica del número de destino). Firma ausente o inválida: 401 y nada cambia. Idempotente por wamid. Los botones Confirmar, Cancelar y Llamarme responden el enlace de confirmación de la cita (auditado con origen WHATSAPP); un texto libre marca la cita «Respondió por WhatsApp».
+         */
+        post: operations["PublicWhatsappWebhookController_receive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/recall/unconfigured": {
         parameters: {
             query?: never;
@@ -11980,7 +12086,7 @@ export interface components {
          * @description DX-128: de dónde salió un cambio de canal, opt-in o baja de recordatorios (en persona, enlace, mensaje del paciente o anotado por el personal). DX-361: en la confirmación de cita por enlace, STAFF = recepción generó o reenvió el enlace; LINK = el paciente respondió desde él.
          * @enum {string}
          */
-        AuditOrigin: "IN_PERSON" | "LINK" | "MESSAGE" | "STAFF" | "JOB" | "PUBLIC_LINK" | "ONLINE_BOOKING" | "PATIENT_LINK" | "SEDE_QR";
+        AuditOrigin: "IN_PERSON" | "LINK" | "MESSAGE" | "STAFF" | "JOB" | "PUBLIC_LINK" | "ONLINE_BOOKING" | "PATIENT_LINK" | "SEDE_QR" | "WHATSAPP";
         AuditSearchDto: {
             /** @example LOT-AB12 */
             lot?: string;
@@ -17159,6 +17265,13 @@ export interface components {
              * @description El paciente pidió que lo llamen desde el enlace de confirmación (la cita sigue SCHEDULED).
              */
             callbackRequestedAt: string | null;
+            /**
+             * Format: date-time
+             * @description DX-126: el paciente respondió al recordatorio de WhatsApp con texto libre («Respondió por WhatsApp»). Se limpia con `callbackRequestedAt`.
+             */
+            whatsappReplyAt: string | null;
+            /** @description DX-126: lo que escribió el paciente (hasta 1000 caracteres), para contestarle por wa.me. */
+            whatsappReplyText: string | null;
             /** @description DX-210: «Adelantar si hay hueco». Se apaga al moverla a un hueco libre. */
             wantsEarlier: boolean;
             /** @description DX-437: franja en la que el paciente quiere adelantar la cita (solo con wantsEarlier). null = cualquiera / lo marcó el personal. */
@@ -17486,6 +17599,13 @@ export interface components {
              * @description El paciente pidió que lo llamen desde el enlace de confirmación (la cita sigue SCHEDULED).
              */
             callbackRequestedAt: string | null;
+            /**
+             * Format: date-time
+             * @description DX-126: el paciente respondió al recordatorio de WhatsApp con texto libre («Respondió por WhatsApp»). Se limpia con `callbackRequestedAt`.
+             */
+            whatsappReplyAt: string | null;
+            /** @description DX-126: lo que escribió el paciente (hasta 1000 caracteres), para contestarle por wa.me. */
+            whatsappReplyText: string | null;
             /** @description DX-210: «Adelantar si hay hueco». Se apaga al moverla a un hueco libre. */
             wantsEarlier: boolean;
             /** @description DX-437: franja en la que el paciente quiere adelantar la cita (solo con wantsEarlier). null = cualquiera / lo marcó el personal. */
@@ -17636,6 +17756,13 @@ export interface components {
              * @description El paciente pidió que lo llamen desde el enlace de confirmación (la cita sigue SCHEDULED).
              */
             callbackRequestedAt: string | null;
+            /**
+             * Format: date-time
+             * @description DX-126: el paciente respondió al recordatorio de WhatsApp con texto libre («Respondió por WhatsApp»). Se limpia con `callbackRequestedAt`.
+             */
+            whatsappReplyAt: string | null;
+            /** @description DX-126: lo que escribió el paciente (hasta 1000 caracteres), para contestarle por wa.me. */
+            whatsappReplyText: string | null;
             /** @description DX-210: «Adelantar si hay hueco». Se apaga al moverla a un hueco libre. */
             wantsEarlier: boolean;
             /** @description DX-437: franja en la que el paciente quiere adelantar la cita (solo con wantsEarlier). null = cualquiera / lo marcó el personal. */
@@ -17791,6 +17918,13 @@ export interface components {
              * @description El paciente pidió que lo llamen desde el enlace de confirmación (la cita sigue SCHEDULED).
              */
             callbackRequestedAt: string | null;
+            /**
+             * Format: date-time
+             * @description DX-126: el paciente respondió al recordatorio de WhatsApp con texto libre («Respondió por WhatsApp»). Se limpia con `callbackRequestedAt`.
+             */
+            whatsappReplyAt: string | null;
+            /** @description DX-126: lo que escribió el paciente (hasta 1000 caracteres), para contestarle por wa.me. */
+            whatsappReplyText: string | null;
             /** @description DX-210: «Adelantar si hay hueco». Se apaga al moverla a un hueco libre. */
             wantsEarlier: boolean;
             /** @description DX-437: franja en la que el paciente quiere adelantar la cita (solo con wantsEarlier). null = cualquiera / lo marcó el personal. */
@@ -34714,6 +34848,151 @@ export interface components {
             clinic: components["schemas"]["PublicReminderOptOutClinicDto"] | null;
             /** @description DX-354: zona, locale y reloj de la sede principal de la clínica (la activa más antigua), para pintar `optedOutAt`. null si le falta algo: la página pinta «—» y pide llamar a la clínica. */
             regional: components["schemas"]["DocumentRegionalDto"] | null;
+        };
+        WhatsappChannelDto: {
+            /** @description ¿La clínica tiene su canal configurado? */
+            configured: boolean;
+            /**
+             * @description Proveedor del canal
+             * @enum {string}
+             */
+            provider: "META";
+            /** @example 106540352242922 */
+            phoneNumberId: string | null;
+            /** @example 102290129340398 */
+            businessAccountId: string | null;
+            /** @description Número de la clínica en E.164 */
+            displayPhone: string | null;
+            /** @example recordatorio_cita */
+            templateName: string | null;
+            /**
+             * @description Código de idioma de Meta; null = el del locale de cada sede
+             * @example es
+             */
+            templateLanguage: string | null;
+            /**
+             * @description Tarifa propia por mensaje utility en USD (4 decimales); null = la de la plataforma
+             * @example 0.0080
+             */
+            utilityRateUsd: string | null;
+            /** @description Tarifa de la plataforma (WHATSAPP_UTILITY_RATE_USD); null = sin estimación */
+            platformUtilityRateUsd: string | null;
+            /**
+             * @description Últimos 4 caracteres del token de acceso (nunca el token)
+             * @example a1B2
+             */
+            accessTokenLast4: string | null;
+            /** Format: date-time */
+            updatedAt: string | null;
+        };
+        UpdateWhatsappChannelDto: {
+            /**
+             * @description Phone number ID del número en Meta (solo dígitos)
+             * @example 106540352242922
+             */
+            phoneNumberId: string;
+            /** @description WABA ID (opcional) */
+            businessAccountId: string | null;
+            /** @description Número de la clínica en E.164 (opcional) */
+            displayPhone: string | null;
+            /**
+             * @description Nombre de la plantilla utility aprobada
+             * @example recordatorio_cita
+             */
+            templateName: string;
+            /**
+             * @description Código de idioma de Meta; null = el del locale de cada sede
+             * @example es
+             */
+            templateLanguage: string | null;
+            /**
+             * @description Tarifa por mensaje en USD; null = la de la plataforma
+             * @example 0.0080
+             */
+            utilityRateUsd: string | null;
+            /** @description Token de acceso permanente. Obligatorio al dar de alta; sin el campo se conserva. */
+            accessToken?: string;
+            /** @description App secret de la app de Meta. Obligatorio al dar de alta; sin el campo se conserva. */
+            appSecret?: string;
+            /** @description Verify token del webhook (lo inventa la clínica). Obligatorio al dar de alta; sin el campo se conserva. */
+            verifyToken?: string;
+        };
+        LocationWhatsappSettingsDto: {
+            /** Format: uuid */
+            locationId: string;
+            /** @example Sede Altamira */
+            locationName: string;
+            /** @description Recordatorios por WhatsApp activos en la sede */
+            enabled: boolean;
+            /**
+             * @description Horas antes del inicio, de mayor a menor. Sin configurar: 48 y 2.
+             * @example [
+             *       48,
+             *       2
+             *     ]
+             */
+            leadHours: number[];
+            /**
+             * @description Tope de mensajes por mes civil de la sede; null = sin tope
+             * @example 500
+             */
+            monthlyCap: number | null;
+            /** Format: date-time */
+            updatedAt: string | null;
+        };
+        UpdateLocationWhatsappSettingsDto: {
+            /** @description Activar o desactivar los recordatorios por WhatsApp de la sede */
+            enabled: boolean;
+            /**
+             * @description Horas antes (enteros 1..168, sin repetir). Activo exige al menos una.
+             * @example [
+             *       48,
+             *       2
+             *     ]
+             */
+            leadHours: number[];
+            /**
+             * @description Tope de mensajes por mes de la sede (1..1 000 000); null = sin tope
+             * @example 500
+             */
+            monthlyCap: number | null;
+        };
+        WhatsappLocationStatsDto: {
+            /** Format: uuid */
+            locationId: string;
+            /** @example Sede Altamira */
+            locationName: string;
+            /**
+             * @description Mes civil de la sede (AAAA-MM)
+             * @example 2026-12
+             */
+            month: string;
+            /** @description Salieron (enviados, entregados o leídos) */
+            sent: number;
+            /** @description Entregados (incluye leídos) */
+            delivered: number;
+            /** @description Leídos */
+            read: number;
+            /** @description Fallidos */
+            failed: number;
+            /** @description No enviados por el tope mensual */
+            capped: number;
+            /** @description Pendientes de salir */
+            pending: number;
+            /**
+             * @description Coste estimado de los enviados, en USD
+             * @example 1.24
+             */
+            estimatedCostUsd: number;
+            /**
+             * @description Moneda del coste estimado: la de la tarifa de Meta (USD)
+             * @enum {string}
+             */
+            costCurrency: "USD";
+            /** @description Tope mensual de la sede; null = sin tope */
+            monthlyCap: number | null;
+            /** @description La sede llegó a su tope: los recordatorios dejaron de salir */
+            capReached: boolean;
         };
         RecallUnconfiguredItemDto: {
             /** Format: uuid */
@@ -66038,6 +66317,282 @@ export interface operations {
             };
             /** @description Token desconocido o de otra clínica. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Demasiadas solicitudes. La cabecera Retry-After indica los segundos de espera. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    WhatsappSettingsController_getChannel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsappChannelDto"];
+                };
+            };
+            /** @description Solo un administrador puede ver y cambiar los recordatorios por WhatsApp. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    WhatsappSettingsController_saveChannel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateWhatsappChannelDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsappChannelDto"];
+                };
+            };
+            /** @description Datos del canal inválidos (mensaje en español) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Solo un administrador puede ver y cambiar los recordatorios por WhatsApp. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El número o el verify token ya los usa otra clínica */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    WhatsappSettingsController_removeChannel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Solo un administrador puede ver y cambiar los recordatorios por WhatsApp. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description La clínica no tiene canal */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    WhatsappSettingsController_listLocations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocationWhatsappSettingsDto"][];
+                };
+            };
+            /** @description Solo un administrador puede ver y cambiar los recordatorios por WhatsApp. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    WhatsappSettingsController_saveLocation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                locationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateLocationWhatsappSettingsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocationWhatsappSettingsDto"];
+                };
+            };
+            /** @description Antelaciones o tope inválidos (mensaje en español) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Solo un administrador puede ver y cambiar los recordatorios por WhatsApp. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sede no encontrada en esta clínica */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description La clínica no tiene canal de WhatsApp */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    WhatsappSettingsController_stats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsappLocationStatsDto"][];
+                };
+            };
+            /** @description Solo un administrador puede ver y cambiar los recordatorios por WhatsApp. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PublicWhatsappWebhookController_verify: {
+        parameters: {
+            query: {
+                "hub.mode": string;
+                "hub.verify_token": string;
+                "hub.challenge": string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El `hub.challenge` tal cual */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description No se pudo verificar el webhook. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Demasiadas solicitudes. La cabecera Retry-After indica los segundos de espera. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PublicWhatsappWebhookController_receive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description { "received": true } */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Firma del webhook no válida. */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

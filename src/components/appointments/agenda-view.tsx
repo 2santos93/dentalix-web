@@ -89,6 +89,7 @@ import { AgendaStatusLegend, MonthAgenda } from '@/components/appointments/month
 import { AgendaNewAppointmentForm } from '@/components/appointments/agenda-new-appointment-form';
 import { AppointmentMedicalAlerts } from '@/components/clinical/appointment-medical-alerts';
 import { ConfirmationLinkPanel } from '@/components/appointments/confirmation-link-panel';
+import { WhatsappReplyNotice } from '@/components/whatsapp/whatsapp-reply-notice';
 import { CancellationFeePanel } from '@/components/appointments/cancellation-fee-panel';
 import { AppointmentRemindersPanel } from '@/components/reminders/appointment-reminders-panel';
 import { AppointmentPostOpPanel } from '@/components/postop/appointment-postop-panel';
@@ -2349,6 +2350,12 @@ function AgendaScreen({ token, clock }: AgendaViewProps & { clock: AgendaClock }
                 ) : null}
                 {/* `key`: el enlace generado vive solo en este panel (el backend
                     guarda únicamente su hash); al cambiar de cita se descarta. */}
+                {/* DX-126: el paciente respondió al recordatorio por WhatsApp. */}
+                <WhatsappReplyNotice
+                  key={`wa-${liveDetailAppointment.id}`}
+                  token={token}
+                  appointment={liveDetailAppointment}
+                />
                 <ConfirmationLinkPanel
                   key={liveDetailAppointment.id}
                   token={token}

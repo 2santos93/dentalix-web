@@ -53,6 +53,19 @@ const FIELD_LABELS: Record<string, string> = {
   contentHash: "Huella del contenido",
   enabled: "Recordatorios activados",
   leadHours: "Antelación",
+  // DX-126: WhatsApp de la sede y canal de la clínica (los secretos, solo por nombre).
+  whatsappEnabled: "Recordatorios por WhatsApp activados",
+  whatsappLeadHours: "Antelación por WhatsApp",
+  whatsappMonthlyCap: "Tope mensual de WhatsApp",
+  phoneNumberId: "Número de WhatsApp (ID)",
+  businessAccountId: "Cuenta de WhatsApp Business",
+  displayPhone: "Número de la clínica",
+  templateName: "Plantilla de WhatsApp",
+  templateLanguage: "Idioma de la plantilla",
+  utilityRateUsd: "Tarifa por mensaje",
+  accessToken: "Token de acceso",
+  appSecret: "App secret",
+  verifyToken: "Verify token",
   status: "Estado",
   active: "Activo",
   country: "País",
@@ -132,6 +145,7 @@ const FIELD_ORDER = Object.keys(FIELD_LABELS);
 const FIELD_UNITS: Record<string, string> = {
   durationMinutes: "min",
   leadHours: "h",
+  whatsappLeadHours: "h",
   clinicalRecordRetentionYears: "años",
   manualRateMaxAgeDays: "días",
   expiryLeadMinutes: "min antes del hueco",
@@ -256,7 +270,7 @@ const HEALTH_REGISTRATION_FIELDS = new Set(["healthRegistrationNumber", "showHea
 
 /** Eventos de configuración de DX-360 (también los que solo traen `changedFields`). */
 const CONFIG_REASON =
-  /^(LOCATION_CREATED|LOCATION_UPDATED|CHAIR_(CREATED|UPDATED|DEACTIVATED|REACTIVATED|ORDER)|DOMAIN_REGISTERED|PRIVACY_POLICY_PUBLISHED|REMINDER_SETTINGS_UPDATED|INVENTORY_MOVEMENT_RECORDED|RECALL_TYPE_TRIGGERS_UPDATED|(APPOINTMENT_TYPE|RECALL_TYPE|PAYER|CONSENT_TEMPLATE|PRESCRIPTION_TEMPLATE|INVENTORY_ITEM)_(CREATED|UPDATED|DELETED))$/;
+  /^(LOCATION_CREATED|LOCATION_UPDATED|CHAIR_(CREATED|UPDATED|DEACTIVATED|REACTIVATED|ORDER)|DOMAIN_REGISTERED|PRIVACY_POLICY_PUBLISHED|REMINDER_SETTINGS_UPDATED|WHATSAPP_REMINDER_SETTINGS_UPDATED|WHATSAPP_CHANNEL_(UPDATED|REMOVED)|INVENTORY_MOVEMENT_RECORDED|RECALL_TYPE_TRIGGERS_UPDATED|(APPOINTMENT_TYPE|RECALL_TYPE|PAYER|CONSENT_TEMPLATE|PRESCRIPTION_TEMPLATE|INVENTORY_ITEM)_(CREATED|UPDATED|DELETED))$/;
 
 const NONE = "—";
 
