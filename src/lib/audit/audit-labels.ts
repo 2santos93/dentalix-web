@@ -227,6 +227,8 @@ const ORIGIN_LABELS: Record<AuditOrigin, string> = {
   // DX-265: «Ya llegué» desde el enlace de la cita o con el QR de la sede.
   PATIENT_LINK: 'desde el enlace de su cita',
   SEDE_QR: 'con el QR de la sede',
+  // DX-126: respuesta al recordatorio automático por WhatsApp.
+  WHATSAPP: 'por WhatsApp',
 };
 
 /**
@@ -256,6 +258,8 @@ const PATIENT_CONFIRMATION_REASONS = new Set([
   'CONFIRMATION_LINK_CALL_REQUESTED',
   'CONFIRMATION_LINK_EARLIER_REQUESTED',
   'CONFIRMATION_LINK_EARLIER_CLEARED',
+  // DX-126: texto libre al recordatorio de WhatsApp.
+  'WHATSAPP_REPLY_RECEIVED',
 ]);
 
 /**
@@ -916,6 +920,8 @@ const CONFIRMATION_LINK_REASONS: Record<string, string> = {
   // DX-437
   CONFIRMATION_LINK_EARLIER_REQUESTED: 'Pidió que le avisen si se libera un hueco antes',
   CONFIRMATION_LINK_EARLIER_CLEARED: 'Quitó el aviso de hueco anterior',
+  // DX-126: el texto no viaja en el evento (queda en la cita).
+  WHATSAPP_REPLY_RECEIVED: 'Respondió por WhatsApp',
 };
 
 /** De dónde salió: recepción con el botón de la agenda o el paciente con el enlace. */
@@ -923,6 +929,8 @@ const CONFIRMATION_LINK_ORIGINS: Partial<Record<AuditOrigin, string>> = {
   STAFF: 'por el personal',
   LINK: 'desde el enlace del paciente',
   PUBLIC_LINK: 'desde el enlace del paciente',
+  // DX-126: los botones del recordatorio de WhatsApp.
+  WHATSAPP: 'por WhatsApp',
 };
 
 /**

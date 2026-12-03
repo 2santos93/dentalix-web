@@ -16,14 +16,20 @@ export function whatsAppUrl(phone: string, message: string): string {
   return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
 }
 
-export type ConfirmationIndicator = 'callback' | 'pending';
+export type ConfirmationIndicator = 'callback' | 'whatsapp' | 'pending';
 
 /**
- * Indicador de la tarjeta de la cita. Solo aplica a una cita AGENDADA: si el
+ * Indicador de la tarjeta de la cita. Solo aplica a una cita AGENDADA (y
+ * «Respondió por WhatsApp», también a una confirmada): si el
  * paciente confirmó o canceló, el propio estado ya lo dice (y el backend
  * limpia las marcas cuando recepción reagenda o cambia el estado a mano).
  */
 export function confirmationIndicator(appointment: Appointment): ConfirmationIndicator | null {
+  // DX-126: «Respondió por WhatsApp» también en una cita ya confirmada (puede
+  // escribir después de confirmar): recepción tiene que leerlo.
+  if (appointment.whatsappReplyAt && (appointment.status === 'SCHEDULED' || appointment.status === 'CONFIRMED')) {
+    return appointment.status === 'SCHEDULED' && appointment.callbackRequestedAt ? 'callback' : 'whatsapp';
+  }
   if (appointment.status !== 'SCHEDULED') return null;
   if (appointment.callbackRequestedAt) return 'callback';
   if (appointment.confirmationSentAt) return 'pending';
