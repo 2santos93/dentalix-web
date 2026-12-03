@@ -34987,6 +34987,11 @@ export interface components {
              * @example 1.24
              */
             estimatedCostUsd: number;
+            /**
+             * @description Moneda del coste estimado: la de la tarifa de Meta (USD)
+             * @enum {string}
+             */
+            costCurrency: "USD";
             /** @description Tope mensual de la sede; null = sin tope */
             monthlyCap: number | null;
             /** @description La sede llegó a su tope: los recordatorios dejaron de salir */

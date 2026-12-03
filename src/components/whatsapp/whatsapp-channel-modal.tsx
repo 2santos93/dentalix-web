@@ -15,7 +15,7 @@ const copy = {
   phoneNumberIdHint: 'Solo dígitos, como lo muestra Meta en WhatsApp › Configuración de la API.',
   businessAccountId: 'WABA ID (opcional)',
   displayPhone: 'Número de la clínica (opcional)',
-  displayPhoneHint: 'Con «+» y el código del país, p. ej. +582125550101.',
+  displayPhoneHint: 'En formato internacional: «+», el código del país y el número.',
   templateName: 'Nombre de la plantilla',
   templateNameHint: 'La plantilla utility aprobada, con 4 variables (nombre, fecha, hora y sede) y 3 botones.',
   templateLanguage: 'Idioma de la plantilla (opcional)',

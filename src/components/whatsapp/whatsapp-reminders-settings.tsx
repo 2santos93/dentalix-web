@@ -57,7 +57,7 @@ const copy = {
   on: 'Activo',
   off: 'Desactivado',
   noCap: 'Sin tope',
-  cap: (n: number) => `${n.toLocaleString('es')} al mes`,
+  cap: (n: number) => `${n} al mes`,
   configurePrefix: 'Configurar WhatsApp de ',
   empty: 'Todavía no hay sedes.',
   saved: (name: string, on: boolean) => (on ? `WhatsApp activado en ${name}.` : `WhatsApp desactivado en ${name}.`),

@@ -28,6 +28,7 @@ const row = (over: Partial<WhatsappLocationStats> = {}): WhatsappLocationStats =
   capped: 0,
   pending: 0,
   estimatedCostUsd: 0,
+  costCurrency: 'USD',
   monthlyCap: null,
   capReached: false,
   ...over,

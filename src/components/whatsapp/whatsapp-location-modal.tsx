@@ -25,7 +25,7 @@ const copy = {
   save: 'Guardar',
   invalidLeads: `Cada antelación debe ser un número entero de ${MIN_LEAD_HOURS} a ${MAX_LEAD_HOURS}, sin repetir, hasta ${MAX_REMINDER_LEADS}.`,
   noLeads: 'Para activar los recordatorios elige al menos una antelación.',
-  invalidCap: `El tope mensual debe ser un número entero de 1 a ${MAX_CAP.toLocaleString('es')} (o vacío).`,
+  invalidCap: 'El tope mensual debe ser un número entero de 1 a un millón (o vacío).',
   genericError: 'No pudimos guardar el WhatsApp de la sede. Intenta de nuevo.',
 };
 

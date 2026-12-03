@@ -3,7 +3,7 @@ import * as React from 'react';
 import { useEffect, useState } from 'react';
 import { MessageCircle } from 'lucide-react';
 import { apiErrorMessage } from '@/lib/api/error-message';
-import { sedeMoney } from '@/lib/format/sede-number';
+import { sedeMoney, sedeNumber } from '@/lib/format/sede-number';
 import { useSedeFormat } from '@/lib/locations/use-sede-format';
 import { getWhatsappStats, hasAnyMessage, monthLabel, type WhatsappLocationStats } from '@/lib/whatsapp/whatsapp-api';
 import { AsyncSection } from '@/components/shared/async-section';
@@ -26,7 +26,7 @@ const copy = {
   cost: 'Coste estimado',
   cap: 'Tope del mes',
   noCap: 'Sin tope',
-  capUsage: (used: number, cap: number) => `${used.toLocaleString('es')} de ${cap.toLocaleString('es')}`,
+  capUsage: (used: string, cap: string) => `${used} de ${cap}`,
   capReached: (sede: string) => `${sede} llegó a su tope mensual`,
   capReachedBody: (n: number) =>
     n === 1
@@ -105,26 +105,24 @@ export function WhatsappMessagesPanel({ token }: { token: string }) {
               )}
               <DescriptionList columns={3} className="max-sm:grid-cols-2">
                 <DescriptionItem label={copy.sent} numeric>
-                  {row.sent.toLocaleString('es')}
+                  {sedeNumber(row.sent, fmt)}
                 </DescriptionItem>
                 <DescriptionItem label={copy.delivered} numeric>
-                  {row.delivered.toLocaleString('es')}
+                  {sedeNumber(row.delivered, fmt)}
                 </DescriptionItem>
                 <DescriptionItem label={copy.read} numeric>
-                  {row.read.toLocaleString('es')}
+                  {sedeNumber(row.read, fmt)}
                 </DescriptionItem>
-                <DescriptionItem
-                  label={copy.failed}
-                  numeric
-                  valueClassName={row.failed > 0 ? 'text-danger' : undefined}
-                >
-                  {row.failed.toLocaleString('es')}
+                <DescriptionItem label={copy.failed} numeric>
+                  {sedeNumber(row.failed, fmt)}
                 </DescriptionItem>
                 <DescriptionItem label={copy.cost} numeric>
-                  {sedeMoney(row.estimatedCostUsd, 'USD', fmt)}
+                  {sedeMoney(row.estimatedCostUsd, row.costCurrency, fmt)}
                 </DescriptionItem>
                 <DescriptionItem label={copy.cap} numeric>
-                  {row.monthlyCap === null ? copy.noCap : copy.capUsage(row.sent + row.pending, row.monthlyCap)}
+                  {row.monthlyCap === null
+                    ? copy.noCap
+                    : copy.capUsage(sedeNumber(row.sent + row.pending, fmt), sedeNumber(row.monthlyCap, fmt))}
                 </DescriptionItem>
               </DescriptionList>
             </li>

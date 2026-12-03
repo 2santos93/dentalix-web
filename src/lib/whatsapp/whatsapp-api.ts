@@ -1,5 +1,6 @@
 import { apiFetch, apiFetchOrNull } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
+import { civilDateLabel } from '@/lib/format/date';
 
 // DX-126: recordatorios por WhatsApp Business. Los tipos salen del contrato.
 export type WhatsappChannel = components['schemas']['WhatsappChannelDto'];
@@ -54,8 +55,5 @@ export function hasAnyMessage(rows: readonly WhatsappLocationStats[]): boolean {
 
 /** «diciembre de 2026» a partir de «2026-12» (día civil, sin zona). */
 export function monthLabel(month: string): string {
-  const [y, m] = month.split('-').map(Number);
-  return new Intl.DateTimeFormat('es', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
-    new Date(Date.UTC(y, m - 1, 1)),
-  );
+  return civilDateLabel(`${month}-01`, { month: 'long', year: 'numeric' }, month);
 }
