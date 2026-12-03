@@ -1,4 +1,4 @@
-import { hasAnyMessage, monthLabel } from './whatsapp-api';
+import { hasAnyMessage, monthLabel, pageCount } from './whatsapp-api';
 import { confirmationIndicator } from '@/lib/appointments/confirmation-message';
 import { waDigits } from '@/components/whatsapp/whatsapp-reply-notice';
 import { parseLeadList } from '@/components/whatsapp/whatsapp-location-modal';
@@ -6,9 +6,17 @@ import type { Appointment } from '@/lib/appointments/appointments-api';
 
 describe('WhatsApp en la web (DX-126)', () => {
   it('el panel está vacío solo sin ningún mensaje', () => {
-    const base = { sent: 0, failed: 0, capped: 0, pending: 0 };
+    const base = { sent: 0, failed: 0, capped: 0, skipped: 0, pending: 0 };
     expect(hasAnyMessage([base as never])).toBe(false);
     expect(hasAnyMessage([{ ...base, capped: 1 } as never])).toBe(true);
+    // DX-126-bis: un no enviado por la revisión (responsable sin móvil) cuenta.
+    expect(hasAnyMessage([{ ...base, skipped: 1 } as never])).toBe(true);
+  });
+
+  it('DX-126-bis: páginas del detalle, al menos 1', () => {
+    expect(pageCount(0, 20)).toBe(1);
+    expect(pageCount(20, 20)).toBe(1);
+    expect(pageCount(21, 20)).toBe(2);
   });
 
   it('el mes en palabras', () => {

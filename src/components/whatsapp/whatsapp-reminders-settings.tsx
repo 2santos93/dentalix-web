@@ -16,6 +16,7 @@ import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 import { SettingRow, SettingRows, SettingsSection } from '@/components/settings/settings-page';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Callout } from '@/components/ui/callout';
 import { DataList, type DataListColumn } from '@/components/ui/data-list';
 import { Skeleton } from '@/components/ui/skeleton';
 import { WhatsappChannelModal } from './whatsapp-channel-modal';
@@ -39,6 +40,11 @@ const copy = {
   rate: 'Tarifa por mensaje',
   rateValue: (own: string | null, platform: string | null) =>
     own ? `${own} USD` : platform ? `${platform} USD (de la plataforma)` : 'Sin tarifa: no se estima el coste',
+  problemTitle: 'El canal de WhatsApp está mal configurado',
+  problemCount: (n: number) =>
+    n === 1
+      ? '1 recordatorio no salió en los últimos 7 días por esto. Revisa el token o la plantilla en Meta y pulsa «Cambiar».'
+      : `${n} recordatorios no salieron en los últimos 7 días por esto. Revisa el token o la plantilla en Meta y pulsa «Cambiar».`,
   configure: 'Configurar canal',
   change: 'Cambiar',
   remove: 'Quitar canal',
@@ -186,6 +192,14 @@ export function WhatsappRemindersSettings({ token }: { token: string }) {
           }}
           skeleton={<Skeleton className="h-40 w-full rounded-xl" />}
         >
+          {channel && configured && channel.configProblem && (
+            // DX-126-bis: fallos permanentes recientes de credenciales o
+            // plantilla (los de un número de paciente no cuentan).
+            <Callout tone="danger" title={copy.problemTitle} className="mb-4">
+              <p className="break-words">{channel.configProblem.reason}</p>
+              <p>{copy.problemCount(channel.configProblem.count)}</p>
+            </Callout>
+          )}
           {channel && (
             <SettingRows>
               <SettingRow

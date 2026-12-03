@@ -922,6 +922,8 @@ const CONFIRMATION_LINK_REASONS: Record<string, string> = {
   CONFIRMATION_LINK_EARLIER_CLEARED: 'Quitó el aviso de hueco anterior',
   // DX-126: el texto no viaja en el evento (queda en la cita).
   WHATSAPP_REPLY_RECEIVED: 'Respondió por WhatsApp',
+  // DX-126-bis: el personal la marcó «Atendida» (el texto no viaja).
+  WHATSAPP_REPLY_RESOLVED: 'Respuesta por WhatsApp atendida',
 };
 
 /** De dónde salió: recepción con el botón de la agenda o el paciente con el enlace. */
