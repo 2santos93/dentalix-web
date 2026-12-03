@@ -69,12 +69,12 @@ describe('WhatsappRemindersSettings (DX-126)', () => {
       displayPhone: '+582125550101',
       templateName: 'recordatorio_cita',
       accessTokenLast4: 'Ab12',
-      platformUtilityRateUsd: '0.0080',
+      platformUtilityRateUsd: '0.008',
     });
     render(<WhatsappRemindersSettings token="t" />);
     expect(await screen.findByText('Configurado')).toBeInTheDocument();
     expect(screen.getByText('•••• Ab12')).toBeInTheDocument();
-    expect(screen.getByText('0.0080 USD (de la plataforma)')).toBeInTheDocument();
+    expect(screen.getByText('0.008 USD (de la plataforma)')).toBeInTheDocument();
     expect(await screen.findByText('Aún no se han enviado recordatorios')).toBeInTheDocument();
   });
 });

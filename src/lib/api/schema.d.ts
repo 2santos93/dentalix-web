@@ -34861,7 +34861,7 @@ export interface components {
             phoneNumberId: string | null;
             /** @example 102290129340398 */
             businessAccountId: string | null;
-            /** @example +584141234567 */
+            /** @description Número de la clínica en E.164 */
             displayPhone: string | null;
             /** @example recordatorio_cita */
             templateName: string | null;
@@ -34893,10 +34893,7 @@ export interface components {
             phoneNumberId: string;
             /** @description WABA ID (opcional) */
             businessAccountId: string | null;
-            /**
-             * @description Número de la clínica en E.164 (opcional)
-             * @example +584141234567
-             */
+            /** @description Número de la clínica en E.164 (opcional) */
             displayPhone: string | null;
             /**
              * @description Nombre de la plantilla utility aprobada
