@@ -11301,6 +11301,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/whatsapp/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Panel «Mensajes»: el detalle del mes de una sede
+         * @description DX-126-bis: cada mensaje del mes civil de la sede, más reciente primero, 20 por página: fecha, cita, teléfono enmascarado, estado y motivo en español. Nunca el hash del teléfono ni el contenido.
+         */
+        get: operations["WhatsappSettingsController_messages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/whatsapp/webhook": {
         parameters: {
             query?: never;
@@ -11319,6 +11339,26 @@ export interface paths {
          * @description Firmado con `X-Hub-Signature-256` (HMAC-SHA256 del cuerpo crudo con el app secret de la clínica del número de destino). Firma ausente o inválida: 401 y nada cambia. Idempotente por wamid. Los botones Confirmar, Cancelar y Llamarme responden el enlace de confirmación de la cita (auditado con origen WHATSAPP); un texto libre marca la cita «Respondió por WhatsApp».
          */
         post: operations["PublicWhatsappWebhookController_receive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/appointments/{id}/whatsapp-reply/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Marca «Atendida» la respuesta por WhatsApp de la cita
+         * @description Quita «Respondió por WhatsApp» (fecha y texto) sin cambiar el estado de la cita. Auditado (UPDATE APPOINTMENT, WHATSAPP_REPLY_RESOLVED, sin el texto). Idempotente: sin aviso pendiente también responde 204.
+         */
+        post: operations["WhatsappReplyController_resolveReply"];
         delete?: never;
         options?: never;
         head?: never;
@@ -34849,6 +34889,17 @@ export interface components {
             /** @description DX-354: zona, locale y reloj de la sede principal de la clínica (la activa más antigua), para pintar `optedOutAt`. null si le falta algo: la página pinta «—» y pide llamar a la clínica. */
             regional: components["schemas"]["DocumentRegionalDto"] | null;
         };
+        WhatsappChannelProblemDto: {
+            /**
+             * @description Motivo en español del fallo más reciente
+             * @example El token de acceso del canal caducó o no es válido: cámbialo en Ajustes.
+             */
+            reason: string;
+            /** @description Mensajes que fallaron por la configuración */
+            count: number;
+            /** Format: date-time */
+            lastAt: string;
+        };
         WhatsappChannelDto: {
             /** @description ¿La clínica tiene su canal configurado? */
             configured: boolean;
@@ -34884,6 +34935,8 @@ export interface components {
             accessTokenLast4: string | null;
             /** Format: date-time */
             updatedAt: string | null;
+            /** @description DX-126-bis: errores permanentes de autenticación, permisos o plantilla en los últimos 7 días (después del último cambio del canal); null si no hay */
+            configProblem: components["schemas"]["WhatsappChannelProblemDto"] | null;
         };
         UpdateWhatsappChannelDto: {
             /**
@@ -34977,7 +35030,9 @@ export interface components {
             failed: number;
             /** @description No enviados por el tope mensual */
             capped: number;
-            /** @description Pendientes de salir */
+            /** @description No enviados por la revisión antes de enviar (cita cancelada o reprogramada, responsable sin móvil válido...) */
+            skipped: number;
+            /** @description Pendientes de salir o saliendo */
             pending: number;
             /**
              * @description Coste estimado de los enviados, en USD
@@ -34993,6 +35048,60 @@ export interface components {
             monthlyCap: number | null;
             /** @description La sede llegó a su tope: los recordatorios dejaron de salir */
             capReached: boolean;
+        };
+        WhatsappMessageDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            appointmentId: string | null;
+            /**
+             * Format: date-time
+             * @description Inicio de la cita con el que se programó el recordatorio
+             */
+            appointmentStart: string | null;
+            /** @example Ana Pérez */
+            patientName: string | null;
+            /** @example 48 */
+            leadHours: number | null;
+            /**
+             * @description Teléfono enmascarado («***» si no había móvil)
+             * @example +58******4567
+             */
+            recipientMasked: string;
+            /**
+             * @description Al paciente o a su responsable (DX-203)
+             * @enum {string}
+             */
+            recipientKind: "PATIENT" | "RESPONSIBLE";
+            /** @enum {string} */
+            status: "PENDING" | "QUEUED" | "SENDING" | "SENT" | "DELIVERED" | "READ" | "FAILED" | "CANCELLED";
+            /** @description Motivo en español del fallo o de por qué no salió */
+            reason: string | null;
+            /** Format: date-time */
+            sentAt: string | null;
+            /** Format: date-time */
+            deliveredAt: string | null;
+            /** Format: date-time */
+            readAt: string | null;
+            /** Format: date-time */
+            failedAt: string | null;
+        };
+        WhatsappMessagePageDto: {
+            /** Format: uuid */
+            locationId: string;
+            /** @example Sede Altamira */
+            locationName: string;
+            /**
+             * @description Mes civil de la sede (AAAA-MM)
+             * @example 2026-12
+             */
+            month: string;
+            page: number;
+            pageSize: number;
+            total: number;
+            items: components["schemas"]["WhatsappMessageDto"][];
         };
         RecallUnconfiguredItemDto: {
             /** Format: uuid */
@@ -66537,6 +66646,51 @@ export interface operations {
             };
         };
     };
+    WhatsappSettingsController_messages: {
+        parameters: {
+            query: {
+                /** @description Sede */
+                locationId: string;
+                /** @description Página, desde 1 (por defecto 1) */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsappMessagePageDto"];
+                };
+            };
+            /** @description Sede o página no válidas */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Solo un administrador puede ver y cambiar los recordatorios por WhatsApp. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sede no encontrada en esta clínica */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     PublicWhatsappWebhookController_verify: {
         parameters: {
             query: {
@@ -66600,6 +66754,46 @@ export interface operations {
             };
             /** @description Demasiadas solicitudes. La cabecera Retry-After indica los segundos de espera. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    WhatsappReplyController_resolveReply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Id de cita no válido */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Rol sin agenda o cita de una sede no permitida */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description La cita no existe en esta clínica. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

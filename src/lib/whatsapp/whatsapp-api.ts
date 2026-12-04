@@ -8,6 +8,8 @@ export type UpdateWhatsappChannelInput = components['schemas']['UpdateWhatsappCh
 export type LocationWhatsappSettings = components['schemas']['LocationWhatsappSettingsDto'];
 export type UpdateLocationWhatsappInput = components['schemas']['UpdateLocationWhatsappSettingsDto'];
 export type WhatsappLocationStats = components['schemas']['WhatsappLocationStatsDto'];
+export type WhatsappMessagePage = components['schemas']['WhatsappMessagePageDto'];
+export type WhatsappMessage = components['schemas']['WhatsappMessageDto'];
 
 /** `GET /whatsapp/channel`: el canal de la clínica, sin secretos (solo ADMIN). */
 export function getWhatsappChannel(token: string): Promise<WhatsappChannel> {
@@ -48,9 +50,29 @@ export function getWhatsappStats(token: string): Promise<WhatsappLocationStats[]
   return apiFetch<WhatsappLocationStats[]>('/whatsapp/stats', { token });
 }
 
+/** `GET /whatsapp/messages`: el detalle del mes de una sede, 20 por página (DX-126-bis). */
+export function getWhatsappMessages(token: string, locationId: string, page = 1): Promise<WhatsappMessagePage> {
+  const q = new URLSearchParams({ locationId, page: String(page) });
+  return apiFetch<WhatsappMessagePage>(`/whatsapp/messages?${q.toString()}`, { token });
+}
+
+/** `POST /appointments/:id/whatsapp-reply/resolve`: «Atendida» (DX-126-bis). */
+export async function resolveWhatsappReply(token: string, appointmentId: string): Promise<void> {
+  // 204 sin cuerpo.
+  await apiFetchOrNull<null>(`/appointments/${encodeURIComponent(appointmentId)}/whatsapp-reply/resolve`, {
+    method: 'POST',
+    token,
+  });
+}
+
+/** Páginas del detalle (al menos 1). */
+export function pageCount(total: number, pageSize: number): number {
+  return Math.max(1, Math.ceil(total / Math.max(1, pageSize)));
+}
+
 /** ¿Hay algo que enseñar en el panel? (sin envíos: estado vacío). */
 export function hasAnyMessage(rows: readonly WhatsappLocationStats[]): boolean {
-  return rows.some((r) => r.sent + r.failed + r.capped + r.pending > 0);
+  return rows.some((r) => r.sent + r.failed + r.capped + r.skipped + r.pending > 0);
 }
 
 /** «diciembre de 2026» a partir de «2026-12» (día civil, sin zona). */

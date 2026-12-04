@@ -26,6 +26,7 @@ const row = (over: Partial<WhatsappLocationStats> = {}): WhatsappLocationStats =
   read: 0,
   failed: 0,
   capped: 0,
+  skipped: 0,
   pending: 0,
   estimatedCostUsd: 0,
   costCurrency: 'USD',

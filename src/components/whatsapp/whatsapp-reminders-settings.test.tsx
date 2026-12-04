@@ -30,6 +30,7 @@ const empty: WhatsappChannel = {
   platformUtilityRateUsd: null,
   accessTokenLast4: null,
   updatedAt: null,
+  configProblem: null,
 };
 
 describe('WhatsappRemindersSettings (DX-126)', () => {
@@ -76,5 +77,36 @@ describe('WhatsappRemindersSettings (DX-126)', () => {
     expect(screen.getByText('•••• Ab12')).toBeInTheDocument();
     expect(screen.getByText('0.008 USD (de la plataforma)')).toBeInTheDocument();
     expect(await screen.findByText('Aún no se han enviado recordatorios')).toBeInTheDocument();
+  });
+
+  it('DX-126-bis: con fallos recientes de credenciales o plantilla, la tarjeta del canal avisa', async () => {
+    (getWhatsappChannel as jest.Mock).mockResolvedValue({
+      ...empty,
+      configured: true,
+      phoneNumberId: '106540352242922',
+      templateName: 'recordatorio_cita',
+      accessTokenLast4: 'Ab12',
+      configProblem: {
+        reason: 'El token de acceso del canal caducó o no es válido: cámbialo en Ajustes.',
+        count: 3,
+        lastAt: '2026-12-02T14:00:00.000Z',
+      },
+    });
+    render(<WhatsappRemindersSettings token="t" />);
+    expect(await screen.findByText('El canal de WhatsApp está mal configurado')).toBeInTheDocument();
+    expect(screen.getByText(/El token de acceso del canal caducó/)).toBeInTheDocument();
+    expect(screen.getByText(/3 recordatorios no salieron en los últimos 7 días/)).toBeInTheDocument();
+  });
+
+  it('DX-126-bis: sin fallos de configuración, ningún aviso', async () => {
+    (getWhatsappChannel as jest.Mock).mockResolvedValue({
+      ...empty,
+      configured: true,
+      phoneNumberId: '106540352242922',
+      templateName: 'recordatorio_cita',
+    });
+    render(<WhatsappRemindersSettings token="t" />);
+    expect(await screen.findByText('Configurado')).toBeInTheDocument();
+    expect(screen.queryByText('El canal de WhatsApp está mal configurado')).not.toBeInTheDocument();
   });
 });
