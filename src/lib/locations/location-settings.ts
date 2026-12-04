@@ -1,5 +1,10 @@
 import { civilDateInZone } from '@/lib/format/date';
-import { regionalFormat, type RegionalFormat, type RegionalSettingsForFormat } from '@/lib/format/regional-format';
+import {
+  regionalFormat,
+  type HourCycle,
+  type RegionalFormat,
+  type RegionalSettingsForFormat,
+} from '@/lib/format/regional-format';
 import type { ClinicLocation } from './locations-api';
 
 /**
@@ -11,8 +16,21 @@ import type { ClinicLocation } from './locations-api';
 
 const CURRENCY_CODE = /^[A-Z]{3}$/;
 
+/**
+ * Lo regional de una sede tal como llega de cualquier DTO. Desde DX-351
+ * `GET /locations` nunca trae `null`, pero otras respuestas (enlaces públicos,
+ * reservas de otra sede) sí pueden, y un valor presente puede no servir en
+ * este navegador: estos helpers validan igual.
+ */
+export interface LocationRegionalFields {
+  currency?: string | null;
+  timeZone?: string | null;
+  locale?: string | null;
+  hourCycle?: HourCycle | null;
+}
+
 /** Moneda ISO 4217 de la sede, o `null` si no la tiene (sede sin configurar). */
-export function locationCurrency(location: Pick<ClinicLocation, 'currency'> | null | undefined): string | null {
+export function locationCurrency(location: Pick<LocationRegionalFields, 'currency'> | null | undefined): string | null {
   const code = location?.currency;
   return code && CURRENCY_CODE.test(code) ? code : null;
 }
@@ -26,7 +44,7 @@ export function isUsableTimeZone(timeZone: string | null | undefined): timeZone 
  * Zona IANA de la sede, o `null` si no la tiene o este navegador no la
  * reconoce. Nunca otra zona en su lugar.
  */
-export function locationTimeZone(location: Pick<ClinicLocation, 'timeZone'> | null | undefined): string | null {
+export function locationTimeZone(location: Pick<LocationRegionalFields, 'timeZone'> | null | undefined): string | null {
   const zone = location?.timeZone;
   return isUsableTimeZone(zone) ? zone : null;
 }
@@ -37,7 +55,7 @@ export function locationTimeZone(location: Pick<ClinicLocation, 'timeZone'> | nu
  * el del navegador, ni el de otra sede, ni uno deducido del país (spec §10).
  */
 export function locationFormat(
-  location: Pick<ClinicLocation, 'locale' | 'hourCycle'> | null | undefined,
+  location: Pick<LocationRegionalFields, 'locale' | 'hourCycle'> | null | undefined,
 ): RegionalSettingsForFormat | null {
   const locale = location?.locale;
   const hourCycle = location?.hourCycle;
@@ -52,7 +70,7 @@ export function locationFormat(
 
 /** El helper de formato con los ajustes de la sede, o `null` en los mismos casos que {@link locationFormat}. */
 export function locationRegionalFormat(
-  location: Pick<ClinicLocation, 'locale' | 'hourCycle'> | null | undefined,
+  location: Pick<LocationRegionalFields, 'locale' | 'hourCycle'> | null | undefined,
 ): RegionalFormat | null {
   const settings = locationFormat(location);
   return settings ? regionalFormat(settings) : null;

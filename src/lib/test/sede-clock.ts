@@ -1,6 +1,6 @@
 import type { ClinicLocation } from '@/lib/locations/locations-api';
 import { sedeClockFor, type AgendaClock } from '@/lib/locations/sede-clock';
-import { clinicLocation } from './locations';
+import { clinicLocation, type ClinicLocationOverrides } from './locations';
 
 /**
  * Sede de prueba con el reloj del entorno de Jest (UTC, 24 h): las pruebas que
@@ -8,12 +8,12 @@ import { clinicLocation } from './locations';
  * `overrides` (p. ej. Caracas en 12 h) y comprueban que no se usa la del
  * navegador.
  */
-export function utcSede(overrides: Partial<ClinicLocation> = {}): ClinicLocation {
+export function utcSede(overrides: ClinicLocationOverrides = {}): ClinicLocation {
   return clinicLocation({ timeZone: 'UTC', locale: 'es-VE', hourCycle: 'h23', ...overrides });
 }
 
 /** Sede de Caracas (UTC−4) en 12 h: el reloj de las pruebas de DX-378. */
-export function caracasSede(overrides: Partial<ClinicLocation> = {}): ClinicLocation {
+export function caracasSede(overrides: ClinicLocationOverrides = {}): ClinicLocation {
   return clinicLocation({ timeZone: 'America/Caracas', locale: 'es-VE', hourCycle: 'h12', ...overrides });
 }
 

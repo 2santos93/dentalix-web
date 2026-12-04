@@ -95,7 +95,7 @@ export interface DemoLocation {
   id: string;
   name: string;
   isActive: boolean;
-  timeZone: string | null;
+  timeZone: string;
 }
 
 export function demoAdminSession(request: APIRequestContext): Promise<ApiSession> {

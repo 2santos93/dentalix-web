@@ -18,6 +18,7 @@ import type { ExpenseCategoriesState } from './use-expense-categories';
 import { listLocations } from '@/lib/locations/locations-api';
 import { moneyWithCode } from '@/lib/format/sede-number';
 import { dateTimeIn, STAMP_FORMATS, STAMP_SEDES } from '@/lib/test/stamp';
+import { clinicLocation } from '@/lib/test/locations';
 
 jest.mock('../../lib/locations/locations-api', () => ({ listLocations: jest.fn() }));
 jest.mock('./use-expense-today', () => ({ useExpenseToday: () => ({ today: '2026-10-24', error: null, retry: jest.fn() }) }));
@@ -310,7 +311,7 @@ describe('ExpenseDetailModal (DX-274)', () => {
       ...expenseDetailFixture({ locationId: 'loc-2' }),
       attachment: { name: 'luz.pdf', mimeType: 'application/pdf', sizeBytes: 1.5 * 1024 * 1024, sha256: 'ab' },
     });
-    renderDetail([expenseLocations[0], { ...expenseLocations[1], locale: null, hourCycle: null }]);
+    renderDetail([expenseLocations[0], clinicLocation({ ...expenseLocations[1], locale: null, hourCycle: null })]);
     expect(await screen.findByText(/No se pudo saber el formato regional o el reloj de la sede/)).toBeInTheDocument();
     expect(screen.queryByText(/MB$/)).not.toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'Reintentar' })).toHaveLength(1);
@@ -340,7 +341,7 @@ describe('ExpenseDetailModal (DX-274)', () => {
     );
     expect(await screen.findByText('luz.pdf', { exact: false })).toBeInTheDocument();
     expect(screen.queryByText(/No se pudo saber el formato regional/)).not.toBeInTheDocument();
-    resolve([expenseLocations[0], { ...expenseLocations[1], locale: null, hourCycle: null }]);
+    resolve([expenseLocations[0], clinicLocation({ ...expenseLocations[1], locale: null, hourCycle: null })]);
     expect(await screen.findByText(/No se pudo saber el formato regional o el reloj de la sede/)).toBeInTheDocument();
   });
 
