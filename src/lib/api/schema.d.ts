@@ -11345,6 +11345,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/appointments/{id}/whatsapp-reply/contact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Móvil con el que se contesta la respuesta por WhatsApp de la cita
+         * @description DX-126-ter: el MISMO móvil al que va el recordatorio por WhatsApp (regla de destinatario de DX-203): el del responsable de avisos si lo hay, si no el del paciente. Sin móvil válido, `phoneE164` es null y `missing` dice por qué. Solo lectura, sin auditoría.
+         */
+        get: operations["WhatsappReplyController_replyContact"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/appointments/{id}/whatsapp-reply/resolve": {
         parameters: {
             query?: never;
@@ -35030,7 +35050,7 @@ export interface components {
             failed: number;
             /** @description No enviados por el tope mensual */
             capped: number;
-            /** @description No enviados por la revisión antes de enviar (cita cancelada o reprogramada, responsable sin móvil válido...) */
+            /** @description No enviados por la revisión antes de enviar: el paciente sin consentimiento de WhatsApp o sin móvil válido, su responsable sin móvil válido, o la cita cancelada o reprogramada con el recordatorio ya en cola */
             skipped: number;
             /** @description Pendientes de salir o saliendo */
             pending: number;
@@ -35102,6 +35122,25 @@ export interface components {
             pageSize: number;
             total: number;
             items: components["schemas"]["WhatsappMessageDto"][];
+        };
+        WhatsappReplyContactDto: {
+            /**
+             * @description PATIENT: al propio paciente. RESPONSIBLE: a su responsable de avisos (DX-203)
+             * @enum {string}
+             */
+            recipientKind: "PATIENT" | "RESPONSIBLE";
+            /**
+             * @description Nombre de pila de a quien se contesta (nunca el apellido)
+             * @example María
+             */
+            name: string | null;
+            /** @description Móvil válido en E.164 para el enlace wa.me; null = no hay enlace (ver `missing`) */
+            phoneE164: string | null;
+            /**
+             * @description Por qué no hay enlace: NO_MOBILE (el paciente no tiene móvil válido) o RESPONSIBLE_NO_MOBILE (su responsable de avisos no tiene móvil válido); null si hay enlace
+             * @enum {string|null}
+             */
+            missing: "NO_MOBILE" | "RESPONSIBLE_NO_MOBILE" | null;
         };
         RecallUnconfiguredItemDto: {
             /** Format: uuid */
@@ -66754,6 +66793,48 @@ export interface operations {
             };
             /** @description Demasiadas solicitudes. La cabecera Retry-After indica los segundos de espera. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    WhatsappReplyController_replyContact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsappReplyContactDto"];
+                };
+            };
+            /** @description Id de cita no válido */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Rol sin agenda o cita de una sede no permitida */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description La cita no existe en esta clínica. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -61,6 +61,28 @@ describe('WhatsappMessagesPanel (DX-126)', () => {
     expect(await screen.findByText('Aún no se han enviado recordatorios')).toBeInTheDocument();
   });
 
+  it('DX-126-ter: los «No enviados» del mes son una cifra propia, con su explicación', async () => {
+    mocked.mockResolvedValue([row({ sent: 4, delivered: 4, skipped: 3 })]);
+    render(<WhatsappMessagesPanel token="t" />);
+    expect(await screen.findByText('No enviados')).toBeInTheDocument();
+    expect(screen.getByTestId('whatsapp-skipped')).toHaveTextContent('3');
+    expect(screen.getByText(/Sin consentimiento, sin móvil válido/)).toBeInTheDocument();
+  });
+
+  it('DX-126-ter: un mes solo con «No enviados» no es el estado vacío', async () => {
+    mocked.mockResolvedValue([row({ skipped: 2 })]);
+    render(<WhatsappMessagesPanel token="t" />);
+    expect(await screen.findByTestId('whatsapp-skipped')).toHaveTextContent('2');
+    expect(screen.queryByText('Aún no se han enviado recordatorios')).not.toBeInTheDocument();
+  });
+
+  it('DX-126-ter: sin «No enviados», la cifra es 0 y sin explicación', async () => {
+    mocked.mockResolvedValue([row({ sent: 1 })]);
+    render(<WhatsappMessagesPanel token="t" />);
+    expect(await screen.findByTestId('whatsapp-skipped')).toHaveTextContent('0');
+    expect(screen.queryByText(/Sin consentimiento, sin móvil válido/)).not.toBeInTheDocument();
+  });
+
   it('enseña enviados, entregados, fallidos, coste y el aviso del tope', async () => {
     mocked.mockResolvedValue([
       row({

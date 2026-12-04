@@ -25,6 +25,8 @@ const copy = {
   delivered: 'Entregados',
   read: 'Leídos',
   failed: 'Fallidos',
+  skipped: 'No enviados',
+  skippedHint: 'Sin consentimiento, sin móvil válido o la cita cambió antes de salir. El motivo de cada uno está en «Ver mensajes».',
   cost: 'Coste estimado',
   cap: 'Tope del mes',
   noCap: 'Sin tope',
@@ -51,8 +53,9 @@ function PanelSkeleton() {
 
 /**
  * DX-126: panel «Mensajes» (Ajustes › Recordatorios): por sede, lo del mes
- * civil de la sede — enviados, entregados, leídos, fallidos y coste
- * estimado —, y el aviso cuando la sede llegó a su tope mensual.
+ * civil de la sede — enviados, entregados, leídos, fallidos, no enviados
+ * (DX-126-ter) y coste estimado —, y el aviso cuando la sede llegó a su tope
+ * mensual.
  */
 export function WhatsappMessagesPanel({ token }: { token: string }) {
   const [rows, setRows] = useState<WhatsappLocationStats[]>([]);
@@ -141,6 +144,10 @@ export function WhatsappMessagesPanel({ token }: { token: string }) {
                 <DescriptionItem label={copy.failed} numeric>
                   {sedeNumber(row.failed, fmt)}
                 </DescriptionItem>
+                {/* DX-126-ter: los que la revisión antes de enviar dejó fuera. */}
+                <DescriptionItem label={copy.skipped} numeric>
+                  <span data-testid="whatsapp-skipped">{sedeNumber(row.skipped, fmt)}</span>
+                </DescriptionItem>
                 <DescriptionItem label={copy.cost} numeric>
                   {sedeMoney(row.estimatedCostUsd, row.costCurrency, fmt)}
                 </DescriptionItem>
@@ -150,6 +157,7 @@ export function WhatsappMessagesPanel({ token }: { token: string }) {
                     : copy.capUsage(sedeNumber(row.sent + row.pending, fmt), sedeNumber(row.monthlyCap, fmt))}
                 </DescriptionItem>
               </DescriptionList>
+              {row.skipped > 0 && <p className="text-sm text-muted">{copy.skippedHint}</p>}
               {open.has(row.locationId) && (
                 <div id={`whatsapp-detail-${row.locationId}`} className="border-t border-border-subtle pt-3">
                   <WhatsappMessagesDetail token={token} locationId={row.locationId} locationName={row.locationName} />
