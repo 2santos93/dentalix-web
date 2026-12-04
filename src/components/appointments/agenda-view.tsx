@@ -2355,6 +2355,7 @@ function AgendaScreen({ token, clock }: AgendaViewProps & { clock: AgendaClock }
                   key={`wa-${liveDetailAppointment.id}`}
                   token={token}
                   appointment={liveDetailAppointment}
+                  onResolved={() => void refreshAppointmentsInPlace()}
                 />
                 <ConfirmationLinkPanel
                   key={liveDetailAppointment.id}

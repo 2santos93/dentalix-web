@@ -485,7 +485,27 @@ const bankReconciliation = {
   SIN_MOVIMIENTO: s('warning', 'Sin movimiento'),
 } satisfies Presentations<Schemas['ReconciliationItemDto']['status']>;
 
+// ── Recordatorios por WhatsApp (DX-126-bis) ─────────────────────────────────
+
+/**
+ * Un recordatorio por WhatsApp en el panel «Mensajes»: pendiente y saliendo
+ * esperan; enviado está en curso; entregado y leído, bien; falló, mal; «No
+ * enviado» (CANCELLED: el tope o la revisión antes de enviar) se cierra sin
+ * juicio, con su motivo al lado.
+ */
+const whatsappMessage = {
+  PENDING: s('warning', 'Pendiente'),
+  QUEUED: s('warning', 'Pendiente'),
+  SENDING: s('info', 'Enviando'),
+  SENT: s('info', 'Enviado'),
+  DELIVERED: s('success', 'Entregado'),
+  READ: s('success', 'Leído'),
+  FAILED: s('danger', 'Falló'),
+  CANCELLED: s('neutral', 'No enviado'),
+} satisfies Presentations<Schemas['WhatsappMessageDto']['status']>;
+
 export const STATUS_PRESENTATION = {
+  whatsappMessage,
   bankReconciliation,
   lead,
   majorityReview,
