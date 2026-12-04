@@ -220,7 +220,7 @@ describe('CancellationPolicySettings: moneda de la sede (GLOBAL-G1)', () => {
 
   it('location without currency shows SedeConfigError and never a currency of its country', async () => {
     const user = userEvent.setup();
-    mockedLocations.mockResolvedValue([{ ...SEDE, country: 'VE', currency: null }]);
+    mockedLocations.mockResolvedValue([clinicLocation({ ...SEDE, country: 'VE', currency: null })]);
     render(<CancellationPolicySettings token="tok" />);
     await user.click(await screen.findByRole('button', { name: 'Configurar la política de Sede principal' }));
     const dialog = screen.getByRole('dialog', { name: 'Política de cancelación · Sede principal' });
