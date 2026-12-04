@@ -35134,10 +35134,7 @@ export interface components {
              * @example María
              */
             name: string | null;
-            /**
-             * @description Móvil válido en E.164 para el enlace wa.me; null = no hay enlace (ver `missing`)
-             * @example +584141234567
-             */
+            /** @description Móvil válido en E.164 para el enlace wa.me; null = no hay enlace (ver `missing`) */
             phoneE164: string | null;
             /**
              * @description Por qué no hay enlace: NO_MOBILE (el paciente no tiene móvil válido) o RESPONSIBLE_NO_MOBILE (su responsable de avisos no tiene móvil válido); null si hay enlace
