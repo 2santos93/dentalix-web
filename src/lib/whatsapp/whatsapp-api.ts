@@ -10,6 +10,7 @@ export type UpdateLocationWhatsappInput = components['schemas']['UpdateLocationW
 export type WhatsappLocationStats = components['schemas']['WhatsappLocationStatsDto'];
 export type WhatsappMessagePage = components['schemas']['WhatsappMessagePageDto'];
 export type WhatsappMessage = components['schemas']['WhatsappMessageDto'];
+export type WhatsappReplyContact = components['schemas']['WhatsappReplyContactDto'];
 
 /** `GET /whatsapp/channel`: el canal de la clínica, sin secretos (solo ADMIN). */
 export function getWhatsappChannel(token: string): Promise<WhatsappChannel> {
@@ -63,6 +64,18 @@ export async function resolveWhatsappReply(token: string, appointmentId: string)
     method: 'POST',
     token,
   });
+}
+
+/**
+ * `GET /appointments/:id/whatsapp-reply/contact` (DX-126-ter): el móvil con el
+ * que se contesta «Respondió por WhatsApp». Lo decide la API con la regla del
+ * envío (el responsable de avisos, si lo hay): la web no calcula el destinatario.
+ */
+export function getWhatsappReplyContact(token: string, appointmentId: string): Promise<WhatsappReplyContact> {
+  return apiFetch<WhatsappReplyContact>(
+    `/appointments/${encodeURIComponent(appointmentId)}/whatsapp-reply/contact`,
+    { token },
+  );
 }
 
 /** Páginas del detalle (al menos 1). */
