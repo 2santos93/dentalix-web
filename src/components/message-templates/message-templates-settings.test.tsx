@@ -61,6 +61,7 @@ function catalog(): MessageTemplates {
             ],
           },
         ],
+        guardian: null,
       },
       {
         key: 'appointment-confirmation',
@@ -84,9 +85,41 @@ function catalog(): MessageTemplates {
             ],
           },
         ],
+        guardian: null,
       },
     ],
   };
+}
+
+const GUARDIAN_DEFAULT_ES = {
+  subject: 'Recordatorio de la cita de {paciente} en {clinica}',
+  body: 'Te recordamos la cita de {paciente} en {clinica}.',
+};
+
+/** DX-565-bis: el recordatorio con su versión para el responsable de un menor. */
+function catalogWithGuardian(): MessageTemplates {
+  const base = catalog();
+  const reminder = base.messages[0];
+  base.messages[0] = {
+    ...reminder,
+    guardianUsesDefault: false,
+    guardian: {
+      key: 'appointment-reminder-guardian',
+      title: 'Recordatorio de cita (responsable de un menor)',
+      description: 'El recordatorio de la cita de un menor.',
+      channels: [
+        {
+          ...reminder.channels[0],
+          variables: [
+            { name: 'paciente', description: 'Nombre de pila del menor (el paciente).', sample: 'Ana' },
+            { name: 'responsable', description: 'Quien responde por el menor.', sample: 'Carlos' },
+          ],
+          languages: [{ language: 'es', offered: true, default: GUARDIAN_DEFAULT_ES, custom: null }],
+        },
+      ],
+    },
+  };
+  return base;
 }
 
 const SYNTAX_HELP =
@@ -382,7 +415,88 @@ describe('Ajustes › Mensajes: cerrar con cambios sin guardar (DX-565)', () => 
   });
 });
 
+describe('DX-565-bis: la versión para el responsable de un menor', () => {
+  beforeEach(() => {
+    jest.mocked(listMessageTemplates).mockReset().mockResolvedValue(catalogWithGuardian());
+    jest.mocked(previewMessageTemplate).mockReset().mockResolvedValue(EMAIL_PREVIEW);
+    jest.mocked(saveMessageTemplate).mockReset();
+  });
+
+  it('la lista enseña también su estado, y el editor una pestaña por destinatario', async () => {
+    jest.mocked(saveMessageTemplate).mockImplementation(async (_token, target, draft) => ({
+      ...target,
+      offered: true,
+      default: GUARDIAN_DEFAULT_ES,
+      custom: { subject: draft.subject, body: draft.body, updatedAt: '2026-11-19T12:00:00.000Z', updatedByName: 'Laura Gómez', invalid: null },
+    }));
+    const { user, dialog } = await openReminder();
+    const guardianStatus = screen.getByTestId('message-status-appointment-reminder-guardian');
+    expect(guardianStatus).toHaveTextContent('Al responsable de un menor');
+    expect(within(guardianStatus).getByText('Por defecto')).toBeInTheDocument();
+
+    expect(within(dialog).getByRole('tab', { name: copy.audience.PATIENT })).toHaveAttribute('aria-selected', 'true');
+    // Con versión propia, ya no se dice que al responsable le llega el de por defecto.
+    expect(within(dialog).queryByText(copy.guardian)).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole('tab', { name: copy.audience.GUARDIAN }));
+    const panel = within(dialog).getByRole('tabpanel', { name: copy.audience.GUARDIAN });
+    expect(within(panel).getByLabelText(copy.subject)).toHaveValue(GUARDIAN_DEFAULT_ES.subject);
+    expect(within(panel).getByText(copy.guardianVariant)).toBeInTheDocument();
+    expect(within(panel).getByRole('button', { name: 'Insertar {responsable}' })).toHaveAccessibleDescription(
+      'Quien responde por el menor.',
+    );
+    await waitFor(() =>
+      expect(previewMessageTemplate).toHaveBeenLastCalledWith(
+        'tok',
+        { key: 'appointment-reminder-guardian', channel: 'EMAIL', language: 'es' },
+        GUARDIAN_DEFAULT_ES,
+      ),
+    );
+
+    fireEvent.change(within(panel).getByLabelText(copy.body), { target: { value: 'Hola {responsable}.' } });
+    expect(within(dialog).getByRole('tab', { name: /responsable de un menor.*sin guardar/ })).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Guardar' }));
+    expect(saveMessageTemplate).toHaveBeenCalledWith(
+      'tok',
+      { key: 'appointment-reminder-guardian', channel: 'EMAIL', language: 'es' },
+      { subject: GUARDIAN_DEFAULT_ES.subject, body: 'Hola {responsable}.' },
+    );
+    await waitFor(() =>
+      expect(
+        within(screen.getByTestId('message-status-appointment-reminder-guardian')).getByText('Personalizado'),
+      ).toBeInTheDocument(),
+    );
+    // La del paciente sigue igual.
+    expect(
+      within(screen.getByTestId('message-status-appointment-reminder')).getAllByText('Por defecto').length,
+    ).toBeGreaterThan(0);
+  });
+
+  it('un borrador en la pestaña del responsable cuenta para «Descartar los cambios»', async () => {
+    const { user, dialog } = await openReminder();
+    await user.click(within(dialog).getByRole('tab', { name: copy.audience.GUARDIAN }));
+    const panel = within(dialog).getByRole('tabpanel', { name: copy.audience.GUARDIAN });
+    fireEvent.change(within(panel).getByLabelText(copy.body), { target: { value: 'Otro.' } });
+    await user.click(within(dialog).getByRole('tab', { name: copy.audience.PATIENT }));
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
+    expect(await screen.findByRole('dialog', { name: copy.discardTitle })).toBeInTheDocument();
+  });
+});
+
 describe('withTemplate', () => {
+  it('DX-565-bis: la clave del responsable actualiza su versión y no la del paciente', () => {
+    const base = catalogWithGuardian();
+    const next = withTemplate(base, {
+      key: 'appointment-reminder-guardian',
+      channel: 'EMAIL',
+      language: 'es',
+      offered: true,
+      default: GUARDIAN_DEFAULT_ES,
+      custom: { subject: 'x', body: 'y', updatedAt: '2026-11-19T12:00:00.000Z', updatedByName: null, invalid: null },
+    });
+    expect(next.messages[0].guardian!.channels[0].languages[0].custom).toMatchObject({ subject: 'x' });
+    expect(next.messages[0].channels).toBe(base.messages[0].channels);
+  });
+
   it('sustituye solo la combinación guardada y quita un idioma retirado ya restablecido', () => {
     const base = catalog();
     base.messages[0].channels[0].languages[1] = {

@@ -20556,6 +20556,8 @@ export interface components {
             pendingOfferId: string | null;
             /** @description DX-435: su última oferta con enlace de este hueco: `OPEN` enviada y vigente, `ACCEPTED`, `DECLINED`, `EXPIRED` (caducó) o `TAKEN` (otro aceptó antes). null si no se le envió enlace. */
             linkOfferState: components["schemas"]["CandidateLinkOfferState"] | null;
+            /** @description DX-565-bis: el texto prellenado de «Ofrecer por WhatsApp» (la oferta sin enlace) para `wa.me`, con el texto de la clínica en el idioma del paciente o el de siempre. null si no se le puede escribir por WhatsApp o la sede no tiene zona, formato y reloj. */
+            whatsappText: string | null;
         };
         OpeningCandidatesDto: {
             /** Format: uuid */
@@ -20786,7 +20788,7 @@ export interface components {
              * @example paciente
              * @enum {string}
              */
-            name: "paciente" | "clinica" | "sede" | "direccion" | "fecha" | "hora" | "profesional" | "enlace" | "caduca" | "cantidad";
+            name: "paciente" | "clinica" | "sede" | "direccion" | "fecha" | "hora" | "profesional" | "enlace" | "caduca" | "cantidad" | "responsable";
             description: string;
             /**
              * @description Valor de la vista previa.
@@ -20831,7 +20833,7 @@ export interface components {
             channel: "EMAIL" | "WHATSAPP";
             variables: components["schemas"]["MessageVariableDto"][];
             /** @description Variables que el texto tiene que llevar (fuera de corchetes). */
-            required: ("paciente" | "clinica" | "sede" | "direccion" | "fecha" | "hora" | "profesional" | "enlace" | "caduca" | "cantidad")[];
+            required: ("paciente" | "clinica" | "sede" | "direccion" | "fecha" | "hora" | "profesional" | "enlace" | "caduca" | "cantidad" | "responsable")[];
             /**
              * @description null en WhatsApp.
              * @example 150
@@ -20841,20 +20843,34 @@ export interface components {
             bodyMaxLength: number;
             languages: components["schemas"]["MessageLanguageDto"][];
         };
+        MessageVariantDto: {
+            /**
+             * @description Su propia clave: la de las rutas de guardar, restablecer, vista previa y prueba.
+             * @example appointment-reminder-guardian
+             * @enum {string}
+             */
+            key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian";
+            /** @example Recordatorio de cita (responsable de un menor) */
+            title: string;
+            description: string;
+            channels: components["schemas"]["MessageChannelDto"][];
+        };
         MessageDto: {
             /** @enum {string} */
-            key: "appointment-reminder" | "appointment-confirmation" | "slot-offer" | "quote-follow-up" | "appointment-series" | "signature-request";
+            key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian";
             /** @example Recordatorio de cita */
             title: string;
             description: string;
-            /** @description Al responsable de un menor le llega siempre el texto por defecto (el editable habla de «tu cita»). */
+            /** @description Al responsable de un menor le llega siempre el texto por defecto: el mensaje no tiene versión propia para él. false si tiene `guardian`. */
             guardianUsesDefault: boolean;
             channels: components["schemas"]["MessageChannelDto"][];
+            /** @description DX-565-bis: la versión que recibe quien responde por un menor (`{paciente}` es el menor y `{responsable}`, quien la recibe); null si el mensaje no va a responsables. */
+            guardian: components["schemas"]["MessageVariantDto"] | null;
         };
         MessageTemplatesDto: {
             /** @description Idiomas de la clínica con texto en el catálogo (español siempre, primero). */
             languages: ("es" | "en")[];
-            /** @description Ayuda de la sintaxis para el editor: variables, tramos opcionales, párrafos y que las llaves y los corchetes no se pueden escribir como texto. */
+            /** @description Ayuda de la sintaxis para el editor: variables, tramos opcionales, párrafos y cómo escribir llaves y corchetes como texto (duplicados: {{ }} [[ ]]). */
             syntaxHelp: string;
             messages: components["schemas"]["MessageDto"][];
         };
@@ -20865,7 +20881,7 @@ export interface components {
              */
             subject?: string | null;
             /**
-             * @description Texto plano con `{variable}` y tramos opcionales «[ con {profesional}]» (salen solo si sus variables tienen valor). Una línea en blanco separa párrafos. Sin HTML ni enlaces: el enlace va con `{enlace}` (WhatsApp) o en el botón (email). Hasta 2000 caracteres en email y 1000 en WhatsApp.
+             * @description Texto plano con `{variable}` y tramos opcionales «[ con {profesional}]» (salen solo si sus variables tienen valor). Una llave o un corchete duplicado ({{ }} [[ ]]) sale como texto. Una línea en blanco separa párrafos. Sin HTML ni enlaces: el enlace va con `{enlace}` (WhatsApp) o en el botón (email). Hasta 2000 caracteres en email y 1000 en WhatsApp.
              * @example Te recordamos tu cita en {clinica}.
              *
              *     Fecha y hora: {fecha} a las {hora} (hora de la sede)
@@ -20885,7 +20901,7 @@ export interface components {
             /** @description El texto guardado; null = «Por defecto». */
             custom: components["schemas"]["MessageCustomDto"] | null;
             /** @enum {string} */
-            key: "appointment-reminder" | "appointment-confirmation" | "slot-offer" | "quote-follow-up" | "appointment-series" | "signature-request";
+            key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian";
             /** @enum {string} */
             channel: "EMAIL" | "WHATSAPP";
         };
@@ -48106,7 +48122,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                key: "appointment-reminder" | "appointment-confirmation" | "slot-offer" | "quote-follow-up" | "appointment-series" | "signature-request";
+                key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian";
                 channel: "EMAIL" | "WHATSAPP";
                 language: "es" | "en";
             };
@@ -48154,7 +48170,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                key: "appointment-reminder" | "appointment-confirmation" | "slot-offer" | "quote-follow-up" | "appointment-series" | "signature-request";
+                key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian";
                 channel: "EMAIL" | "WHATSAPP";
                 language: "es" | "en";
             };
@@ -48198,7 +48214,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                key: "appointment-reminder" | "appointment-confirmation" | "slot-offer" | "quote-follow-up" | "appointment-series" | "signature-request";
+                key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian";
                 channel: "EMAIL" | "WHATSAPP";
                 language: "es" | "en";
             };
@@ -48246,7 +48262,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                key: "appointment-reminder" | "appointment-confirmation" | "slot-offer" | "quote-follow-up" | "appointment-series" | "signature-request";
+                key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian";
                 channel: "EMAIL" | "WHATSAPP";
                 language: "es" | "en";
             };

@@ -42,6 +42,7 @@ function candidate(over: Partial<OpeningCandidate> & { patientId: string }): Ope
     pendingOfferId: null,
     emailBlockedReason: null,
     linkOfferState: null,
+    whatsappText: null,
     ...over,
   };
 }

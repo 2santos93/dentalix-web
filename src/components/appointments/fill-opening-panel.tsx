@@ -12,7 +12,6 @@ import {
   linkOfferChannels,
   listOpeningCandidates,
   moveAppointmentToOpening,
-  offerMessage,
   recordOfferOutcome,
   type OfferOutcome,
   type OpeningCandidate,
@@ -441,10 +440,7 @@ export function FillOpeningPanel({
                     key={keyOf(c)}
                     candidate={c}
                     cap={cap}
-                    slot={slot}
                     clock={clock}
-                    providerName={providerName}
-                    locationName={locationName}
                     // Con el hueco ya aceptado por enlace no queda nada que ofrecer
                     // ni asignar (la agenda ya lo muestra ocupado).
                     canAct={canAct && !acceptedBy}
@@ -496,10 +492,7 @@ type OutcomeMode = 'PHONE' | 'ANSWER';
 interface CandidateRowProps {
   candidate: OpeningCandidate;
   cap: number;
-  slot: OpeningSlot;
   clock: SedeClock;
-  providerName: string;
-  locationName: string;
   canAct: boolean;
   busy: boolean;
   /** DX-435: se puede elegir para la oferta con enlace. */
@@ -516,10 +509,7 @@ interface CandidateRowProps {
 function CandidateRow({
   candidate: c,
   cap,
-  slot,
   clock,
-  providerName,
-  locationName,
   canAct,
   busy,
   selectable,
@@ -539,18 +529,8 @@ function CandidateRow({
   const shownOutcome = outcomeMode === 'PHONE' && capReached ? null : outcomeMode;
   const what = c.appointmentType?.name ?? c.reason;
   const canWhatsApp = !c.whatsappBlocked && c.whatsappPhone !== null;
-  const waHref = c.whatsappPhone
-    ? whatsAppUrl(
-        c.whatsappPhone,
-        offerMessage({
-          firstName: c.patientFirstName,
-          start: slot.start,
-          locationName,
-          providerName,
-          clock,
-        }),
-      )
-    : null;
+  // DX-565-bis: el texto lo compone la API (plantilla de la clínica, idioma del paciente).
+  const waHref = c.whatsappPhone && c.whatsappText ? whatsAppUrl(c.whatsappPhone, c.whatsappText) : null;
   const outcomeGroupId = React.useId();
   const selectId = React.useId();
   const channels = linkOfferChannels(c);
