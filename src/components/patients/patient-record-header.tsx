@@ -94,9 +94,9 @@ interface IdentityItem {
  * un hueco silencioso se escanea mejor que un marcador vacío, y el panel de
  * datos sigue siendo el sitio donde se ve qué falta.
  */
-function identityItems(patient: Patient): IdentityItem[] {
+function identityItems(patient: Patient, today: string | null): IdentityItem[] {
   const items: IdentityItem[] = [];
-  const age = ageFrom(patient.birthDate);
+  const age = ageFrom(patient.birthDate, today);
   if (age !== null) items.push({ key: 'age', text: copy.age(age) });
   const doc = documentText(dtoDocTypeName(patient), patient.docNumber);
   if (doc) items.push({ key: 'doc', text: doc, id: true });
@@ -150,6 +150,11 @@ interface PatientRecordHeaderProps {
   editPrimary?: boolean;
   /** El formato de la sede de la pantalla para el importe del saldo vencido (DX-354); `null` → el chip sin importe. */
   fmt: RegionalFormat | null;
+  /**
+   * DX-336-bis: hoy (`YYYY-MM-DD`) en la zona de la sede de la pantalla (`stamp.today()`), para la
+   * edad. `null` mientras carga o sin zona: la edad se omite, nunca se cuenta con el día del navegador.
+   */
+  today: string | null;
 }
 
 /**
@@ -186,8 +191,9 @@ export function PatientRecordHeader({
   onRetryAttendance,
   editPrimary = true,
   fmt,
+  today,
 }: PatientRecordHeaderProps) {
-  const items = patient ? identityItems(patient) : [];
+  const items = patient ? identityItems(patient, today) : [];
   const alertSeverity = patient ? medicalAlertSeverity(medicalAlerts) : null;
   const alertHeadline = medicalAlerts ? medicalAlertHeadline(medicalAlerts) : null;
   // Con alertas, cada una a la vista; el titular ya dice «Requiere

@@ -21,6 +21,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { DateField } from '@/components/ui/date-field';
 import { DOC_TYPES, docTypeOptionLabel, normalizeDocTypeLabel } from '@/lib/patients/doc-type';
 import { isEmailAddress } from '@/lib/format/email';
+import { useDateLocale } from '@/components/ui/date-locale';
+import { sedeTodayOrNull } from '@/lib/locations/use-sede-time-zone';
 import { DocTypeLabelField, docTypeLabelFieldError } from './doc-type-label-field';
 import { useDocumentTypeNames } from '@/lib/patients/use-document-type-names';
 import {
@@ -114,6 +116,9 @@ export function PatientForm({ token, onCreated, initialDocNumber }: PatientFormP
   const [docType, setDocType] = useState<DocType | ''>('');
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const docTypeNames = useDocumentTypeNames(token);
+  // DX-336-bis: la edad junto a la fecha de nacimiento se cuenta con el «hoy» de la zona de la sede (la del
+  // proveedor de fechas de la app); sin ella, sin edad: nunca el día del navegador.
+  const ageToday = sedeTodayOrNull(useDateLocale().timeZone ?? null);
   const firstNameRef = React.useRef<HTMLInputElement>(null);
   const lastNameRef = React.useRef<HTMLInputElement>(null);
   const docTypeRef = React.useRef<HTMLSelectElement>(null);
@@ -336,7 +341,7 @@ export function PatientForm({ token, onCreated, initialDocNumber }: PatientFormP
             name="birthDate"
             value={birthDate || null}
             onChange={(value) => setBirthDate(value ?? '')}
-            showAge
+            ageToday={ageToday}
           />
         </FormField>
         <FormField htmlFor="patient-sex" label={copy.sexLabel}>

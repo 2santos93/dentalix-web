@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { PatientDataPanel } from './patient-data-panel';
-import { testStamp } from '@/lib/test/stamp';
+import { STAMP_SEDES, testStamp } from '@/lib/test/stamp';
+import { stampPainters } from '@/lib/locations/sede-stamp';
 import { clinicLocation } from '@/lib/test/locations';
 import type { Patient } from '@/lib/patients/patients-api';
 
@@ -38,31 +39,6 @@ function patient(overrides: Partial<Patient> = {}): Patient {
     updatedAt: '2026-01-01T00:00:00.000Z',
     ...overrides,
   };
-}
-
-/**
- * Simula un runtime al oeste de UTC (UTC-5) sin depender de `TZ`:
- * jest.config.ts fija `process.env.TZ = 'UTC'` en el proceso padre, y V8 ya
- * cachea la zona horaria local al arrancar — cambiar `process.env.TZ` desde
- * un test no tiene ningún efecto sobre `Date`. En cambio los getters
- * *locales* (`getFullYear`/`getMonth`/`getDate`) sí se pueden interceptar en
- * `Date.prototype`, así que se reimplementan como si la zona local fuera
- * UTC-5 — igual que el runtime real haría.
- */
-function mockLocalTimezoneAsCaracas() {
-  const OFFSET_MS = 5 * 60 * 60 * 1000; // UTC-5
-  const shifted = (d: Date) => new Date(d.getTime() - OFFSET_MS);
-  jest
-    .spyOn(Date.prototype, 'getFullYear')
-    .mockImplementation(function (this: Date) {
-      return shifted(this).getUTCFullYear();
-    });
-  jest.spyOn(Date.prototype, 'getMonth').mockImplementation(function (this: Date) {
-    return shifted(this).getUTCMonth();
-  });
-  jest.spyOn(Date.prototype, 'getDate').mockImplementation(function (this: Date) {
-    return shifted(this).getUTCDate();
-  });
 }
 
 describe('PatientDataPanel', () => {
@@ -119,16 +95,22 @@ describe('PatientDataPanel', () => {
     expect(screen.queryByText(/(^|[^0])5\/1\/1992/)).not.toBeInTheDocument();
   });
 
-  it('no resta un día a la edad justo antes del cumpleaños, al oeste de UTC', () => {
-    mockLocalTimezoneAsCaracas();
-    // "Hoy" en la sede es 31 de julio (un día antes del cumpleaños); nacido el
-    // 1 de agosto de 2000 todavía no cumple años, la edad correcta es 25. La
-    // implementación anterior leía `birthDate` con getters locales y perdía
-    // el desfase de un día, dando 26.
-    jest.useFakeTimers().setSystemTime(new Date('2026-08-01T04:00:00.000Z'));
-    render(<PatientDataPanel stamp={testStamp()} patient={patient({ birthDate: '2000-08-01T00:00:00.000Z' })} />);
+  it('cuenta la edad con el «hoy» de la sede, no con el del sistema (DX-336-bis)', () => {
+    // 2026-08-01 03:00 UTC: en el sistema (UTC) ya es 1 de agosto, pero en la sede
+    // (Caracas, UTC-4) son las 23:00 del 31 de julio: nacido el 1 de agosto de 2000, aún 25.
+    jest.useFakeTimers().setSystemTime(new Date('2026-08-01T03:00:00.000Z'));
+    const born = patient({ birthDate: '2000-08-01T00:00:00.000Z' });
+    const { rerender } = render(<PatientDataPanel stamp={testStamp([STAMP_SEDES.caracas])} patient={born} />);
     expect(screen.getByText(/25 años/)).toBeInTheDocument();
     expect(screen.queryByText(/26 años/)).not.toBeInTheDocument();
+    // En una sede donde ya es 1 de agosto (Berlín), 26.
+    rerender(<PatientDataPanel stamp={testStamp([STAMP_SEDES.berlin])} patient={born} />);
+    expect(screen.getByText(/26 años/)).toBeInTheDocument();
+  });
+
+  it('sin reloj de sede no muestra edad (nunca la del navegador)', () => {
+    render(<PatientDataPanel stamp={stampPainters(null)} patient={patient({ birthDate: '2000-08-01T00:00:00.000Z' })} />);
+    expect(screen.queryByText(/años/)).not.toBeInTheDocument();
   });
 
   it('oculta por completo un bloque sin datos', () => {

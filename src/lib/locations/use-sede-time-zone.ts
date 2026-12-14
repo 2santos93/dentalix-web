@@ -54,6 +54,14 @@ export function sedeToday(timeZone: string, now: Date = new Date()): string {
 }
 
 /**
+ * Como `sedeToday`, pero `null` sin zona o con una zona que no existe (DX-336-bis): para lo que
+ * se omite en vez de romper la pantalla, como la edad. Nunca cae al día del navegador.
+ */
+export function sedeTodayOrNull(timeZone: string | null, now: Date = new Date()): string | null {
+  return timeZone ? civilDateInZone(now, timeZone) : null;
+}
+
+/**
  * Zona IANA de la sede activa, leída de la API (nunca del navegador ni del
  * país). `loading` mientras carga, para que la pantalla no consulte «hoy» con
  * un día que luego cambie. Si la lista de sedes falla, o la sede no tiene una

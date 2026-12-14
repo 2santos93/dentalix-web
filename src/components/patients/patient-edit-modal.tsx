@@ -20,6 +20,8 @@ import {
 } from '@/lib/patients/doc-type';
 import { DocTypeLabelField, docTypeLabelFieldError } from './doc-type-label-field';
 import { isEmailAddress } from '@/lib/format/email';
+import { useDateLocale } from '@/components/ui/date-locale';
+import { sedeTodayOrNull } from '@/lib/locations/use-sede-time-zone';
 import { isWhatsappMobileError } from '@/lib/patients/communication-api';
 import {
   acquisitionPayload,
@@ -198,6 +200,9 @@ export function PatientEditModal({
   const [phoneError, setPhoneError] = useState<string | null>(null);
   const phoneRef = React.useRef<HTMLInputElement>(null);
   const [sex, setSex] = useState<Patient['sex']>(patient.sex);
+  // DX-336-bis: la edad junto a la fecha de nacimiento se cuenta con el «hoy» de la zona de la sede (la del
+  // proveedor de fechas de la app); sin ella, sin edad: nunca el día del navegador.
+  const ageToday = sedeTodayOrNull(useDateLocale().timeZone ?? null);
   // DX-172: «¿Cómo nos conoció?». El catálogo y el nombre del referente se
   // piden al abrir (el modal está siempre montado en la ficha).
   const patientSources = usePatientSources(token, open);
@@ -388,7 +393,7 @@ export function PatientEditModal({
             id={id}
             value={text[f.key] || null}
             onChange={(value) => setText((prev) => ({ ...prev, [f.key]: value ?? '' }))}
-            showAge={f.key === 'birthDate'}
+            ageToday={f.key === 'birthDate' ? ageToday : undefined}
           />
         </FormField>
       );

@@ -187,9 +187,13 @@ export interface DateFieldProps extends DateBaseProps {
   max?: string;
   /**
    * Fecha de nacimiento: muestra la edad calculada al lado («26 años») como
-   * verificación inmediata de lo escrito.
+   * verificación inmediata de lo escrito, contada el día `ageToday`
+   * (`YYYY-MM-DD`, hoy en la zona de la sede; DX-336-bis). `undefined` = el
+   * campo no muestra edad; `null` = la muestra, pero aún no se sabe qué día es
+   * hoy en la sede (cargando o sin zona) y el hueco queda vacío: nunca se
+   * cuenta con el día del navegador.
    */
-  showAge?: boolean;
+  ageToday?: string | null;
 }
 
 /**
@@ -198,12 +202,13 @@ export interface DateFieldProps extends DateBaseProps {
  * un filtro, `DatePicker`.
  */
 export function DateField(props: DateFieldProps) {
-  const { id, value, onChange, min, max, showAge, label, required, disabled, autoFocus, className } = props;
+  const { id, value, onChange, min, max, ageToday, label, required, disabled, autoFocus, className } = props;
   const date = React.useMemo(() => isoToCalendarDate(value), [value]);
   const [draft, setDraft] = useDayDraft(value, onChange);
   const minValue = React.useMemo(() => isoToCalendarDate(min) ?? undefined, [min]);
   const maxValue = React.useMemo(() => isoToCalendarDate(max) ?? undefined, [max]);
-  const age = showAge ? ageLabel(ageFrom(date ? value : null)) : '';
+  const showAge = ageToday !== undefined;
+  const age = showAge ? ageLabel(ageFrom(date ? value : null, ageToday)) : '';
   return (
     <DateI18n>
       <SegmentKeys>

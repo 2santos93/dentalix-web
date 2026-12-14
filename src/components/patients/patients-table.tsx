@@ -8,6 +8,7 @@ import { initials } from '@/lib/format/initials';
 import { ageFrom } from '@/lib/patients/age';
 import { COVERAGE_EXPIRED_LABEL } from '@/lib/patients/coverage-presentation';
 import type { SedeClock } from '@/lib/locations/sede-clock';
+import { sedeTodayOrNull } from '@/lib/locations/use-sede-time-zone';
 
 // Copy as constants (i18n-ready) — es first, matches the rest of the copy
 // until next-intl wiring lands.
@@ -35,8 +36,8 @@ function fullName(patient: Patient): string {
   return `${patient.firstName} ${patient.lastName}`;
 }
 
-function ageText(patient: Patient): string | null {
-  const years = ageFrom(patient.birthDate);
+function ageText(patient: Patient, today: string | null): string | null {
+  const years = ageFrom(patient.birthDate, today);
   return years === null ? null : copy.age(years);
 }
 
@@ -54,6 +55,8 @@ function Muted({ children }: { children: React.ReactNode }) {
 }
 
 function columns(clock: SedeClock | null): DataListColumn<Patient>[] {
+  // DX-336-bis: la edad se cuenta con el «hoy» de la sede; sin reloj, sin edad (nunca el del navegador).
+  const today = sedeTodayOrNull(clock?.timeZone ?? null);
   return [
     {
       id: 'name',
@@ -73,10 +76,10 @@ function columns(clock: SedeClock | null): DataListColumn<Patient>[] {
       header: copy.colAge,
       mobile: 'trailing',
       numeric: true,
-      cell: (p) => <span className="text-muted">{ageText(p) ?? copy.fallback}</span>,
+      cell: (p) => <span className="text-muted">{ageText(p, today) ?? copy.fallback}</span>,
       // La edad orienta pero no compite con el nombre: muted en la tarjeta.
       mobileCell: (p) => {
-        const text = ageText(p);
+        const text = ageText(p, today);
         return text ? <span className="text-muted">{text}</span> : null;
       },
     },
