@@ -92,6 +92,7 @@ import { ConfirmationLinkPanel } from '@/components/appointments/confirmation-li
 import { WhatsappReplyNotice } from '@/components/whatsapp/whatsapp-reply-notice';
 import { CancellationFeePanel } from '@/components/appointments/cancellation-fee-panel';
 import { AppointmentRemindersPanel } from '@/components/reminders/appointment-reminders-panel';
+import { AppointmentSurveyPanel } from '@/components/satisfaction-surveys/appointment-survey-panel';
 import { AppointmentPostOpPanel } from '@/components/postop/appointment-postop-panel';
 import { AppointmentCertificateAction } from '@/components/certificates/appointment-certificate-action';
 import { AppointmentExternalOrderAction } from '@/components/external-orders/appointment-external-order-action';
@@ -2408,6 +2409,16 @@ function AgendaScreen({ token, clock }: AgendaViewProps & { clock: AgendaClock }
                     />
                   );
                 })()}
+                {/* DX-171: la encuesta de satisfacción, solo en una cita atendida
+                    (estado y envío por WhatsApp; nunca la nota). */}
+                {liveDetailAppointment.status === 'COMPLETED' ? (
+                  <AppointmentSurveyPanel
+                    key={`survey-${liveDetailAppointment.id}`}
+                    token={token}
+                    appointmentId={liveDetailAppointment.id}
+                    clock={clock.of(liveDetailAppointment.locationId)}
+                  />
+                ) : null}
                 {/* DX-026: se relee al reprogramar o cambiar el estado (la API
                     recalcula los pendientes con la hora y el estado vigentes). */}
                 <AppointmentRemindersPanel

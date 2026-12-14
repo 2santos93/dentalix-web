@@ -92,8 +92,8 @@ test.describe('Ajustes › Mensajes (DX-565)', () => {
       await shot(page, 'mensajes-lista', viewport.width);
       await expectNoViolations(page, page.getByRole('main'), `lista ${viewport.width}`);
       // DX-565-bis: + la oferta de hueco sin enlace; DX-565-ter: seis más,
-      // la reserva online en tres (una por estado).
-      await expect(list.getByRole('button', { name: /^Editar «/ })).toHaveCount(15);
+      // la reserva online en tres (una por estado); DX-171: la encuesta de satisfacción.
+      await expect(list.getByRole('button', { name: /^Editar «/ })).toHaveCount(16);
       await expect(list.getByRole('heading', { level: 2 })).toHaveText([
         'Citas',
         'Reserva online',
