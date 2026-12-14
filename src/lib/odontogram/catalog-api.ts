@@ -38,6 +38,8 @@ export interface DentalCatalogItem {
   requiresPostOpCheck?: boolean;
   /** DX-566: días hábiles de la sede entre el procedimiento y la llamada (1–30). */
   postOpCheckAfterDays?: number;
+  /** DX-283-bis: minutos que suele tomar (múltiplo de 5, 5–480); null = sin duración. */
+  durationMinutes?: number | null;
   /**
    * DX-560: descripción para el paciente por idioma (español primero, luego
    * alfabético). Vacía = sin descripción (el paciente lee el nombre del catálogo).
@@ -157,6 +159,8 @@ export interface CreateCatalogItemInput {
   requiresPostOpCheck?: boolean;
   /** DX-566: 1–30 días hábiles; por defecto 1. */
   postOpCheckAfterDays?: number;
+  /** DX-283-bis: minutos (múltiplo de 5, 5–480); `null` la quita; ausente, no cambia. */
+  durationMinutes?: number | null;
   active?: boolean;
   /** DX-455: `null` la desliga; ausente, no cambia. Solo procedimientos. */
   clinicalNoteTemplateId?: string | null;
@@ -195,6 +199,7 @@ export interface UpdateCatalogItemInput {
   allowDiscount?: boolean;
   requiresPostOpCheck?: boolean;
   postOpCheckAfterDays?: number;
+  durationMinutes?: number | null;
   active?: boolean;
   clinicalNoteTemplateId?: string | null;
   patientDescription?: PatientDescriptionEntry[];

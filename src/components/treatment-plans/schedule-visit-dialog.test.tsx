@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import axe from "axe-core";
 import type * as React from "react";
 import { ScheduleVisitDialog } from "./schedule-visit-dialog";
 import { getPatient, type Patient } from "@/lib/patients/patients-api";
@@ -78,7 +79,12 @@ beforeEach(() => {
       truncated: false, defaultHours: false,
     } as Awaited<ReturnType<typeof findOpenings>>);
 });
-function mount(sessionCache = false) {
+type VisitItems = React.ComponentProps<typeof ScheduleVisitDialog>["visit"]["planItems"];
+const ITEMS: VisitItems = [
+  { id: "x", toothNumber: "36", surfaces: [], procedureName: "Endodoncia molar", durationMinutes: null },
+  { id: "y", toothNumber: "", surfaces: [], procedureName: "Control", durationMinutes: null },
+];
+function mount(sessionCache = false, planItems: VisitItems = ITEMS) {
   const Wrapper = sessionCache
     ? ({ children }: { children: React.ReactNode }) => (
         <>{children}</>
@@ -95,11 +101,8 @@ function mount(sessionCache = false) {
         minimumDate: "2027-04-01T05:00:00Z",
         minimumDay: "2027-04-01",
         minDaysAfterPrevious: 90,
-        planItemIds: ["x", "y"],
-        planItems: [
-          { id: "x", toothNumber: "36", surfaces: [], procedureName: "Endodoncia molar" },
-          { id: "y", toothNumber: "", surfaces: [], procedureName: "Control" },
-        ],
+        planItemIds: planItems.map((i) => i.id),
+        planItems,
       }}
       onClose={jest.fn()}
       onCreated={jest.fn()}
@@ -194,4 +197,81 @@ it("DX-283: abrir el diálogo pide una vez paciente, personal y sedes, aunque se
   expect(getPatient).toHaveBeenCalledTimes(1);
   expect(listStaff).toHaveBeenCalledTimes(1);
   expect(listLocations).toHaveBeenCalledTimes(1);
+});
+
+it("DX-283-bis: las caras van en la etiqueta del tratamiento", async () => {
+  mount(false, [
+    { id: "x", toothNumber: "16", surfaces: ["OCCLUSAL", "MESIAL"], procedureName: "Resina", durationMinutes: null },
+  ]);
+  expect(await screen.findByRole("checkbox", { name: "16 · Resina · Mesial, Oclusal" })).toBeChecked();
+});
+
+it("DX-283-bis: sin duración en los procedimientos, 30 min y sin aviso de sugerida", async () => {
+  mount();
+  const duration = await screen.findByLabelText("Duración del hueco");
+  expect(duration).toHaveValue("30");
+  expect(screen.queryByText("Sugerida según los procedimientos")).not.toBeInTheDocument();
+  expect(Array.from((duration as HTMLSelectElement).options).map((o) => o.value)).toEqual([
+    "30", "45", "60", "90", "120",
+  ]);
+});
+
+it("DX-283-bis: sugiere la suma de los procedimientos, redondeada hacia arriba, y la recalcula al desmarcar", async () => {
+  const user = userEvent.setup();
+  mount(false, [
+    { id: "x", toothNumber: "46", surfaces: [], procedureName: "Endodoncia", durationMinutes: 60 },
+    { id: "y", toothNumber: "46", surfaces: [], procedureName: "Corona", durationMinutes: 20 },
+    { id: "z", toothNumber: "", surfaces: [], procedureName: "Control", durationMinutes: null },
+  ]);
+  const duration = await screen.findByLabelText("Duración del hueco");
+  expect(duration).toHaveValue("90");
+  expect(screen.getByText("Sugerida según los procedimientos")).toBeInTheDocument();
+  expect(duration).toHaveAccessibleDescription("Sugerida según los procedimientos");
+  await user.click(screen.getByRole("button", { name: "Buscar hueco" }));
+  await waitFor(() =>
+    expect(findOpenings).toHaveBeenLastCalledWith("tok", expect.objectContaining({ durationMinutes: 90 })),
+  );
+  await user.click(screen.getByRole("checkbox", { name: "46 · Endodoncia" }));
+  expect(duration).toHaveValue("30");
+  // La duración cambió: los huecos de antes ya no valen.
+  expect(screen.queryByRole("region", { name: "Huecos disponibles" })).not.toBeInTheDocument();
+});
+
+it("DX-283-bis: pasada de 120 amplía las opciones hasta 240 y se queda en el tope", async () => {
+  mount(false, [
+    { id: "x", toothNumber: "46", surfaces: [], procedureName: "Cirugía", durationMinutes: 180 },
+    { id: "y", toothNumber: "47", surfaces: [], procedureName: "Cirugía", durationMinutes: 120 },
+  ]);
+  const duration = await screen.findByLabelText("Duración del hueco");
+  expect(duration).toHaveValue("240");
+  expect(Array.from((duration as HTMLSelectElement).options).map((o) => o.value)).toEqual([
+    "30", "45", "60", "90", "120", "150", "180", "210", "240",
+  ]);
+});
+
+it("DX-283-bis: la sugerida se puede cambiar y entonces deja de decir que es sugerida", async () => {
+  const user = userEvent.setup();
+  mount(false, [
+    { id: "x", toothNumber: "46", surfaces: [], procedureName: "Endodoncia", durationMinutes: 45 },
+    { id: "y", toothNumber: "47", surfaces: [], procedureName: "Resina", durationMinutes: 30 },
+  ]);
+  const duration = await screen.findByLabelText("Duración del hueco");
+  expect(duration).toHaveValue("90");
+  await user.selectOptions(duration, "60");
+  expect(duration).toHaveValue("60");
+  expect(screen.queryByText("Sugerida según los procedimientos")).not.toBeInTheDocument();
+  // Elegida a mano, desmarcar no la cambia.
+  await user.click(screen.getByRole("checkbox", { name: "47 · Resina" }));
+  expect(duration).toHaveValue("60");
+});
+
+it("DX-283-bis: axe limpio en el diálogo con la duración sugerida (sin contraste: lo mide la e2e)", async () => {
+  mount(false, [
+    { id: "x", toothNumber: "46", surfaces: ["OCCLUSAL"], procedureName: "Endodoncia", durationMinutes: 90 },
+  ]);
+  await screen.findByText("Sugerida según los procedimientos");
+  const results = await axe.run(screen.getByRole("dialog"), {
+    rules: { "color-contrast": { enabled: false }, region: { enabled: false } },
+  });
+  expect(results.violations.map((v) => ({ id: v.id, nodes: v.nodes.map((n) => n.html) }))).toEqual([]);
 });
