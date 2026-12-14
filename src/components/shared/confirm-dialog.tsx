@@ -40,6 +40,12 @@ interface ConfirmDialogProps {
   closeLabel?: string;
   /** Pantalla completa bajo 640 px (ver `DialogContent`). */
   fullScreenOnMobile?: boolean;
+  /**
+   * `role="alertdialog"` (WAI-ARIA): para una confirmación que interrumpe y
+   * pide respuesta (p. ej. anular un enlace, DX-421). Un clic fuera no la
+   * cierra; Esc y «Cancelar», sí.
+   */
+  alert?: boolean;
 }
 
 /**
@@ -62,6 +68,7 @@ export function ConfirmDialog({
   children,
   closeLabel,
   fullScreenOnMobile,
+  alert = false,
 }: ConfirmDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -70,6 +77,7 @@ export function ConfirmDialog({
         onCloseAutoFocus={onCloseAutoFocus}
         closeLabel={closeLabel}
         fullScreenOnMobile={fullScreenOnMobile}
+        {...(alert ? { role: 'alertdialog', onInteractOutside: (event: Event) => event.preventDefault() } : {})}
       >
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>

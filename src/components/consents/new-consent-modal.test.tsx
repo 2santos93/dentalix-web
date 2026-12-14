@@ -6,14 +6,17 @@ import {
   previewPatientConsent,
   signPatientConsent,
 } from '@/lib/consents/consents-api';
-import { listPlans } from '@/lib/treatment-plans/treatment-plans-api';
+import {
+  getSignatureRequestOptions,
+  type SignatureRequestOptions,
+} from '@/lib/signature-requests/signature-requests-api';
+import { moneyWithCode } from '@/lib/format/sede-number';
 import {
   getPatientResponsibles,
   type PatientResponsibles,
 } from '@/lib/patients/responsible-parties-api';
 import { ApiError } from '@/lib/api/client';
 import { setupUser } from '@/lib/test/user';
-import { PLAN_WITHOUT_OPTIONS } from '../treatment-plans/plan-fixture';
 import { listLocations } from '@/lib/locations/locations-api';
 import { clinicLocation } from '@/lib/test/locations';
 import { dateIn } from '@/lib/test/stamp';
@@ -26,8 +29,9 @@ jest.mock('../../lib/consents/consents-api', () => ({
   previewPatientConsent: jest.fn(),
   signPatientConsent: jest.fn(),
 }));
-jest.mock('../../lib/treatment-plans/treatment-plans-api', () => ({
-  listPlans: jest.fn(),
+jest.mock('../../lib/signature-requests/signature-requests-api', () => ({
+  ...jest.requireActual('../../lib/signature-requests/signature-requests-api'),
+  getSignatureRequestOptions: jest.fn(),
 }));
 jest.mock('../../lib/patients/responsible-parties-api', () => ({
   ...jest.requireActual('../../lib/patients/responsible-parties-api'),
@@ -37,7 +41,18 @@ jest.mock('../../lib/patients/responsible-parties-api', () => ({
 const mockedTemplates = listConsentTemplates as jest.MockedFunction<typeof listConsentTemplates>;
 const mockedPreview = previewPatientConsent as jest.MockedFunction<typeof previewPatientConsent>;
 const mockedSign = signPatientConsent as jest.MockedFunction<typeof signPatientConsent>;
-const mockedPlans = listPlans as jest.MockedFunction<typeof listPlans>;
+const mockedOptions = getSignatureRequestOptions as jest.MockedFunction<typeof getSignatureRequestOptions>;
+type PlanOption = SignatureRequestOptions['plans'][number];
+/** DX-421: los planes del selector salen de `…/signature-requests/options`. */
+function mockPlans(plans: PlanOption[]) {
+  mockedOptions.mockResolvedValue({
+    templates: [],
+    professionals: [],
+    defaultProfessionalId: null,
+    plans,
+    recipient: {} as SignatureRequestOptions['recipient'],
+  });
+}
 const mockedResponsibles = getPatientResponsibles as jest.MockedFunction<
   typeof getPatientResponsibles
 >;
@@ -117,17 +132,15 @@ const template = {
   createdAt: '2026-10-01T00:00:00.000Z',
   updatedAt: '2026-10-01T00:00:00.000Z',
 };
-const plan = {
+const plan: PlanOption = {
   id: 'plan-1',
-  tenantId: 't1',
-  patientId: 'p1',
-  status: 'ACCEPTED' as const,
-  currency: 'USD',
-  notes: null,
-  createdById: null,
-  ...PLAN_WITHOUT_OPTIONS,
+  status: 'ACCEPTED',
+  optionLabel: null,
   createdAt: '2026-09-01T00:00:00.000Z',
-  updatedAt: '2026-09-01T00:00:00.000Z',
+  procedures: ['Endodoncia', 'Corona', 'Implante dental'],
+  procedureCount: 5,
+  total: 810.49,
+  currency: 'USD',
 };
 const preview = {
   templateId: 'tpl-1',
@@ -175,7 +188,7 @@ describe('NewConsentModal', () => {
     jest.clearAllMocks();
     (listLocations as jest.MockedFunction<typeof listLocations>).mockResolvedValue([clinicLocation()]);
     mockedTemplates.mockResolvedValue([template]);
-    mockedPlans.mockResolvedValue([plan, { ...plan, id: 'plan-x', status: 'CANCELLED' }]);
+    mockPlans([plan, { ...plan, id: 'plan-x', status: 'CANCELLED' }]);
     mockedPreview.mockResolvedValue(preview);
     mockedSign.mockResolvedValue({ id: 'c1' } as never);
     mockedResponsibles.mockResolvedValue(responsibles());
@@ -193,7 +206,7 @@ describe('NewConsentModal', () => {
       mockedLocations.mockResolvedValue([clinicLocation({ locale, hourCycle, timeZone })]);
       renderModal();
       const day = regionalFormat({ locale, hourCycle }).date(new Date('2026-09-01T00:00:00.000Z'), timeZone);
-      expect(await screen.findByRole('option', { name: new RegExp(`· ${day.replace(/[./]/g, '\\$&')}$`) })).toBeInTheDocument();
+      expect(await screen.findByRole('option', { name: new RegExp(`· ${day.replace(/[./]/g, '\\$&')} · `) })).toBeInTheDocument();
       cleanup();
       clearSessionStore(); // FE-031: la caché de sesión no pasa a la vista siguiente
     }
@@ -419,5 +432,54 @@ describe('NewConsentModal', () => {
     renderModal();
     expect(await screen.findByText(/no hay plantillas activas/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled();
+  });
+
+  it('DX-421: el plan dice estado, fecha, los 3 primeros procedimientos «y N más» y el total con el formato de la sede', async () => {
+    renderModal();
+    expect(mockedOptions).toHaveBeenCalledWith('tok', 'p1');
+    const caracas = clinicLocation();
+    const fmt = regionalFormat({ locale: caracas.locale!, hourCycle: caracas.hourCycle! });
+    const day = fmt.date(new Date(plan.createdAt), caracas.timeZone!);
+    expect(
+      await screen.findByRole('option', {
+        name: `Aceptado · ${day} · Endodoncia, Corona, Implante dental y 2 más · ${moneyWithCode(810.49, 'USD', fmt)}`,
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it('DX-421: el selector de plan tiene estado de carga, vacío y error con reintento', async () => {
+    const user = setupUser();
+    let resolve: (v: SignatureRequestOptions) => void = () => {};
+    mockedOptions.mockReturnValueOnce(new Promise((r) => (resolve = r)));
+    renderModal();
+    expect(await screen.findByRole('status', { name: 'Cargando planes' })).toBeInTheDocument();
+    resolve({
+      templates: [],
+      professionals: [],
+      defaultProfessionalId: null,
+      plans: [],
+      recipient: {} as SignatureRequestOptions['recipient'],
+    });
+    expect(await screen.findByText('Este paciente no tiene planes de tratamiento.')).toBeInTheDocument();
+    cleanup();
+
+    mockedOptions.mockRejectedValueOnce(new Error('boom'));
+    renderModal();
+    expect(await screen.findByText('Planes no disponibles')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Reintentar' }));
+    expect(await screen.findByRole('option', { name: /Endodoncia/ })).toBeInTheDocument();
+  });
+
+  it('DX-421: el 400 CONSENT_PROFESSIONAL_NOT_ELIGIBLE de la vista previa se explica en español', async () => {
+    const user = setupUser();
+    mockedPreview.mockRejectedValueOnce(
+      new ApiError(400, 'x', { messages: ['x'], code: 'CONSENT_PROFESSIONAL_NOT_ELIGIBLE' }),
+    );
+    renderModal();
+    await chooseTemplate(user);
+    await user.click(screen.getByRole('button', { name: 'Continuar' }));
+    expect(
+      await screen.findByText(/Solo un odontólogo o un administrador activo de la clínica puede firmar/),
+    ).toBeInTheDocument();
   });
 });

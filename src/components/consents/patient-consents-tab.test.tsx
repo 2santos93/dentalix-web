@@ -9,12 +9,17 @@ jest.mock('../../lib/consents/consents-api', () => ({
   listPatientConsents: jest.fn(),
   listConsentTemplates: jest.fn().mockResolvedValue([]),
 }));
-jest.mock('../../lib/treatment-plans/treatment-plans-api', () => ({
-  listPlans: jest.fn().mockResolvedValue([]),
-}));
 jest.mock('../../lib/signature-requests/signature-requests-api', () => ({
   ...jest.requireActual('../../lib/signature-requests/signature-requests-api'),
   listSignatureRequests: jest.fn().mockResolvedValue([]),
+  // DX-421: los planes del modal «Nuevo consentimiento» salen de aquí.
+  getSignatureRequestOptions: jest.fn().mockResolvedValue({
+    templates: [],
+    professionals: [],
+    defaultProfessionalId: null,
+    plans: [],
+    recipient: { allowed: false, reason: 'Sin email' },
+  }),
 }));
 jest.mock('../../lib/locations/locations-api', () => ({
   listLocations: jest.fn().mockResolvedValue([jest.requireActual('../../lib/test/sede-clock').utcSede()]),
@@ -163,5 +168,28 @@ describe('PatientConsentsTab', () => {
     expect(await screen.findByRole('button', { name: /enviar a firmar/i })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /nuevo consentimiento/i })).not.toBeInTheDocument();
     expect(mockedList).not.toHaveBeenCalled();
+  });
+
+  it('DX-421: la asistente lee los consentimientos y envía a firmar, pero no ve «Nuevo consentimiento» y sabe por qué', async () => {
+    mockedList.mockResolvedValue([]);
+    render(<PatientConsentsTab token="tok" patientId="p1" role="ASSISTANT" userId="u-assistant" />);
+    expect(
+      await screen.findByText('Este paciente no tiene consentimientos firmados.'),
+    ).toBeInTheDocument();
+    expect(mockedList).toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: /nuevo consentimiento/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /enviar a firmar/i })).toBeInTheDocument();
+    expect(
+      screen.getByText(/Los consentimientos en la clínica los firman como profesional odontología o administración/),
+    ).toBeInTheDocument();
+  });
+
+  it('DX-421: odontología y administración sí ven «Nuevo consentimiento»', async () => {
+    mockedList.mockResolvedValue([]);
+    for (const role of ['DENTIST', 'ADMIN'] as const) {
+      const { unmount } = render(<PatientConsentsTab token="tok" patientId="p1" role={role} userId="u1" />);
+      expect(await screen.findByRole('button', { name: /nuevo consentimiento/i })).toBeInTheDocument();
+      unmount();
+    }
   });
 });
