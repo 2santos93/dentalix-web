@@ -36,7 +36,7 @@ describe('planOptionLabel (DX-421)', () => {
       const fmt = regionalFormat({ locale, hourCycle: 'h23' });
       const label = planOptionLabel(plan, {
         date: (iso) => fmt.date(new Date(iso), timeZone),
-        money: (amount, currency) => moneyWithCode(amount, currency, fmt),
+        amount: (amount, currency) => moneyWithCode(amount, currency, fmt),
       });
       expect(label).toBe(
         `Aceptado · ${fmt.date(new Date(plan.createdAt), timeZone)} · Endodoncia, Corona, Implante dental y 2 más · ${moneyWithCode(810.49, 'USD', fmt)}`,
@@ -45,7 +45,7 @@ describe('planOptionLabel (DX-421)', () => {
     }
   });
   it('con nombre de alternativa, va delante', () => {
-    const label = planOptionLabel({ ...plan, optionLabel: 'Opción A' }, { date: () => 'D', money: () => 'M' });
+    const label = planOptionLabel({ ...plan, optionLabel: 'Opción A' }, { date: () => 'D', amount: () => 'M' });
     expect(label).toBe('Opción A · Aceptado · D · Endodoncia, Corona, Implante dental y 2 más · M');
   });
 });

@@ -7,7 +7,8 @@ export type SignaturePlanOption = SignatureRequestOptions['plans'][number];
 /** Cómo pinta la pantalla una fecha y un importe: con el formato de la sede (nunca a mano). */
 export interface PlanOptionPainters {
   date(iso: string): string;
-  money(amount: number, currency: string): string;
+  /** El importe con el formato de la sede y el código ISO de su moneda (`moneyWithCode`/`stamp.money`). */
+  amount(amount: number, currency: string): string;
 }
 
 export const planOptionCopy = {
@@ -41,7 +42,7 @@ export function planOptionLabel(plan: SignaturePlanOption, paint: PlanOptionPain
     PLAN_STATUS_LABELS[plan.status],
     paint.date(plan.createdAt),
     planProceduresSummary(plan),
-    paint.money(plan.total, plan.currency),
+    paint.amount(plan.total, plan.currency),
   ]
     .filter(Boolean)
     .join(' · ');

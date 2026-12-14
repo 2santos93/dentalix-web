@@ -72,7 +72,7 @@ const copy = {
   // DX-354b / DX-421: estado, día de creación (en la zona y el formato de la sede de la pantalla),
   // los primeros procedimientos y el total en la moneda del plan, con el formato de la sede.
   planOption: (plan: SignaturePlanOption, stamp: Pick<SedeStamp, 'date' | 'money'>) =>
-    planOptionLabel(plan, { date: (iso) => stamp.date(iso), money: (amount, currency) => stamp.money(amount, currency) }),
+    planOptionLabel(plan, { date: (iso) => stamp.date(iso), amount: (amount, currency) => stamp.money(amount, currency) }),
   previewRegion: 'Texto del consentimiento',
   previewError: 'No pudimos preparar la vista previa.',
   signerLegend: '¿Quién firma?',

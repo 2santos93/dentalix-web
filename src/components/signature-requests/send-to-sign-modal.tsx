@@ -66,7 +66,7 @@ const copy = {
   planOption: (plan: SignaturePlanOption, clock: SedeClock | null) =>
     planOptionLabel(plan, {
       date: (iso) => (clock ? clock.fmt.date(new Date(iso), clock.timeZone) : NO_SEDE_FORMAT),
-      money: (amount, currency) => sedeMoney(amount, currency, clock?.fmt ?? null),
+      amount: (amount, currency) => sedeMoney(amount, currency, clock?.fmt ?? null),
     }),
   recipientHeading: 'Destinatario',
   channel: 'Por correo electrónico',
