@@ -15065,6 +15065,8 @@ export interface components {
              * @default 1
              */
             postOpCheckAfterDays: number;
+            /** @description DX-283-bis: duración del procedimiento en minutos (múltiplo de 5 entre 5 y 480); null = sin duración. «Agendar visita» suma la de los ítems de la visita para sugerir la del hueco. */
+            durationMinutes?: number | null;
             /** @default true */
             active: boolean;
             /**
@@ -15095,6 +15097,8 @@ export interface components {
             requiresPostOpCheck: boolean;
             /** @description DX-566: días HÁBILES de la sede tras el procedimiento en los que se llama. */
             postOpCheckAfterDays: number;
+            /** @description DX-283-bis: duración del procedimiento en minutos (múltiplo de 5); null = sin duración. */
+            durationMinutes: number | null;
             /** @description DX-560: descripción para el paciente por idioma, el español primero y luego en orden alfabético. Vacía = sin descripción: el paciente lee el nombre del catálogo en su idioma. */
             patientDescription: components["schemas"]["PatientDescriptionDto"][];
             /** @description DX-502-ter: moneda del `defaultPrice`, la del catálogo de la clínica; null si no se sabe. Solo la traen las lecturas (`GET /catalog/items`); es la misma en todos los ítems. */
@@ -15142,6 +15146,8 @@ export interface components {
             requiresPostOpCheck?: boolean;
             /** @description DX-566: días HÁBILES de la sede tras el procedimiento en los que se llama (1–30). */
             postOpCheckAfterDays?: number;
+            /** @description DX-283-bis: duración del procedimiento en minutos (múltiplo de 5 entre 5 y 480); null = sin duración. «Agendar visita» suma la de los ítems de la visita para sugerir la del hueco. */
+            durationMinutes?: number | null;
             active?: boolean;
             /**
              * Format: uuid
@@ -21930,6 +21936,8 @@ export interface components {
             toothNumber: string;
             surfaces: ("MESIAL" | "DISTAL" | "OCCLUSAL" | "VESTIBULAR" | "LINGUAL")[];
             procedureName: string;
+            /** @description DX-283-bis: duración del procedimiento del catálogo en minutos; null = sin duración. */
+            durationMinutes: number | null;
         };
         UnscheduledPlanDto: {
             /** Format: uuid */

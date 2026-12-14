@@ -97,8 +97,8 @@ function mount(sessionCache = false) {
         minDaysAfterPrevious: 90,
         planItemIds: ["x", "y"],
         planItems: [
-          { id: "x", toothNumber: "36", surfaces: [], procedureName: "Endodoncia molar" },
-          { id: "y", toothNumber: "", surfaces: [], procedureName: "Control" },
+          { id: "x", toothNumber: "36", surfaces: [], procedureName: "Endodoncia molar", durationMinutes: null },
+          { id: "y", toothNumber: "", surfaces: [], procedureName: "Control", durationMinutes: null },
         ],
       }}
       onClose={jest.fn()}
