@@ -14,10 +14,10 @@ import { apiErrorMessage } from '@/lib/api/error-message';
 import { languageName } from '@/lib/patients/patient-languages';
 import { SectionError } from '@/components/errors/section-error';
 import { SectionSkeleton } from '@/components/shared/async-section';
-import { SettingRow, SettingRows } from '@/components/settings/settings-page';
+import { SettingRow, SettingRows, SettingsSection } from '@/components/settings/settings-page';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { CHANNEL_LABELS, MESSAGE_STATUS_BADGE, messageStatus } from './message-template-labels';
+import { CHANNEL_LABELS, MESSAGE_GROUP_LABELS, MESSAGE_STATUS_BADGE, messageStatus } from './message-template-labels';
 
 /*
  * El editor (modal, pestañas, tooltips, vista previa) llega en su propio trozo
@@ -82,6 +82,20 @@ export function withTemplate(catalog: MessageTemplates, template: MessageTemplat
 }
 
 /**
+ * DX-565-ter: los mensajes por grupo, en el orden en que llegan (la API los
+ * da ya ordenados por grupo).
+ */
+export function groupMessages(messages: MessageEntry[]): { group: MessageEntry['group']; messages: MessageEntry[] }[] {
+  const groups: { group: MessageEntry['group']; messages: MessageEntry[] }[] = [];
+  for (const message of messages) {
+    const last = groups[groups.length - 1];
+    if (last && last.group === message.group) last.messages.push(message);
+    else groups.push({ group: message.group, messages: [message] });
+  }
+  return groups;
+}
+
+/**
  * DX-565: Ajustes › Mensajes. Cada mensaje con sus canales y, por idioma, si
  * sale el texto por defecto o el de la clínica. «Editar» abre el editor.
  */
@@ -124,30 +138,36 @@ export function MessageTemplatesSettings({ token }: { token: string }) {
 
   return (
     <>
-      <SettingRows data-testid="message-templates-list">
-        {catalog.messages.map((message) => (
-          <SettingRow
-            key={message.key}
-            label={message.title}
-            description={
-              <>
-                <span className="block">{message.description}</span>
-                <MessageStatus message={message} />
-              </>
-            }
-          >
-            <Button
-              type="button"
-              variant="secondary"
-              aria-label={copy.editLabel(message.title)}
-              onClick={() => setEditing(message.key)}
-              className="max-sm:w-full"
-            >
-              {copy.edit}
-            </Button>
-          </SettingRow>
+      <div className="flex flex-col gap-8" data-testid="message-templates-list">
+        {groupMessages(catalog.messages).map(({ group, messages }) => (
+          <SettingsSection key={group} title={MESSAGE_GROUP_LABELS[group]}>
+            <SettingRows>
+              {messages.map((message) => (
+                <SettingRow
+                  key={message.key}
+                  label={message.title}
+                  description={
+                    <>
+                      <span className="block">{message.description}</span>
+                      <MessageStatus message={message} />
+                    </>
+                  }
+                >
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    aria-label={copy.editLabel(message.title)}
+                    onClick={() => setEditing(message.key)}
+                    className="max-sm:w-full"
+                  >
+                    {copy.edit}
+                  </Button>
+                </SettingRow>
+              ))}
+            </SettingRows>
+          </SettingsSection>
         ))}
-      </SettingRows>
+      </div>
       {editingMessage ? (
         <MessageTemplateEditor
           token={token}
