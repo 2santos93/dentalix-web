@@ -159,6 +159,83 @@ describe('ConfirmationLinkPanel', () => {
     expect(screen.getByRole('button', { name: 'Copiar enlace' })).toBeEnabled();
   });
 
+  describe('DX-565-quater: el wa.me va a quien da la regla de la API', () => {
+    const MOM_TEXT =
+      'Hola Sofía, te recordamos tu cita del martes, 20 de octubre a las 14:00 con Dra. Pérez en Sede Norte. ' +
+      'Confírmala, cancélala o pide que te llamemos aquí: http://demo.localhost:3001/confirmar/tok_123';
+
+    async function open(body: ReturnType<typeof link> & { whatsappRecipient: unknown }) {
+      create.mockResolvedValueOnce(body);
+      render(<ConfirmationLinkPanel token="jwt" appointment={appointment()} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Enviar confirmación' }));
+    }
+
+    it('al paciente: el botón de siempre, sin texto auxiliar', async () => {
+      await open({
+        ...link(),
+        whatsappRecipient: { recipientKind: 'PATIENT', name: 'Ana', missing: null },
+      });
+      const wa = await screen.findByRole('link', { name: /abrir whatsapp/i });
+      expect(wa).not.toHaveAttribute('aria-describedby');
+      expect(screen.queryByTestId('confirmation-whatsapp-recipient')).not.toBeInTheDocument();
+    });
+
+    it('al responsable: abre su móvil y lo dice, con el copy de «Contestar por WhatsApp»', async () => {
+      await open({
+        ...link('584241112233', MOM_TEXT),
+        whatsappRecipient: { recipientKind: 'RESPONSIBLE', name: 'María', missing: null },
+      });
+      const wa = await screen.findByRole('link', { name: /abrir whatsapp/i });
+      expect(wa.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/584241112233\?text=/);
+      const hint = screen.getByTestId('confirmation-whatsapp-recipient');
+      expect(hint).toHaveTextContent('El mensaje se abre en el WhatsApp de María, quien recibe los avisos del paciente.');
+      expect(wa).toHaveAttribute('aria-describedby', hint.id);
+    });
+
+    it('responsable sin nombre: «quien recibe los avisos del paciente»', async () => {
+      await open({
+        ...link('584241112233', MOM_TEXT),
+        whatsappRecipient: { recipientKind: 'RESPONSIBLE', name: null, missing: null },
+      });
+      expect(await screen.findByTestId('confirmation-whatsapp-recipient')).toHaveTextContent(
+        'El mensaje se abre en el WhatsApp de quien recibe los avisos del paciente.',
+      );
+    });
+
+    it('responsable sin móvil válido: sin wa.me, dice por qué y dónde arreglarlo; copiar sigue', async () => {
+      await open({
+        ...link(null, MOM_TEXT),
+        whatsappRecipient: { recipientKind: 'RESPONSIBLE', name: 'Carmen', missing: 'RESPONSIBLE_NO_MOBILE' },
+      });
+      const wa = await screen.findByRole('button', { name: /abrir whatsapp/i });
+      expect(wa).toBeDisabled();
+      const why = screen.getByTestId('confirmation-whatsapp-unavailable');
+      expect(why).toHaveTextContent(
+        'Carmen, quien recibe los avisos del paciente, no tiene un móvil válido para abrir WhatsApp. Añádelo en la ficha del paciente, en Responsables. También puedes copiar el enlace.',
+      );
+      expect(wa).toHaveAttribute('aria-describedby', why.id);
+      expect(screen.queryByTestId('confirmation-whatsapp-recipient')).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Copiar enlace' })).toBeEnabled();
+    });
+
+    it('paciente sin teléfono (NO_MOBILE): la explicación de siempre', async () => {
+      await open({
+        ...link(null),
+        whatsappRecipient: { recipientKind: 'PATIENT', name: 'Luis', missing: 'NO_MOBILE' },
+      });
+      expect(await screen.findByTestId('confirmation-whatsapp-unavailable')).toHaveTextContent(
+        /^El teléfono del paciente no sirve para WhatsApp/,
+      );
+    });
+
+    it('sin destinatario (la sede no tiene zona): falta el reloj de la sede', async () => {
+      await open({ ...link(null, null), whatsappRecipient: null });
+      expect(await screen.findByTestId('confirmation-whatsapp-unavailable')).toHaveTextContent(
+        /el mensaje no puede decir la hora de la cita/,
+      );
+    });
+  });
+
   it('si el portapapeles no está disponible, lo dice y deja el enlace seleccionado', async () => {
     create.mockResolvedValueOnce(link());
     writeText.mockRejectedValueOnce(new Error('denied'));

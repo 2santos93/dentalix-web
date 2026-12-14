@@ -484,6 +484,66 @@ describe('DX-565-bis: la versión para el responsable de un menor', () => {
   });
 });
 
+/** DX-565-quater: la confirmación por WhatsApp con su versión para el responsable. */
+function catalogWithConfirmationGuardian(): MessageTemplates {
+  const base = catalog();
+  const confirmation = base.messages[1];
+  base.messages[1] = {
+    ...confirmation,
+    guardian: {
+      key: 'appointment-confirmation-guardian',
+      title: 'Confirmación de cita por WhatsApp (responsable de un menor)',
+      description: 'El wa.me de la confirmación de la cita de un menor, en el móvil de quien recibe sus avisos.',
+      channels: [
+        {
+          ...confirmation.channels[0],
+          variables: [
+            ...confirmation.channels[0].variables,
+            { name: 'responsable', description: 'Quien responde por el menor.', sample: 'Carlos' },
+          ],
+        },
+      ],
+    },
+  };
+  return base;
+}
+
+describe('DX-565-quater: la confirmación por WhatsApp al responsable', () => {
+  beforeEach(() => {
+    jest.mocked(listMessageTemplates).mockReset().mockResolvedValue(catalogWithConfirmationGuardian());
+    jest.mocked(previewMessageTemplate).mockReset().mockResolvedValue({
+      channel: 'WHATSAPP',
+      subject: null,
+      html: null,
+      text: 'Hola Ana, confirma aquí: https://example.com/dentalix/vista-previa',
+    });
+    jest.mocked(saveMessageTemplate).mockReset();
+  });
+
+  it('la lista enseña su estado y el editor su pestaña, con los añadidos de la confirmación y la nota del responsable', async () => {
+    render(<MessageTemplatesSettings token="tok" />);
+    const user = setupUser();
+    const status = await screen.findByTestId('message-status-appointment-confirmation-guardian');
+    expect(status).toHaveTextContent('Al responsable de un menor');
+    expect(within(status).getByText('Por defecto')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Editar «Confirmación de cita por WhatsApp»' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Confirmación de cita por WhatsApp' });
+    await user.click(within(dialog).getByRole('tab', { name: copy.audience.GUARDIAN }));
+    const panel = within(dialog).getByRole('tabpanel', { name: copy.audience.GUARDIAN });
+    expect(within(panel).getByText(copy.confirmationExtras)).toBeInTheDocument();
+    expect(within(panel).getByText(copy.guardianVariant)).toBeInTheDocument();
+    expect(within(panel).getByRole('button', { name: 'Insertar {responsable}' })).toBeInTheDocument();
+    await waitFor(() =>
+      expect(previewMessageTemplate).toHaveBeenLastCalledWith(
+        'tok',
+        { key: 'appointment-confirmation-guardian', channel: 'WHATSAPP', language: 'es' },
+        expect.objectContaining({ body: 'Hola {paciente}, confirma aquí: {enlace}' }),
+      ),
+    );
+  });
+});
+
 describe('withTemplate', () => {
   it('DX-565-bis: la clave del responsable actualiza su versión y no la del paciente', () => {
     const base = catalogWithGuardian();
