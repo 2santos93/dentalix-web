@@ -114,6 +114,11 @@ const copy = {
   postOpDaysLabel: 'Días después',
   postOpDaysHint: 'Días hábiles de la sede entre el procedimiento y la llamada (de 1 a 30).',
   postOpDaysInvalid: 'Escribe un número de días entre 1 y 30.',
+  // DX-283-bis: la duración del procedimiento; «Agendar visita» suma la de sus ítems.
+  durationLabel: 'Duración (min)',
+  durationHint:
+    'Opcional. Lo que suele tomar, en múltiplos de 5 (de 5 a 480). Al agendar una visita se suma la de sus procedimientos.',
+  durationInvalid: 'Escribe un múltiplo de 5 entre 5 y 480, o déjalo vacío.',
   submit: 'Crear',
   editSubmit: 'Guardar',
   retry: 'Reintentar',
@@ -184,6 +189,23 @@ function parsePostOpDays(text: string): number | null {
   if (!/^\d{1,2}$/.test(trimmed)) return null;
   const n = Number(trimmed);
   return n >= 1 && n <= 30 ? n : null;
+}
+
+/** DX-283-bis: el 400 de la API sobre la duración. */
+function isDurationError(err: unknown): boolean {
+  return err instanceof ApiError && err.status === 400 && /duración/i.test(apiErrorMessage(err, ''));
+}
+
+/**
+ * DX-283-bis: la duración en minutos, múltiplo de 5 de 5 a 480; `null` si va
+ * vacía; `undefined` si no es válida.
+ */
+export function parseDurationMinutes(text: string): number | null | undefined {
+  const trimmed = text.trim();
+  if (trimmed === '') return null;
+  if (!/^\d{1,3}$/.test(trimmed)) return undefined;
+  const n = Number(trimmed);
+  return n >= 5 && n <= 480 && n % 5 === 0 ? n : undefined;
 }
 
 function isTemplateLinkError(err: unknown): boolean {
@@ -311,6 +333,10 @@ export function CatalogView({ token, initialItemId = null }: CatalogViewProps) {
   const [postOpCheckError, setPostOpCheckError] = useState<string | null>(null);
   const [postOpDaysError, setPostOpDaysError] = useState<string | null>(null);
   const postOpDaysRef = React.useRef<HTMLInputElement>(null);
+  // DX-283-bis: duración del procedimiento en minutos, como texto ('' = sin duración).
+  const [duration, setDuration] = useState('');
+  const [durationError, setDurationError] = useState<string | null>(null);
+  const durationRef = React.useRef<HTMLInputElement>(null);
   // DX-455: '' = sin plantilla.
   const [templateLink, setTemplateLink] = useState('');
   const [templateError, setTemplateError] = useState<string | null>(null);
@@ -488,6 +514,8 @@ export function CatalogView({ token, initialItemId = null }: CatalogViewProps) {
     setPostOpDays('1');
     setPostOpCheckError(null);
     setPostOpDaysError(null);
+    setDuration('');
+    setDurationError(null);
     description.reset([]);
   }
 
@@ -510,6 +538,8 @@ export function CatalogView({ token, initialItemId = null }: CatalogViewProps) {
     setPostOpDays(String(item.postOpCheckAfterDays ?? 1));
     setPostOpCheckError(null);
     setPostOpDaysError(null);
+    setDuration(item.durationMinutes == null ? '' : String(item.durationMinutes));
+    setDurationError(null);
     setTemplateLink(item.clinicalNoteTemplateId ?? '');
     setTemplateError(null);
     description.reset(item.patientDescription);
@@ -545,7 +575,11 @@ export function CatalogView({ token, initialItemId = null }: CatalogViewProps) {
   // fields are omitted (so a blank price/category doesn't send anything) — a
   // known v1 limitation for edit: you can't clear an existing price/category
   // from the UI (the backend partial DTO rejects null for those).
-  function buildPayload(defaultPrice: number | undefined, afterDays: number | null): CreateCatalogItemInput {
+  function buildPayload(
+    defaultPrice: number | undefined,
+    afterDays: number | null,
+    durationMinutes: number | null,
+  ): CreateCatalogItemInput {
     const trimmedCategory = category.trim();
     return {
       code: code.trim(),
@@ -558,12 +592,24 @@ export function CatalogView({ token, initialItemId = null }: CatalogViewProps) {
       // ítem que pasa a diagnóstico pierde el control en la API.
       ...(kind === 'PROCEDURE' ? { requiresPostOpCheck } : {}),
       ...(kind === 'PROCEDURE' && requiresPostOpCheck && afterDays !== null ? { postOpCheckAfterDays: afterDays } : {}),
+      ...durationPatch(durationMinutes),
       ...(defaultPrice !== undefined ? { defaultPrice } : {}),
       ...(trimmedCategory ? { category: trimmedCategory } : {}),
       ...templateLinkPatch(),
       // DX-560: la lista ENTERA (los retirados sin tocar), solo si cambió; un diagnóstico no la manda.
       ...(kind === 'PROCEDURE' && description.changed() ? { patientDescription: description.payload() } : {}),
     };
+  }
+
+  /**
+   * DX-283-bis: la duración solo la lleva un procedimiento; en el alta, si se
+   * escribió; en la edición, si cambió (`null` la quita).
+   */
+  function durationPatch(durationMinutes: number | null): { durationMinutes?: number | null } {
+    if (kind !== 'PROCEDURE') return {};
+    if (!editingItem) return durationMinutes === null ? {} : { durationMinutes };
+    const stored = editingItem.durationMinutes ?? null;
+    return durationMinutes === stored ? {} : { durationMinutes };
   }
 
   /**
@@ -584,6 +630,13 @@ export function CatalogView({ token, initialItemId = null }: CatalogViewProps) {
     setTemplateError(null);
     setPostOpCheckError(null);
     setPostOpDaysError(null);
+    setDurationError(null);
+    const durationMinutes = kind === 'PROCEDURE' ? parseDurationMinutes(duration) : null;
+    if (durationMinutes === undefined) {
+      setDurationError(copy.durationInvalid);
+      durationRef.current?.focus();
+      return;
+    }
     const afterDays = kind === 'PROCEDURE' && requiresPostOpCheck ? parsePostOpDays(postOpDays) : null;
     if (kind === 'PROCEDURE' && requiresPostOpCheck && afterDays === null) {
       setPostOpDaysError(copy.postOpDaysInvalid);
@@ -617,7 +670,7 @@ export function CatalogView({ token, initialItemId = null }: CatalogViewProps) {
     }
     setSaving(true);
     try {
-      const payload = buildPayload(parsedPrice?.ok ? parsedPrice.value : undefined, afterDays);
+      const payload = buildPayload(parsedPrice?.ok ? parsedPrice.value : undefined, afterDays, durationMinutes);
       if (editingItem) {
         await updateCatalogItem(token, editingItem.id, payload);
       } else {
@@ -637,6 +690,10 @@ export function CatalogView({ token, initialItemId = null }: CatalogViewProps) {
         // DX-455: el error de la plantilla va junto a su campo, con el foco.
         setTemplateError(apiErrorMessage(err, fallback));
         templateSelectRef.current?.focus();
+      } else if (kind === 'PROCEDURE' && isDurationError(err)) {
+        // DX-283-bis: el 400 de la duración va junto a su campo.
+        setDurationError(apiErrorMessage(err, fallback));
+        durationRef.current?.focus();
       } else if (isPostOpCheckError(err)) {
         // DX-566: el 400 del control va junto a su campo (los días o la casilla).
         const message = apiErrorMessage(err, fallback);
@@ -944,6 +1001,32 @@ export function CatalogView({ token, initialItemId = null }: CatalogViewProps) {
               />
             </FormField>
           </div>
+
+          {/* DX-283-bis: la duración solo la tiene un procedimiento (lo que se agenda). */}
+          {kind === 'PROCEDURE' ? (
+            <FormField
+              htmlFor="catalog-duration"
+              label={copy.durationLabel}
+              hint={copy.durationHint}
+              error={durationError}
+              className="sm:max-w-56"
+            >
+              <Input
+                ref={durationRef}
+                id="catalog-duration"
+                // Sin min/max/step nativos: el aviso es el nuestro, en español y junto al campo.
+                type="number"
+                inputMode="numeric"
+                value={duration}
+                onChange={(e) => {
+                  setDuration(e.target.value);
+                  setDurationError(null);
+                }}
+                aria-invalid={durationError ? true : undefined}
+                className="tabular-nums"
+              />
+            </FormField>
+          ) : null}
 
           {/* DX-105-bis: un diagnóstico no tiene precio: nada que descontar. */}
           {kind === 'PROCEDURE' ? (

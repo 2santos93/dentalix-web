@@ -18,11 +18,31 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { InlineError } from "@/components/errors/inline-error";
+import { FieldError } from "@/components/errors/field-error";
 import { ScheduleVisitDialog } from "./schedule-visit-dialog";
 
-/** DX-291: un cargo administrativo (inasistencia) no es de ningún diente. */
-function toothLabel(toothNumber: string): string {
-  return toothNumber ? `diente ${toothNumber}` : "sin diente";
+/**
+ * DX-283-bis: «Mover a visita: Endodoncia, diente 46». Sin diente (DX-291: un
+ * cargo administrativo), solo el procedimiento. Si dos ítems se llamarían
+ * igual, el número del ítem en el plan los distingue.
+ */
+export function moveLabels(
+  items: readonly TreatmentPlanItem[],
+  procedureOf: (item: TreatmentPlanItem) => string,
+): Map<string, string> {
+  const base = items.map((item) =>
+    item.toothNumber
+      ? `Mover a visita: ${procedureOf(item)}, diente ${item.toothNumber}`
+      : `Mover a visita: ${procedureOf(item)}`,
+  );
+  const counts = new Map<string, number>();
+  for (const label of base) counts.set(label, (counts.get(label) ?? 0) + 1);
+  return new Map(
+    items.map((item, i) => [
+      item.id,
+      (counts.get(base[i]) ?? 0) > 1 ? `${base[i]}, ítem ${i + 1}` : base[i],
+    ]),
+  );
 }
 export function PlanVisitsBoard({
   token,
@@ -32,6 +52,7 @@ export function PlanVisitsBoard({
   renderItems,
   primaryScheduling = false,
   onSchedulableChange,
+  procedureOf,
 }: {
   token: string;
   plan: TreatmentPlan;
@@ -53,6 +74,8 @@ export function PlanVisitsBoard({
   primaryScheduling?: boolean;
   /** Avisa si hay alguna visita por agendar (la pestaña elige la primaria). */
   onSchedulableChange?: (hasSchedulable: boolean) => void;
+  /** DX-283-bis: el nombre del procedimiento del ítem (del catálogo), para «Mover a visita». */
+  procedureOf: (item: TreatmentPlanItem) => string;
 }) {
   // DX-354b: la fecha mínima sugerida con el formato de la sede; el aviso único es el de la pestaña del plan.
   const stamp = useSedeStamp(token);
@@ -71,6 +94,8 @@ export function PlanVisitsBoard({
   );
   const [schedule, setSchedule] = useState<PlanVisits | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // DX-283-bis: el fallo al cargar las fechas es de UN dato (escalón 2), no del guardado.
+  const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [booking, setBooking] = useState<number | null>(null);
@@ -102,12 +127,11 @@ export function PlanVisitsBoard({
       .then((data) => {
         if (!cancelled) {
           setSchedule(data);
-          setError(null);
+          setLoadFailed(false);
         }
       })
       .catch(() => {
-        if (!cancelled)
-          setError("No pudimos cargar las fechas de las visitas.");
+        if (!cancelled) setLoadFailed(true);
       });
     return () => {
       cancelled = true;
@@ -135,6 +159,7 @@ export function PlanVisitsBoard({
       assignments.some((a) => a.visit === number && a.itemId === i.id),
     );
   const ordered = numbers.flatMap(itemsOf);
+  const moveLabel = moveLabels(plan.items ?? [], procedureOf);
   // La primera visita con ítems pendientes sin cita (solo en ACCEPTED: la API
   // no devuelve `planItemIds` en otro estado).
   const firstSchedulable = numbers.find(
@@ -213,19 +238,29 @@ export function PlanVisitsBoard({
           </Button>
         ) : null}
       </div>
+      {loadFailed ? (
+        <FieldError
+          label="Fechas no disponibles"
+          retryLabel="Reintentar cargar las fechas de las visitas"
+          onRetry={() => setReload((k) => k + 1)}
+          className="h-11 self-start"
+        />
+      ) : null}
       {error ? (
         <InlineError>
           {error}{" "}
           <button
             type="button"
             className="min-h-11 font-medium underline"
-            onClick={() => (dirty ? void save() : setReload((k) => k + 1))}
+            onClick={() => void save()}
           >
             Reintentar
           </button>
         </InlineError>
       ) : null}
       {numbers.length === 0 ? renderItems([], { visit: null, ordered }) : null}
+      {/* La visita es una sección del plan separada por un filete, no una
+          tarjeta dentro de otra (DESIGN.md: «No nested cards»). */}
       {numbers.map((number) => {
         const assignment = assignments.filter((i) => i.visit === number);
         const items = itemsOf(number);
@@ -235,9 +270,9 @@ export function PlanVisitsBoard({
           <section
             key={number}
             aria-label={title}
-            className="min-w-0 rounded-xl border border-border bg-surface"
+            className="flex min-w-0 flex-col gap-4 border-t border-border-subtle pt-5"
           >
-            <div className="flex flex-col gap-4 border-b border-border-subtle p-4">
+            <div className="flex flex-col gap-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h4 className="font-semibold text-ink">{title}</h4>
                 {visit && visit.planItemIds.length > 0 ? (
@@ -311,12 +346,10 @@ export function PlanVisitsBoard({
                       key={item.id}
                       className="flex flex-col gap-1.5 text-sm text-ink"
                     >
-                      Mover a visita: {toothLabel(item.toothNumber)}, ítem{" "}
-                      {(plan.items ?? []).findIndex((i) => i.id === item.id) +
-                        1}
+                      {moveLabel.get(item.id)}
                       <NativeSelect
                         disabled={saving}
-                        aria-label={`Mover a visita: ${toothLabel(item.toothNumber)}, ítem ${(plan.items ?? []).findIndex((i) => i.id === item.id) + 1}`}
+                        aria-label={moveLabel.get(item.id)}
                         name={`visit-item-${item.id}`}
                         value={number}
                         onChange={(e) => move(item.id, Number(e.target.value))}

@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { SectionError } from '@/components/errors/section-error';
 import { PlanVisitsBoard } from './plan-visits-board';
 import { ItemsTable } from './plan-items-table';
-import { copy, feeReferences } from './treatment-plans-tab-copy';
+import { copy, feeReferences, procedureName } from './treatment-plans-tab-copy';
 
 /*
  * DX-117 (FE-021): el bloque de ítems de la pestaña «Plan de tratamiento»: el
@@ -166,6 +166,7 @@ export function PlanItemsSection({
             onChanged={onPlanChanged}
             primaryScheduling={primary === 'scheduleVisit'}
             onSchedulableChange={onSchedulableChange}
+            procedureOf={(item) => procedureName(item, catalogById)}
             renderItems={(visitItems, { visit, ordered }) => (
               <ItemsTable
                 items={visitItems}

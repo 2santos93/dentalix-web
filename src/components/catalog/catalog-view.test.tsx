@@ -988,6 +988,95 @@ describe('CatalogView · control postoperatorio (DX-566)', () => {
   });
 });
 
+describe('CatalogView · duración del procedimiento (DX-283-bis)', () => {
+  const admin = tokenFor('ADMIN', 'u-admin');
+
+  beforeEach(() => {
+    mockedList.mockReset().mockResolvedValue(page([item1]));
+    mockedUpdate.mockReset().mockResolvedValue(item1);
+    mockedCreate.mockReset().mockResolvedValue(item1);
+    mockedLocations.mockReset().mockResolvedValue(clinicIn('VE'));
+    (listCatalogItems as jest.Mock).mockReset().mockResolvedValue([item1]);
+    window.localStorage.clear();
+  });
+
+  it('«Duración (min)» es opcional: vacía no se manda; escrita, sí', async () => {
+    const user = setupUser();
+    render(<CatalogView token={admin} />);
+    await screen.findByRole('table', { name: /catálogo/i });
+    await user.click(screen.getByRole('button', { name: /agregar ítem/i }));
+    const duration = await screen.findByLabelText('Duración (min)');
+    expect(duration).toHaveValue(null);
+    await user.type(screen.getByLabelText('Nombre'), 'Endodoncia molar');
+    await user.type(screen.getByLabelText('Código'), 'ENDO');
+    await user.type(duration, '90');
+    await user.click(screen.getByRole('button', { name: 'Crear' }));
+    await waitFor(() =>
+      expect(mockedCreate).toHaveBeenCalledWith(admin, expect.objectContaining({ durationMinutes: 90 })),
+    );
+  });
+
+  it('sin escribirla, el alta no la manda', async () => {
+    const user = setupUser();
+    render(<CatalogView token={admin} />);
+    await screen.findByRole('table', { name: /catálogo/i });
+    await user.click(screen.getByRole('button', { name: /agregar ítem/i }));
+    await user.type(await screen.findByLabelText('Nombre'), 'Limpieza');
+    await user.type(screen.getByLabelText('Código'), 'LIMP');
+    await user.click(screen.getByRole('button', { name: 'Crear' }));
+    await waitFor(() => expect(mockedCreate).toHaveBeenCalled());
+    expect(mockedCreate.mock.calls[0][1]).not.toHaveProperty('durationMinutes');
+  });
+
+  it('al editar muestra la guardada; vaciarla la quita con null; sin tocarla no se manda', async () => {
+    const user = setupUser();
+    (listCatalogItems as jest.Mock).mockResolvedValue([{ ...item1, durationMinutes: 45 }]);
+    const { unmount } = render(<CatalogView token={admin} initialItemId="c1" />);
+    const duration = await screen.findByLabelText('Duración (min)');
+    expect(duration).toHaveValue(45);
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => expect(mockedUpdate).toHaveBeenCalledTimes(1));
+    expect(mockedUpdate.mock.calls[0][2]).not.toHaveProperty('durationMinutes');
+    unmount();
+
+    render(<CatalogView token={admin} initialItemId="c1" />);
+    const again = await screen.findByLabelText('Duración (min)');
+    await user.clear(again);
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => expect(mockedUpdate).toHaveBeenCalledTimes(2));
+    expect(mockedUpdate.mock.calls[1][2]).toEqual(expect.objectContaining({ durationMinutes: null }));
+  });
+
+  it.each(['7', '0', '485'])('«%s» no guarda y avisa junto al campo', async (value) => {
+    const user = setupUser();
+    render(<CatalogView token={admin} initialItemId="c1" />);
+    const duration = await screen.findByLabelText('Duración (min)');
+    await user.type(duration, value);
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+    expect(await screen.findByText('Escribe un múltiplo de 5 entre 5 y 480, o déjalo vacío.')).toBeInTheDocument();
+    expect(duration).toHaveAttribute('aria-invalid', 'true');
+    expect(mockedUpdate).not.toHaveBeenCalled();
+  });
+
+  it('el 400 de la API sobre la duración va junto a su campo', async () => {
+    const user = setupUser();
+    mockedUpdate.mockRejectedValue(new ApiError(400, 'La duración debe ser un múltiplo de 5 entre 5 y 480 minutos.'));
+    render(<CatalogView token={admin} initialItemId="c1" />);
+    const duration = await screen.findByLabelText('Duración (min)');
+    await user.type(duration, '60');
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+    const error = await screen.findByText('La duración debe ser un múltiplo de 5 entre 5 y 480 minutos.');
+    expect(duration).toHaveAttribute('aria-describedby', expect.stringContaining(error.id));
+  });
+
+  it('un diagnóstico no ofrece duración', async () => {
+    (listCatalogItems as jest.Mock).mockResolvedValue([{ ...item1, kind: 'DIAGNOSIS' }]);
+    render(<CatalogView token={admin} initialItemId="c1" />);
+    await screen.findByRole('dialog');
+    expect(screen.queryByLabelText('Duración (min)')).not.toBeInTheDocument();
+  });
+});
+
 describe('CatalogView · plantilla de evolución del procedimiento (DX-455)', () => {
   const inactiveResin = { ...resinTemplate, active: false };
 
