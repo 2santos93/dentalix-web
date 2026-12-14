@@ -1,9 +1,18 @@
-import type { MessageChannel, MessageLanguageEntry } from '@/lib/message-templates/message-templates-api';
+import type { MessageChannel, MessageGroup, MessageLanguageEntry } from '@/lib/message-templates/message-templates-api';
 
 /** Nombre del canal en pantalla. */
 export const CHANNEL_LABELS: Record<MessageChannel, string> = {
   EMAIL: 'Email',
   WHATSAPP: 'WhatsApp',
+};
+
+/** DX-565-ter: el título de cada grupo de Ajustes › Mensajes. */
+export const MESSAGE_GROUP_LABELS: Record<MessageGroup, string> = {
+  APPOINTMENTS: 'Citas',
+  ONLINE_BOOKING: 'Reserva online',
+  SLOT_OFFERS: 'Huecos libres',
+  PAYMENTS: 'Presupuestos y pagos',
+  DOCUMENTS: 'Documentos e indicaciones',
 };
 
 export const messageStatusCopy = {

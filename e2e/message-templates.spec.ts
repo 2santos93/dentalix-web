@@ -27,6 +27,10 @@ import { tenantOrigin } from './support/urls';
  *    se edita en su pestaña ({responsable} y {paciente} = el menor), con su
  *    estado propio en la lista; la oferta sin enlace se previsualiza como
  *    burbuja, con llaves duplicadas que salen sencillas.
+ * 9. DX-565-ter: los mensajes por grupo (Citas, Reserva online, Huecos
+ *    libres, Presupuestos y pagos, Documentos e indicaciones); la serie no
+ *    guarda sin {fechas} y la vista previa pinta la lista con su rótulo; el
+ *    wa.me del enlace de pago y la copia de la orden se previsualizan.
  */
 const suffix = (process.env.E2E_RUN_SUFFIX ?? randomUUID()).replace(/[^a-z0-9]/gi, '').toLowerCase();
 const subdomain = `mensajes-${suffix}`.slice(0, 40);
@@ -87,8 +91,16 @@ test.describe('Ajustes › Mensajes (DX-565)', () => {
       await expectNoHorizontalScroll(page);
       await shot(page, 'mensajes-lista', viewport.width);
       await expectNoViolations(page, page.getByRole('main'), `lista ${viewport.width}`);
-      // DX-565-bis: + la oferta de hueco sin enlace.
-      await expect(list.getByRole('button', { name: /^Editar «/ })).toHaveCount(7);
+      // DX-565-bis: + la oferta de hueco sin enlace; DX-565-ter: seis más,
+      // la reserva online en tres (una por estado).
+      await expect(list.getByRole('button', { name: /^Editar «/ })).toHaveCount(15);
+      await expect(list.getByRole('heading', { level: 2 })).toHaveText([
+        'Citas',
+        'Reserva online',
+        'Huecos libres',
+        'Presupuestos y pagos',
+        'Documentos e indicaciones',
+      ]);
 
       const dialog = await openReminder(page);
       await expectDialogInsideViewport(page, dialog);
@@ -233,6 +245,59 @@ test.describe('Ajustes › Mensajes (DX-565)', () => {
       const discard = page.getByRole('dialog', { name: 'Descartar los cambios sin guardar' });
       await discard.getByRole('button', { name: 'Descartar y cerrar' }).click();
       await expect(dialog).toHaveCount(0);
+    }
+  });
+
+  test('DX-565-ter: la serie exige {fechas} y pinta la lista; el enlace de pago y la orden por WhatsApp', async ({
+    page,
+  }) => {
+    await loginAs(page, origin, admin.email, password);
+    for (const viewport of VIEWPORTS) {
+      await page.setViewportSize(viewport);
+      const list = await openList(page);
+      await list.getByRole('region', { name: 'Presupuestos y pagos' }).scrollIntoViewIfNeeded();
+      await shot(page, 'mensajes-grupos', viewport.width);
+
+      await list.getByRole('button', { name: /^Editar «Aviso de serie de citas/ }).click();
+      const series = page.getByRole('dialog', { name: /^Aviso de serie de citas/ });
+      const body = series.getByLabel('Texto del mensaje', { exact: true });
+      await expect(body).toHaveValue(/Fechas y horas:\n\{fechas\}$/);
+      await expect(series.getByText(/^\{fechas\} es la lista numerada de las citas/)).toBeVisible();
+      await body.fill('Te esperamos en {clinica}.\n\nApunta tus citas:\n{fechas}');
+      const preview = series.frameLocator('iframe[title="Vista previa del email"]');
+      await expect(preview.getByText('Apunta tus citas:')).toBeVisible({ timeout: 15_000 });
+      await expect(preview.getByText(/^1\. /).first()).toBeVisible();
+      await expectDialogInsideViewport(page, series);
+      await shot(page, 'mensajes-serie-fechas', viewport.width);
+      await expectNoViolations(page, series, `serie ${viewport.width}`);
+      // Sin {fechas} no se guarda: el motivo va junto al texto.
+      await body.fill('Te esperamos en {clinica}.');
+      await series.getByRole('button', { name: 'Guardar' }).click();
+      await expect(series.getByText(/tiene que llevar \{fechas\}/).first()).toBeVisible({ timeout: 15_000 });
+      await page.keyboard.press('Escape');
+      await page
+        .getByRole('dialog', { name: 'Descartar los cambios sin guardar' })
+        .getByRole('button', { name: 'Descartar y cerrar' })
+        .click();
+      await expect(series).toHaveCount(0);
+
+      await list.getByRole('button', { name: 'Editar «Enlace de pago»' }).click();
+      const payment = page.getByRole('dialog', { name: 'Enlace de pago' });
+      await payment.getByRole('tab', { name: 'WhatsApp' }).click();
+      const wa = payment.getByRole('tabpanel', { name: 'WhatsApp' }).getByLabel('Texto del mensaje', { exact: true });
+      await wa.fill('Hola {paciente}, paga en {clinica} aquí: {enlace}');
+      await expect(payment.getByTestId('message-preview-text')).toHaveText(/^Hola Ana, paga en .* aquí: https:\/\//, {
+        timeout: 15_000,
+      });
+      await expectDialogInsideViewport(page, payment);
+      await shot(page, 'mensajes-enlace-pago-whatsapp', viewport.width);
+      await expectNoViolations(page, payment, `enlace de pago ${viewport.width}`);
+      await page.keyboard.press('Escape');
+      await page
+        .getByRole('dialog', { name: 'Descartar los cambios sin guardar' })
+        .getByRole('button', { name: 'Descartar y cerrar' })
+        .click();
+      await expect(payment).toHaveCount(0);
     }
   });
 

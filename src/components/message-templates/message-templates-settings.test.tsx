@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { MessageTemplatesSettings, withTemplate } from './message-templates-settings';
+import { MessageTemplatesSettings, groupMessages, withTemplate } from './message-templates-settings';
 import { messageEditorCopy as copy } from './message-template-editor';
 import {
   listMessageTemplates,
@@ -41,6 +41,7 @@ function catalog(): MessageTemplates {
       {
         key: 'appointment-reminder',
         title: 'Recordatorio de cita',
+        group: 'APPOINTMENTS',
         description: 'El email automático antes de la cita.',
         guardianUsesDefault: true,
         channels: [
@@ -66,6 +67,7 @@ function catalog(): MessageTemplates {
       {
         key: 'appointment-confirmation',
         title: 'Confirmación de cita por WhatsApp',
+        group: 'APPOINTMENTS',
         description: 'El mensaje de «Abrir WhatsApp» del detalle de la cita.',
         guardianUsesDefault: false,
         channels: [
@@ -514,5 +516,77 @@ describe('withTemplate', () => {
     });
     expect(next.messages[0].channels[0].languages.map((l) => l.language)).toEqual(['es']);
     expect(next.messages[1]).toBe(base.messages[1]);
+  });
+});
+
+/** DX-565-ter: el enlace de pago (wa.me y email), en su grupo. */
+function catalogWithPayment(): MessageTemplates {
+  const base = catalog();
+  const confirmation = base.messages[1];
+  base.messages.push({
+    ...confirmation,
+    key: 'payment-link',
+    title: 'Enlace de pago',
+    group: 'PAYMENTS',
+    description: 'Los datos para pagar que se envían al paciente.',
+  });
+  return base;
+}
+
+describe('DX-565-ter: los mensajes por grupo', () => {
+  beforeEach(() => {
+    jest.mocked(listMessageTemplates).mockReset().mockResolvedValue(catalogWithPayment());
+    jest.mocked(previewMessageTemplate).mockReset().mockResolvedValue(EMAIL_PREVIEW);
+  });
+
+  it('cada grupo con su título y sus mensajes debajo, en el orden de la API', async () => {
+    render(<MessageTemplatesSettings token="tok" />);
+    const appointments = await screen.findByRole('region', { name: 'Citas' });
+    const payments = screen.getByRole('region', { name: 'Presupuestos y pagos' });
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
+      'Citas',
+      'Presupuestos y pagos',
+    ]);
+    expect(within(appointments).getByRole('button', { name: 'Editar «Recordatorio de cita»' })).toBeInTheDocument();
+    expect(
+      within(appointments).getByRole('button', { name: 'Editar «Confirmación de cita por WhatsApp»' }),
+    ).toBeInTheDocument();
+    expect(within(payments).getByRole('button', { name: 'Editar «Enlace de pago»' })).toBeInTheDocument();
+    expect(within(payments).queryByText('Recordatorio de cita')).toBeNull();
+  });
+
+  it('la serie: {fechas} obligatoria con su nota en el editor (la lista ya no es fija)', async () => {
+    const base = catalogWithPayment();
+    base.messages[0] = {
+      ...base.messages[0],
+      key: 'appointment-series',
+      title: 'Aviso de una serie de citas',
+      channels: [
+        {
+          ...base.messages[0].channels[0],
+          variables: [
+            ...VARIABLES,
+            { name: 'fechas', description: 'La lista numerada de las citas.', sample: '1. martes 20 de octubre' },
+          ],
+          required: ['fechas'],
+        },
+      ],
+    };
+    jest.mocked(listMessageTemplates).mockResolvedValue(base);
+    render(<MessageTemplatesSettings token="tok" />);
+    const user = setupUser();
+    await user.click(await screen.findByRole('button', { name: 'Editar «Aviso de una serie de citas»' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Aviso de una serie de citas' });
+    expect(within(dialog).getByText(copy.datesList)).toBeInTheDocument();
+    expect(within(dialog).getByText(copy.emailFixed)).not.toHaveTextContent('lista de fechas');
+  });
+
+  it('groupMessages junta los seguidos del mismo grupo sin reordenar', () => {
+    const [a, b, c] = catalogWithPayment().messages;
+    expect(groupMessages([a, b, c]).map((g) => [g.group, g.messages.map((m) => m.key)])).toEqual([
+      ['APPOINTMENTS', ['appointment-reminder', 'appointment-confirmation']],
+      ['PAYMENTS', ['payment-link']],
+    ]);
+    expect(groupMessages([])).toEqual([]);
   });
 });

@@ -53,7 +53,9 @@ export const messageEditorCopy = {
   insert: (name: string) => `Insertar {${name}}`,
   required: 'obligatoria',
   emailFixed:
-    'No se editan: el saludo, el botón con el enlace (el enlace no se escribe aquí), los bloques fijos como la política de cancelación o la lista de fechas, el pie y el enlace para darse de baja.',
+    'No se editan: el saludo, el botón con el enlace (el enlace no se escribe aquí), los bloques fijos como la política de cancelación, el pie y el enlace para darse de baja.',
+  datesList:
+    '{fechas} es la lista numerada de las citas, una por línea. Va sola en su línea; la línea de encima sale en negrita como su título.',
   whatsappFixed: (required: boolean) =>
     required
       ? 'El texto tiene que llevar {enlace}: es donde va el enlace del paciente. No admite otros enlaces ni HTML.'
@@ -701,6 +703,7 @@ function MessageTextPanel({
         <p>{isEmail ? copy.emailFixed : copy.whatsappFixed(required.has('enlace'))}</p>
         {messageKey === 'appointment-confirmation' ? <p>{copy.confirmationExtras}</p> : null}
         {messageKey === 'slot-offer-reply' ? <p>{copy.replyNoLink}</p> : null}
+        {required.has('fechas') ? <p>{copy.datesList}</p> : null}
         {audience === 'GUARDIAN' ? <p>{copy.guardianVariant}</p> : null}
         {guardianUsesDefault ? <p>{copy.guardian}</p> : null}
       </div>

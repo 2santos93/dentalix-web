@@ -20788,7 +20788,7 @@ export interface components {
              * @example paciente
              * @enum {string}
              */
-            name: "paciente" | "clinica" | "sede" | "direccion" | "fecha" | "hora" | "profesional" | "enlace" | "caduca" | "cantidad" | "responsable";
+            name: "paciente" | "clinica" | "sede" | "direccion" | "fecha" | "hora" | "profesional" | "enlace" | "caduca" | "cantidad" | "responsable" | "documento" | "fechas";
             description: string;
             /**
              * @description Valor de la vista previa.
@@ -20833,7 +20833,7 @@ export interface components {
             channel: "EMAIL" | "WHATSAPP";
             variables: components["schemas"]["MessageVariableDto"][];
             /** @description Variables que el texto tiene que llevar (fuera de corchetes). */
-            required: ("paciente" | "clinica" | "sede" | "direccion" | "fecha" | "hora" | "profesional" | "enlace" | "caduca" | "cantidad" | "responsable")[];
+            required: ("paciente" | "clinica" | "sede" | "direccion" | "fecha" | "hora" | "profesional" | "enlace" | "caduca" | "cantidad" | "responsable" | "documento" | "fechas")[];
             /**
              * @description null en WhatsApp.
              * @example 150
@@ -20849,7 +20849,7 @@ export interface components {
              * @example appointment-reminder-guardian
              * @enum {string}
              */
-            key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian";
+            key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested";
             /** @example Recordatorio de cita (responsable de un menor) */
             title: string;
             description: string;
@@ -20857,9 +20857,15 @@ export interface components {
         };
         MessageDto: {
             /** @enum {string} */
-            key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian";
+            key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested";
             /** @example Recordatorio de cita */
             title: string;
+            /**
+             * @description DX-565-ter: el grupo de la lista de Ajustes › Mensajes (citas, reserva online, huecos libres, presupuestos y pagos, documentos). Los mensajes llegan ordenados por grupo, en este orden.
+             * @example APPOINTMENTS
+             * @enum {string}
+             */
+            group: "APPOINTMENTS" | "ONLINE_BOOKING" | "SLOT_OFFERS" | "PAYMENTS" | "DOCUMENTS";
             description: string;
             /** @description Al responsable de un menor le llega siempre el texto por defecto: el mensaje no tiene versión propia para él. false si tiene `guardian`. */
             guardianUsesDefault: boolean;
@@ -20901,7 +20907,7 @@ export interface components {
             /** @description El texto guardado; null = «Por defecto». */
             custom: components["schemas"]["MessageCustomDto"] | null;
             /** @enum {string} */
-            key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian";
+            key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested";
             /** @enum {string} */
             channel: "EMAIL" | "WHATSAPP";
         };
@@ -48117,7 +48123,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian";
+                key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested";
                 channel: "EMAIL" | "WHATSAPP";
                 language: "es" | "en";
             };
@@ -48165,7 +48171,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian";
+                key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested";
                 channel: "EMAIL" | "WHATSAPP";
                 language: "es" | "en";
             };
@@ -48209,7 +48215,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian";
+                key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested";
                 channel: "EMAIL" | "WHATSAPP";
                 language: "es" | "en";
             };
@@ -48257,7 +48263,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian";
+                key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested";
                 channel: "EMAIL" | "WHATSAPP";
                 language: "es" | "en";
             };
