@@ -191,6 +191,9 @@ export const AUDIT_RESOURCE_LABELS: Record<AuditResourceType, string> = {
   CLINIC_EXPORT: 'Exportación de datos',
   // DX-201: tareas internas (alta, edición, notas, cierre y reapertura).
   STAFF_TASK: 'Tarea interna',
+  // DX-192: libro de esterilización (autoclaves, cargas, biológico y paquetes usados en citas).
+  STERILIZER: 'Autoclave',
+  STERILIZATION_LOAD: 'Carga de esterilización',
 };
 
 export const AUDIT_RESOURCE_OPTIONS = Object.keys(AUDIT_RESOURCE_LABELS) as AuditResourceType[];
@@ -442,6 +445,33 @@ const STAFF_TASK_REASONS: Record<string, string> = {
 /** DX-201: el paso de la tarea interna, o null si no es de ella. */
 export function staffTaskDetail(metadata: AuditMetadata): string | null {
   return (metadata.reason && STAFF_TASK_REASONS[metadata.reason]) ?? null;
+}
+
+/**
+ * DX-192: qué pasó en el libro de esterilización. La metadata trae el código de
+ * la carga y el antes y el después; los afectados y los paquetes de una cita
+ * se auditan como consulta con el paciente.
+ */
+const STERILIZATION_REASONS: Record<string, string> = {
+  STERILIZER_CREATED: 'Autoclave añadido',
+  STERILIZER_UPDATED: 'Autoclave cambiado',
+  STERILIZER_DEACTIVATED: 'Autoclave desactivado',
+  STERILIZER_REACTIVATED: 'Autoclave reactivado',
+  STERILIZATION_SETTINGS: 'Frecuencia mínima del indicador biológico cambiada',
+  STERILIZATION_LOAD_CREATED: 'Carga de esterilización registrada',
+  STERILIZATION_LOAD_RELEASED: 'Carga de esterilización liberada',
+  STERILIZATION_LOAD_REJECTED: 'Carga de esterilización rechazada',
+  STERILIZATION_BI_RECORDED: 'Indicador biológico registrado',
+  STERILIZATION_BI_CORRECTED: 'Indicador biológico corregido',
+  STERILIZATION_LOG_EXPORTED: 'Libro de esterilización exportado',
+  STERILIZATION_PACKAGE_USED: 'Paquete esterilizado anotado en la cita',
+  STERILIZATION_PACKAGES_VIEWED: 'Paquetes usados consultados',
+  STERILIZATION_AFFECTED_LIST: 'Lista de afectados por indicador biológico positivo consultada',
+};
+
+/** DX-192: el paso del libro de esterilización, o null si no es de él. */
+export function sterilizationDetail(metadata: AuditMetadata): string | null {
+  return (metadata.reason && STERILIZATION_REASONS[metadata.reason]) ?? null;
 }
 
 /**

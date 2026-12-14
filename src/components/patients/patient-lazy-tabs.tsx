@@ -45,6 +45,11 @@ export const PatientPostOpDeliveries = dynamic(
   () => import('@/components/postop/patient-postop-deliveries').then((m) => m.PatientPostOpDeliveries),
   { ssr: false, loading: () => <SectionSkeleton /> },
 );
+// DX-192: paquetes esterilizados usados en las citas del paciente.
+export const PatientPackageUses = dynamic(
+  () => import('@/components/sterilization/patient-package-uses').then((m) => m.PatientPackageUses),
+  { ssr: false, loading: () => <SectionSkeleton /> },
+);
 export const ClinicalAlertBanner = dynamic(
   () => import('@/components/patients/clinical-alert-banner').then((m) => m.ClinicalAlertBanner),
   { ssr: false },

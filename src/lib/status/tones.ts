@@ -504,7 +504,27 @@ const whatsappMessage = {
   CANCELLED: s('neutral', 'No enviado'),
 } satisfies Presentations<Schemas['WhatsappMessageDto']['status']>;
 
+/**
+ * DX-192: una carga de autoclave. En cuarentena espera una decisión (o el
+ * biológico); liberada se puede usar; rechazada no se usa nunca.
+ */
+const sterilizationLoad = {
+  QUARANTINE: s('warning', 'En cuarentena'),
+  RELEASED: s('success', 'Liberada'),
+  REJECTED: s('danger', 'Rechazada'),
+} satisfies Presentations<Schemas['SterilizationLoadStatus']>;
+
+/** DX-192: el indicador biológico de la carga. Positivo = la carga no era estéril. */
+const sterilizationBi = {
+  NOT_RUN: s('neutral', 'Sin biológico'),
+  PENDING: s('warning', 'En incubación'),
+  NEGATIVE: s('success', 'Negativo'),
+  POSITIVE: s('danger', 'Positivo'),
+} satisfies Presentations<Schemas['SterilizationBiResult']>;
+
 export const STATUS_PRESENTATION = {
+  sterilizationLoad,
+  sterilizationBi,
   whatsappMessage,
   bankReconciliation,
   lead,
