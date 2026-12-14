@@ -1,0 +1,263 @@
+name: E2E otra zona
+
+# DX-336 (G6.2): un subconjunto de la E2E (agenda, caja, receta y recibo) con
+# el NAVEGADOR en Asia/Tokio y locale `ja-JP`, mientras las sedes de la suite
+# siguen en Caracas. La UI tiene que pintar horas, días y formatos de la sede,
+# nunca los del navegador. El proyecto `otra-zona` lo expone playwright.config.ts
+# solo con `E2E_OTHER_ZONE=1`; sin la variable la E2E normal no cambia.
+#
+# Cuándo corre: NO en cada PR (la E2E normal ya va al límite de tiempo por
+# shard; DX-457, DX-485). A diario, en cada push a main, a mano y en los PR que
+# tocan este workflow, la config de Playwright o el reloj y la región de los
+# specs. Un rojo aquí se trata como un rojo de la E2E (README, «La E2E en otra
+# zona horaria»).
+#
+# La hora del nocturno (17:23 UTC) es a propósito: 13:23 en Caracas y 02:23 del
+# día SIGUIENTE en Tokio, así el «hoy» del navegador y el de la sede son días
+# distintos.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - .github/workflows/e2e-otra-zona.yml
+      - playwright.config.ts
+      - e2e/support/clock.ts
+      - e2e/support/regional.ts
+  schedule:
+    - cron: '23 17 * * *'
+  workflow_dispatch:
+    inputs:
+      api_ref:
+        description: Rama, tag o commit de dentalix-api contra el que probar
+        required: false
+        default: main
+
+# Como e2e.yml: solo un push nuevo a un PR cancela la run anterior del PR
+# (DX-292, DX-494); fuera de un PR el grupo es único por run.
+concurrency:
+  group: e2e-otra-zona-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+# Lo mismo que e2e.yml (lo lee scripts/e2e-ci.sh) más E2E_OTHER_ZONE, que
+# deja en la config solo el proyecto `otra-zona`. No se usa ningún secreto.
+env:
+  API_DIR: ${{ github.workspace }}/dentalix-api
+  PG_HOST: localhost
+  PG_PORT: '5432'
+  PG_SUPERUSER: dentalix
+  PG_SUPERPASS: dentalix
+  E2E_DB_NAME: dentalix_test
+  E2E_API_PORT: '3000'
+  E2E_WEB_PORT: '3001'
+  E2E_OTHER_ZONE: '1'
+  NEXT_TELEMETRY_DISABLED: '1'
+
+defaults:
+  run:
+    working-directory: dentalix-web
+
+jobs:
+  playwright:
+    name: Playwright otra zona (Asia/Tokyo, ja-JP; sedes en Caracas)
+    runs-on: ubuntu-24.04
+    # Un solo shard: 7 ficheros, ~20 tests. ~3 min de checkout y Node más la
+    # suma de los topes de los pasos (1+1+1+2+5+15+2+1+5+5+8+35+1+2+2+5+5 = 96).
+    timeout-minutes: 100
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          # Base efímera del job: credenciales SOLO de test, sin valor fuera de él.
+          POSTGRES_USER: dentalix
+          POSTGRES_PASSWORD: dentalix
+          POSTGRES_DB: dentalix_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U dentalix -d dentalix_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: dentalix-web
+          persist-credentials: false
+
+      - name: Checkout de dentalix-api
+        uses: actions/checkout@v5
+        with:
+          repository: 2santos93/dentalix-api
+          ref: ${{ inputs.api_ref || 'main' }}
+          path: dentalix-api
+          persist-credentials: false
+
+      - name: Referencias compartidas con la API
+        run: scripts/e2e-ci.sh sync
+        timeout-minutes: 1
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            dentalix-web/package-lock.json
+            dentalix-api/package-lock.json
+
+      # Caché de Chromium como en e2e.yml (OPS-057): por la versión exacta de
+      # @playwright/test y el SO, sin restore-keys.
+      - name: Versión de Playwright y SO (clave de la caché de navegadores)
+        id: playwright-version
+        timeout-minutes: 1
+        run: |
+          version="$(node -p "require('./package-lock.json').packages['node_modules/@playwright/test']?.version ?? ''")"
+          if ! [[ "${version}" =~ ^[0-9]+\.[0-9]+\.[0-9]+ ]]; then
+            echo "::error title=Versión de Playwright::package-lock.json no tiene node_modules/@playwright/test con una versión exacta (es «${version}»)"
+            exit 1
+          fi
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "os=$(. /etc/os-release && echo "${ID}-${VERSION_ID}")-$(uname -m)" >> "$GITHUB_OUTPUT"
+
+      - name: Navegadores de Playwright (restaurar la caché)
+        id: playwright-cache
+        timeout-minutes: 2
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ steps.playwright-version.outputs.os }}-${{ steps.playwright-version.outputs.version }}
+
+      # Recetas y recibos comprueban el PDF con pdftotext (antes de `setup`).
+      - name: Poppler para verificar PDFs
+        timeout-minutes: 5
+        run: |
+          echo 'Acquire::Retries "3";' | sudo tee /etc/apt/apt.conf.d/80-dentalix-retries >/dev/null
+          for attempt in 1 2 3; do
+            if sudo apt-get install -y --no-install-recommends poppler-utils; then
+              exit 0
+            fi
+            if [[ "${attempt}" -lt 3 ]]; then
+              echo "::warning title=apt (Poppler)::intento ${attempt} de 3 fallido; apt-get update y reintento"
+              sleep $((attempt * 10))
+              sudo apt-get update || true
+            fi
+          done
+          echo "::error title=apt (Poppler)::poppler-utils no se instaló en 3 intentos"
+          exit 1
+
+      - name: Dependencias y Chromium
+        timeout-minutes: 15
+        env:
+          BROWSERS_CACHED: ${{ steps.playwright-cache.outputs.cache-hit }}
+        run: |
+          scripts/e2e-ci.sh setup
+          if [[ "${BROWSERS_CACHED}" == "true" ]]; then
+            install=(install-deps chromium)
+          else
+            install=(install --with-deps chromium)
+          fi
+          for attempt in 1 2 3; do
+            if npx playwright "${install[@]}"; then
+              exit 0
+            fi
+            if [[ "${attempt}" -lt 3 ]]; then
+              echo "::warning title=Chromium de Playwright::intento ${attempt} de 3 fallido (playwright ${install[*]}); reintento"
+              sleep $((attempt * 15))
+            fi
+          done
+          echo "::error title=Chromium de Playwright::playwright ${install[*]} falló en 3 intentos"
+          exit 1
+
+      - name: Navegadores de Playwright (guardar la caché)
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        timeout-minutes: 2
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ steps.playwright-cache.outputs.cache-primary-key }}
+
+      # Que la config exponga SOLO el proyecto `otra-zona` y con specs: si
+      # E2E_OTHER_ZONE dejara de leerse, este job correría la suite entera.
+      - name: Proyecto otra-zona (lista)
+        timeout-minutes: 1
+        run: |
+          E2E_WEB_SERVER=none npx playwright test --list --reporter=list > "${RUNNER_TEMP}/list.txt"
+          cat "${RUNNER_TEMP}/list.txt"
+          projects="$(perl -ne 'print "$1\n" if /^\s+\[([\w-]+)\] › /' "${RUNNER_TEMP}/list.txt" | sort -u)"
+          if [[ "${projects}" != "otra-zona" ]]; then
+            echo "::error title=Proyecto otra-zona::la config expone «${projects//$'\n'/, }» y debe exponer solo otra-zona"
+            exit 1
+          fi
+
+      - name: Base de datos (rol de la app, migrate deploy y siembra)
+        timeout-minutes: 5
+        run: scripts/e2e-ci.sh db
+
+      - name: API (build y start:prod)
+        timeout-minutes: 5
+        run: scripts/e2e-ci.sh api
+
+      - name: Web (next build y next start)
+        timeout-minutes: 8
+        run: scripts/e2e-ci.sh web
+
+      - name: Hora de inicio de Playwright
+        id: playwright-start
+        timeout-minutes: 1
+        run: echo "at=$(date +%s)" >> "$GITHUB_OUTPUT"
+
+      # Sin --reporter: el config en CI da github, list, html y json (el JSON
+      # lo lee la guardia de saltos). Un test rojo pone el job en rojo.
+      - name: Playwright
+        id: playwright
+        timeout-minutes: 35
+        run: scripts/e2e-ci.sh test
+
+      - name: Duración de Playwright
+        if: always() && steps.playwright.outcome != 'skipped'
+        timeout-minutes: 1
+        env:
+          STEP_STARTED_AT: ${{ steps.playwright-start.outputs.at }}
+          DURATION_HINT: Reparte el proyecto otra-zona en shards o acorta su subconjunto (OTHER_ZONE_SPECS de playwright.config.ts).
+        run: scripts/report-step-duration.sh "Playwright otra zona" 35
+
+      - name: Parar los servidores
+        if: always()
+        timeout-minutes: 2
+        run: scripts/e2e-ci.sh stop
+
+      # DX-252 / DX-292: igual que la E2E normal, rojo con tests saltados fuera
+      # de e2e/allowed-skips.json o flaky de más.
+      - name: Sin tests saltados fuera de e2e/allowed-skips.json ni flaky de más
+        if: ${{ !cancelled() && steps.playwright.outcome != 'skipped' }}
+        timeout-minutes: 2
+        run: scripts/e2e-ci.sh skips
+
+      - name: Subir el informe
+        if: always()
+        timeout-minutes: 5
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-otra-zona-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            dentalix-web/playwright-report/
+            dentalix-web/playwright-results.json
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Subir trazas y logs
+        if: always()
+        timeout-minutes: 5
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-otra-zona-${{ github.run_id }}-${{ github.run_attempt }}-trazas
+          path: |
+            dentalix-web/test-results/
+            dentalix-web/.e2e/logs/
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 14
