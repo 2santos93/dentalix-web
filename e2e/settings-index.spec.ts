@@ -113,8 +113,13 @@ async function expectEveryItemReachable(page: Page, menu: Locator, moment: strin
 
   const items = menu.locator('[role="menuitem"], [role="menuitemcheckbox"]');
   const count = await items.count();
-  // Mi perfil, Ajustes, Tema oscuro, Este equipo es compartido (DX-574) y Cerrar sesión.
-  expect(count, `${moment}: ítems del menú`).toBe(5);
+  // Mi perfil, Ajustes, Tema oscuro, Este equipo es compartido (DX-574) y Cerrar
+  // sesión. En el teléfono (< 768 px) además «Tareas», la primera (DX-201): su
+  // contador no cabe en la barra superior y va en este menú.
+  const phone = viewport.width < 768;
+  expect(count, `${moment}: ítems del menú`).toBe(phone ? 6 : 5);
+  if (phone) await expect(items.first(), `${moment}: «Tareas» primero`).toHaveText(/^Tareas\b/);
+  else await expect(menu.getByRole('menuitem', { name: /^Tareas/ }), `${moment}: sin «Tareas»`).toHaveCount(0);
   for (let i = 0; i < count; i++) {
     const rect = await items.nth(i).evaluate((el) => {
       el.scrollIntoView({ block: 'nearest' });

@@ -10678,6 +10678,174 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Bandeja de tareas
+         * @description Mías (`mine`), todas de la sede o completadas (`status=DONE`), con filtros por responsable, vencimiento, paciente y cita. Solo las sedes del usuario (DX-089: la pedida, la de la cabecera o las permitidas) y, si la tarea es de un paciente, con el paciente vivo (la regla de la ficha). Abiertas: primero lo vencido y lo que antes vence (sin fecha al final), la prioridad alta antes; completadas: la última cerrada primero. Deja un `audit_event` VIEW STAFF_TASK (STAFF_TASK_LIST).
+         */
+        get: operations["StaffTasksController_list"];
+        put?: never;
+        /**
+         * Nueva tarea
+         * @description Título, responsable (persona o rol), sede, vencimiento y prioridad; paciente o cita opcionales (la cita fija el paciente y la sede). Nace abierta. Deja un `audit_event` CREATE STAFF_TASK (STAFF_TASK_CREATED, sin el título).
+         */
+        post: operations["StaffTasksController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tasks/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Contador de la cabecera: mis tareas abiertas
+         * @description Abiertas asignadas a mí o a mi rol y, de ellas, las vencidas. Solo números (sin auditoría). Solo las sedes del usuario (DX-089: la pedida, la de la cabecera o las permitidas) y, si la tarea es de un paciente, con el paciente vivo (la regla de la ficha).
+         */
+        get: operations["StaffTasksController_count"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tasks/appointment-flags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Citas con tareas abiertas (icono de la agenda)
+         * @description Citas cuyo inicio cae en [from, to) (como mucho 45 días) con al menos una tarea abierta, y cuántas. Solo ids y números (sin auditoría). Solo las sedes del usuario (DX-089: la pedida, la de la cabecera o las permitidas) y, si la tarea es de un paciente, con el paciente vivo (la regla de la ficha).
+         */
+        get: operations["StaffTasksController_appointmentFlags"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tasks/assignees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Responsables posibles
+         * @description Miembros activos de la clínica que pueden trabajar en la sede (la pedida o la de la cabecera; sin ninguna, todos), por nombre.
+         */
+        get: operations["StaffTasksController_assignees"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tasks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Detalle de una tarea con su hilo de notas
+         * @description Solo las sedes del usuario (DX-089: la pedida, la de la cabecera o las permitidas) y, si la tarea es de un paciente, con el paciente vivo (la regla de la ficha). Deja un `audit_event` VIEW STAFF_TASK (STAFF_TASK_VIEWED).
+         */
+        get: operations["StaffTasksController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Editar una tarea abierta
+         * @description Título, responsable, vencimiento o prioridad. Cerrada: 409 (se reabre antes). Deja un `audit_event` UPDATE STAFF_TASK (STAFF_TASK_UPDATED, con los nombres de los campos).
+         */
+        patch: operations["StaffTasksController_update"];
+        trace?: never;
+    };
+    "/api/v1/tasks/{id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Añadir una nota al hilo
+         * @description Las notas no se editan ni se borran. Abierta o cerrada. Deja un `audit_event` UPDATE STAFF_TASK (STAFF_TASK_NOTE_ADDED, sin el texto).
+         */
+        post: operations["StaffTasksController_addNote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tasks/{id}/done": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cerrar una tarea
+         * @description Queda quién (la sesión) y cuándo (la hora de la BD). Deja un `audit_event` UPDATE STAFF_TASK (STAFF_TASK_DONE, OPEN → DONE).
+         */
+        post: operations["StaffTasksController_done"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tasks/{id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reabrir una tarea cerrada
+         * @description Borra el cierre. Deja un `audit_event` UPDATE STAFF_TASK (STAFF_TASK_REOPENED, DONE → OPEN).
+         */
+        post: operations["StaffTasksController_reopen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/patient-sources": {
         parameters: {
             query?: never;
@@ -12096,7 +12264,7 @@ export interface components {
         /** @enum {string} */
         AuditAction: "VIEW" | "CREATE" | "UPDATE" | "DELETE" | "SIGN" | "VOID" | "LOGIN" | "LOGIN_FAILED" | "PASSWORD_RESET" | "EXPORT" | "PRINT" | "SEND" | "PASSWORD_CHANGE";
         /** @enum {string} */
-        AuditResourceType: "SESSION" | "PATIENT" | "MEDICAL_HISTORY" | "CLINICAL_ENTRY" | "ODONTOGRAM" | "PERIO_EXAM" | "CONSENT" | "DATA_CONSENT" | "PRESCRIPTION" | "TREATMENT_PLAN" | "TREATMENT_PLAN_ITEM" | "PAYMENT" | "PAYMENT_PLAN" | "ACCOUNT_STATEMENT" | "CLINICAL_ENTRY_ADDENDUM" | "APPOINTMENT" | "SCHEDULE_BLOCK" | "WAITLIST_ENTRY" | "STAFF_MEMBER" | "PAYMENT_RECEIPT" | "PAYMENT_RECEIPT_SUMMARY" | "CLINICAL_NOTE_TEMPLATE" | "PATIENT_IMPLANT" | "TENANT_DOMAIN" | "COLLECTION_NOTE" | "PAYMENT_PROMISE" | "DISCOUNT_POLICY" | "WAITLIST_OFFER" | "CASH_SESSION" | "DENTAL_CATALOG_ITEM" | "LOCATION" | "POSTOP_TEMPLATE" | "POSTOP_DELIVERY" | "PATIENT_DOCUMENT" | "MEDICAL_HISTORY_SUBMISSION" | "AGREEMENT" | "PRICE_LIST" | "PROVIDER_SCHEDULE" | "PATIENT_IMPORT_BATCH" | "EXPENSE" | "CANCELLATION_POLICY" | "PAYMENT_ALLOCATION" | "CLINIC_SETTINGS" | "LOCATION_CALENDAR" | "EXCHANGE_RATE" | "STAFF_INVITATION" | "CLINIC" | "PAYMENT_METHOD" | "ANESTHETIC_PRODUCT" | "ANESTHESIA_ADMINISTRATION" | "SEDATION_RECORD" | "CLOSING_QUEUE_DISMISSAL" | "SIGNATURE_REQUEST" | "PATIENT_CREDIT" | "LOCATION_SCHEDULE" | "REMINDER_SETTINGS" | "PRIVACY_POLICY" | "APPOINTMENT_TYPE" | "PAYER" | "CONSENT_TEMPLATE" | "PRESCRIPTION_TEMPLATE" | "INVENTORY_ITEM" | "INVENTORY_MOVEMENT" | "INVENTORY_SUPPLIER" | "CHAIR" | "EQUIPMENT" | "EQUIPMENT_MAINTENANCE" | "PATIENT_RECALL" | "RECALL_CONTACT" | "RECALL_TYPE" | "PATIENT_CERTIFICATE" | "PAYMENT_LINK" | "PAYMENT_REPORT" | "TREATMENT_PLAN_TEMPLATE" | "EXTERNAL_ORDER" | "EXTERNAL_ORDER_TEMPLATE" | "ORTHO_CASE" | "ORTHO_VISIT" | "DENTAL_LAB" | "DENTAL_LAB_ORDER" | "COMMISSION_SETTLEMENT" | "POST_OP_CHECK" | "PATIENT_ACCESS_LINK" | "ONLINE_BOOKING" | "LEAD" | "BANK_ACCOUNT" | "BANK_STATEMENT_IMPORT" | "BANK_RECONCILIATION_MATCH" | "WAITING_ROOM_SCREEN" | "CLINIC_EXPORT";
+        AuditResourceType: "SESSION" | "PATIENT" | "MEDICAL_HISTORY" | "CLINICAL_ENTRY" | "ODONTOGRAM" | "PERIO_EXAM" | "CONSENT" | "DATA_CONSENT" | "PRESCRIPTION" | "TREATMENT_PLAN" | "TREATMENT_PLAN_ITEM" | "PAYMENT" | "PAYMENT_PLAN" | "ACCOUNT_STATEMENT" | "CLINICAL_ENTRY_ADDENDUM" | "APPOINTMENT" | "SCHEDULE_BLOCK" | "WAITLIST_ENTRY" | "STAFF_MEMBER" | "PAYMENT_RECEIPT" | "PAYMENT_RECEIPT_SUMMARY" | "CLINICAL_NOTE_TEMPLATE" | "PATIENT_IMPLANT" | "TENANT_DOMAIN" | "COLLECTION_NOTE" | "PAYMENT_PROMISE" | "DISCOUNT_POLICY" | "WAITLIST_OFFER" | "CASH_SESSION" | "DENTAL_CATALOG_ITEM" | "LOCATION" | "POSTOP_TEMPLATE" | "POSTOP_DELIVERY" | "PATIENT_DOCUMENT" | "MEDICAL_HISTORY_SUBMISSION" | "AGREEMENT" | "PRICE_LIST" | "PROVIDER_SCHEDULE" | "PATIENT_IMPORT_BATCH" | "EXPENSE" | "CANCELLATION_POLICY" | "PAYMENT_ALLOCATION" | "CLINIC_SETTINGS" | "LOCATION_CALENDAR" | "EXCHANGE_RATE" | "STAFF_INVITATION" | "CLINIC" | "PAYMENT_METHOD" | "ANESTHETIC_PRODUCT" | "ANESTHESIA_ADMINISTRATION" | "SEDATION_RECORD" | "CLOSING_QUEUE_DISMISSAL" | "SIGNATURE_REQUEST" | "PATIENT_CREDIT" | "LOCATION_SCHEDULE" | "REMINDER_SETTINGS" | "PRIVACY_POLICY" | "APPOINTMENT_TYPE" | "PAYER" | "CONSENT_TEMPLATE" | "PRESCRIPTION_TEMPLATE" | "INVENTORY_ITEM" | "INVENTORY_MOVEMENT" | "INVENTORY_SUPPLIER" | "CHAIR" | "EQUIPMENT" | "EQUIPMENT_MAINTENANCE" | "PATIENT_RECALL" | "RECALL_CONTACT" | "RECALL_TYPE" | "PATIENT_CERTIFICATE" | "PAYMENT_LINK" | "PAYMENT_REPORT" | "TREATMENT_PLAN_TEMPLATE" | "EXTERNAL_ORDER" | "EXTERNAL_ORDER_TEMPLATE" | "ORTHO_CASE" | "ORTHO_VISIT" | "DENTAL_LAB" | "DENTAL_LAB_ORDER" | "COMMISSION_SETTLEMENT" | "POST_OP_CHECK" | "PATIENT_ACCESS_LINK" | "ONLINE_BOOKING" | "LEAD" | "BANK_ACCOUNT" | "BANK_STATEMENT_IMPORT" | "BANK_RECONCILIATION_MATCH" | "WAITING_ROOM_SCREEN" | "CLINIC_EXPORT" | "STAFF_TASK";
         /**
          * @description Rol con el que actuó (del token). `null` en un login fallido.
          * @enum {string}
@@ -34225,6 +34393,185 @@ export interface components {
             attemptId: string;
             attemptsCount: number;
         };
+        /** @enum {string} */
+        StaffTaskStatus: "OPEN" | "DONE";
+        /** @enum {string} */
+        StaffTaskDueFilter: "overdue" | "today" | "upcoming" | "none";
+        /**
+         * @description Respecto al día de hoy en la sede de la tarea.
+         * @enum {string}
+         */
+        StaffTaskDueState: "none" | "overdue" | "today" | "upcoming";
+        /** @enum {string} */
+        StaffTaskPriority: "NORMAL" | "HIGH";
+        StaffTaskDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            locationId: string;
+            locationName: string;
+            title: string;
+            /** Format: uuid */
+            assigneeUserId: string | null;
+            assigneeName: string | null;
+            assigneeRole: components["schemas"]["ClinicRole"] | null;
+            /** @description AAAA-MM-DD. */
+            dueOn: string | null;
+            /** @description Respecto al día de hoy en la sede de la tarea. */
+            dueState: components["schemas"]["StaffTaskDueState"];
+            priority: components["schemas"]["StaffTaskPriority"];
+            /** Format: uuid */
+            patientId: string | null;
+            patientName: string | null;
+            /** Format: uuid */
+            appointmentId: string | null;
+            /** Format: date-time */
+            appointmentStart: string | null;
+            status: components["schemas"]["StaffTaskStatus"];
+            /** Format: uuid */
+            createdById: string;
+            createdByName: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            doneAt: string | null;
+            /** Format: uuid */
+            doneById: string | null;
+            doneByName: string | null;
+            /** @description Retirada por la supresión de datos del paciente: sin título ni notas, ya no cambia. */
+            suppressed: boolean;
+            notesCount: number;
+        };
+        StaffTaskListDto: {
+            items: components["schemas"]["StaffTaskDto"][];
+            total: number;
+            page: number;
+            pageSize: number;
+        };
+        StaffTaskCountDto: {
+            /** @description Abiertas asignadas a mí o a mi rol. */
+            open: number;
+            /** @description De ellas, vencidas (antes de hoy en su sede). */
+            overdue: number;
+        };
+        StaffTaskAppointmentFlagDto: {
+            /** Format: uuid */
+            appointmentId: string;
+            /** @description Tareas abiertas de la cita. */
+            open: number;
+        };
+        StaffTaskAppointmentFlagsDto: {
+            items: components["schemas"]["StaffTaskAppointmentFlagDto"][];
+        };
+        StaffTaskAssigneeDto: {
+            /** Format: uuid */
+            userId: string;
+            fullName: string;
+            role: components["schemas"]["ClinicRole"];
+        };
+        CreateStaffTaskDto: {
+            /** @description Es un encargo interno, no historia clínica: sin diagnósticos ni datos de salud. */
+            title: string;
+            /**
+             * Format: uuid
+             * @description Responsable: un miembro activo de la clínica con acceso a la sede. Exactamente uno de `assigneeUserId` y `assigneeRole`.
+             */
+            assigneeUserId?: string | null;
+            /** @description Responsable: un rol de la sede (cualquiera con ese rol la ve como suya). */
+            assigneeRole?: components["schemas"]["ClinicRole"] | null;
+            /**
+             * @description Vencimiento: día civil (AAAA-MM-DD) en la zona de la sede.
+             * @example 2027-02-20
+             */
+            dueOn?: string | null;
+            /** @description Sin ella, NORMAL. */
+            priority?: components["schemas"]["StaffTaskPriority"];
+            /**
+             * Format: uuid
+             * @description Sede (403 si no es de las del usuario). Con cita, la de la cita. Sin ella, la sede activa o la primera permitida.
+             */
+            locationId?: string;
+            /**
+             * Format: uuid
+             * @description Paciente (vivo, de la clínica). Con cita, el de la cita.
+             */
+            patientId?: string | null;
+            /**
+             * Format: uuid
+             * @description Cita de la que sale la tarea (fija paciente y sede).
+             */
+            appointmentId?: string | null;
+        };
+        StaffTaskNoteDto: {
+            /** Format: uuid */
+            id: string;
+            body: string;
+            /** Format: uuid */
+            authorId: string;
+            authorName: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        StaffTaskDetailDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            locationId: string;
+            locationName: string;
+            title: string;
+            /** Format: uuid */
+            assigneeUserId: string | null;
+            assigneeName: string | null;
+            assigneeRole: components["schemas"]["ClinicRole"] | null;
+            /** @description AAAA-MM-DD. */
+            dueOn: string | null;
+            /** @description Respecto al día de hoy en la sede de la tarea. */
+            dueState: components["schemas"]["StaffTaskDueState"];
+            priority: components["schemas"]["StaffTaskPriority"];
+            /** Format: uuid */
+            patientId: string | null;
+            patientName: string | null;
+            /** Format: uuid */
+            appointmentId: string | null;
+            /** Format: date-time */
+            appointmentStart: string | null;
+            status: components["schemas"]["StaffTaskStatus"];
+            /** Format: uuid */
+            createdById: string;
+            createdByName: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            doneAt: string | null;
+            /** Format: uuid */
+            doneById: string | null;
+            doneByName: string | null;
+            /** @description Retirada por la supresión de datos del paciente: sin título ni notas, ya no cambia. */
+            suppressed: boolean;
+            notesCount: number;
+            /** @description En orden: la primera arriba. */
+            notes: components["schemas"]["StaffTaskNoteDto"][];
+        };
+        UpdateStaffTaskDto: {
+            /** @description Es un encargo interno, no historia clínica: sin diagnósticos ni datos de salud. */
+            title?: string;
+            /**
+             * Format: uuid
+             * @description Cambiar el responsable: manda `assigneeUserId` o `assigneeRole` (el otro, null o ausente).
+             */
+            assigneeUserId?: string | null;
+            assigneeRole?: components["schemas"]["ClinicRole"] | null;
+            /**
+             * @description AAAA-MM-DD; null quita el vencimiento.
+             * @example 2027-02-20
+             */
+            dueOn?: string | null;
+            priority?: components["schemas"]["StaffTaskPriority"];
+        };
+        AddStaffTaskNoteDto: {
+            /** @description Es un encargo interno, no historia clínica: sin diagnósticos ni datos de salud. */
+            body: string;
+        };
         PatientSourceDto: {
             /** Format: uuid */
             id: string;
@@ -35677,7 +36024,7 @@ export interface components {
             cleared: boolean;
         };
         /** @enum {string} */
-        WorkQueueKey: "CLOSING_QUEUE" | "PAYMENT_REPORTS" | "ANAMNESIS_REVIEW" | "POST_OP_CHECKS" | "LEADS_UNCONTACTED" | "QUOTE_FOLLOW_UP" | "ACCEPTED_UNSCHEDULED" | "WAITLIST" | "RECALL" | "RECEIVABLES" | "LOW_STOCK";
+        WorkQueueKey: "STAFF_TASKS" | "CLOSING_QUEUE" | "PAYMENT_REPORTS" | "ANAMNESIS_REVIEW" | "POST_OP_CHECKS" | "LEADS_UNCONTACTED" | "QUOTE_FOLLOW_UP" | "ACCEPTED_UNSCHEDULED" | "WAITLIST" | "RECALL" | "RECEIVABLES" | "LOW_STOCK";
         WorkQueueOverdueDto: {
             /** @description Código ISO 4217 de 3 letras. */
             currency: string;
@@ -65187,6 +65534,421 @@ export interface operations {
                 content?: never;
             };
             /** @description Este control postoperatorio ya está cerrado: no admite más intentos */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StaffTasksController_list: {
+        parameters: {
+            query?: {
+                /** @description Solo esta sede (403 si no es de las del usuario). Sin ella, la sede activa (X-Location-Id) o todas las que ve el usuario. */
+                locationId?: string;
+                /** @description «Mías»: asignadas a mí o a mi rol (sin persona). */
+                mine?: boolean;
+                status?: components["schemas"]["StaffTaskStatus"];
+                /** @description Vencidas, de hoy, próximas o sin vencimiento, en el día de la sede de cada tarea. */
+                due?: components["schemas"]["StaffTaskDueFilter"];
+                /** @description Responsable (persona). */
+                assigneeUserId?: string;
+                assigneeRole?: components["schemas"]["ClinicRole"];
+                patientId?: string;
+                appointmentId?: string;
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffTaskListDto"];
+                };
+            };
+            /** @description Filtros o paginación inválidos */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sede fuera de las del usuario */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StaffTasksController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateStaffTaskDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffTaskDto"];
+                };
+            };
+            /** @description Título vacío o largo, sin responsable o con los dos, responsable no válido o fecha inválida */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sede fuera de las del usuario */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Paciente o cita no encontrados */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StaffTasksController_count: {
+        parameters: {
+            query?: {
+                /** @description Solo esta sede (403 si no es de las del usuario). Sin ella, la sede activa (X-Location-Id) o todas las que ve el usuario. */
+                locationId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffTaskCountDto"];
+                };
+            };
+            /** @description Sede fuera de las del usuario */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StaffTasksController_appointmentFlags: {
+        parameters: {
+            query: {
+                /** @description Solo esta sede (403 si no es de las del usuario). Sin ella, la sede activa (X-Location-Id) o todas las que ve el usuario. */
+                locationId?: string;
+                /** @description Inicio de la cita desde (incluido). */
+                from: string;
+                /** @description Inicio de la cita hasta (excluido). */
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffTaskAppointmentFlagsDto"];
+                };
+            };
+            /** @description Rango inválido */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sede fuera de las del usuario */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StaffTasksController_assignees: {
+        parameters: {
+            query?: {
+                /** @description Solo esta sede (403 si no es de las del usuario). Sin ella, la sede activa (X-Location-Id) o todas las que ve el usuario. */
+                locationId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffTaskAssigneeDto"][];
+                };
+            };
+            /** @description Sede fuera de las del usuario */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StaffTasksController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffTaskDetailDto"];
+                };
+            };
+            /** @description Sede fuera de las del usuario */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Tarea no encontrada */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StaffTasksController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateStaffTaskDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffTaskDto"];
+                };
+            };
+            /** @description Nada que cambiar o valores inválidos */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sede fuera de las del usuario */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Tarea no encontrada */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description La tarea está cerrada: reábrela para cambiarla. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StaffTasksController_addNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddStaffTaskNoteDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffTaskNoteDto"];
+                };
+            };
+            /** @description Nota vacía o de más de 1000 caracteres */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sede fuera de las del usuario */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Tarea no encontrada */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description La tarea se retiró con la supresión de datos del paciente y ya no admite cambios. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StaffTasksController_done: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffTaskDto"];
+                };
+            };
+            /** @description Sede fuera de las del usuario */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Tarea no encontrada */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description La tarea ya está cerrada. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StaffTasksController_reopen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffTaskDto"];
+                };
+            };
+            /** @description Sede fuera de las del usuario */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Tarea no encontrada */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description La tarea ya está abierta. */
             409: {
                 headers: {
                     [name: string]: unknown;

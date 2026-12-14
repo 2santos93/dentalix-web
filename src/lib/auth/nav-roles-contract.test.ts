@@ -10,6 +10,7 @@ import { INICIO_BLOCKS, canSeeBlock, type InicioBlock } from '@/components/dashb
 import { canHandlePaymentLinks } from '@/lib/payment-links/payment-links-api';
 import { canReconcile } from '@/lib/bank-reconciliation/bank-reconciliation-api';
 import { canManageRecall } from '@/lib/recall/presentation';
+import { TASKS_HREF, canUseStaffTasks } from '@/lib/tasks/tasks-api';
 import { canReviewMajority } from '@/lib/patients/majority-review-api';
 import { canManageDuplicates } from '@/lib/patients/patient-merge-api';
 import { canReadExternalOrders } from '@/lib/external-orders/external-orders-api';
@@ -156,6 +157,12 @@ const CASH_TABS_CONTRACT: Record<string, Contract & { visible: (role: ClinicRole
 // --- Destinos de la paleta ⌘K sin entrada en el menú (command-palette) -----
 const PALETTE_CONTRACT: Record<string, Contract & { visible: (role: ClinicRole) => boolean }> = {
   '/recall': { ...g('GET /recall/due'), visible: canManageRecall },
+  // DX-201: la bandeja de tareas (los cuatro roles), con su contador y el alta.
+  [TASKS_HREF]: {
+    gate: ['GET /tasks'],
+    alsoReads: ['GET /tasks/count', 'GET /tasks/assignees'],
+    visible: canUseStaffTasks,
+  },
   '/patients/mayoria-de-edad': { ...g('GET /patients/coming-of-age'), visible: canReviewMajority },
   '/patients/duplicados': { ...g('GET /patient-duplicates'), visible: canManageDuplicates },
   '/ordenes-sin-resultado': { ...g('GET /external-orders/pending'), visible: canReadExternalOrders },

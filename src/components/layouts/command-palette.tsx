@@ -14,6 +14,7 @@ import { InlineError } from '@/components/errors/inline-error';
 import { cn } from '@/lib/utils';
 import { NEW_APPOINTMENT_EVENT, NEW_APPOINTMENT_PARAM } from '@/lib/ui/new-appointment';
 import { canManageRecall } from '@/lib/recall/presentation';
+import { TASKS_HREF, canUseStaffTasks } from '@/lib/tasks/tasks-api';
 import { canReviewMajority, COMING_OF_AGE_HREF } from '@/lib/patients/majority-review-api';
 import { canManageDuplicates, DUPLICATES_HREF } from '@/lib/patients/patient-merge-api';
 import { canReadExternalOrders, PENDING_EXTERNAL_ORDERS_HREF } from '@/lib/external-orders/external-orders-api';
@@ -31,6 +32,9 @@ const copy = {
   placeholder: 'Buscar pacientes, secciones o acciones…',
   patients: 'Pacientes',
   goTo: 'Ir a',
+  // DX-201: la bandeja de tareas internas (sin entrada en la barra: contador en la cabecera).
+  tasks: 'Tareas',
+  tasksHint: 'Encargos del equipo: mías, de la sede y completadas',
   recall: 'Recall',
   recallHint: 'Pacientes por llamar: control vencido y sin cita',
   comingOfAge: 'Cumplen la mayoría de edad',
@@ -202,6 +206,18 @@ export function CommandPalette({
         hint: copy.myDayHint,
         icon: ListTodo,
         run: () => go('/dashboard#pendientes'),
+      });
+    }
+    // DX-201: «Tareas» tampoco gasta entrada en la barra (presupuesto de 900
+    // px): se llega desde su contador en la cabecera, «Pendientes» y aquí.
+    if (q && canUseStaffTasks(role) && matches(copy.tasks, copy.tasksHint)) {
+      result.push({
+        id: 'nav-tasks',
+        group: 'goto',
+        label: copy.tasks,
+        hint: copy.tasksHint,
+        icon: ListTodo,
+        run: () => go(TASKS_HREF),
       });
     }
     // DX-015: la lista de recall no gasta entrada en la barra (presupuesto de

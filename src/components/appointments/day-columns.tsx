@@ -46,6 +46,7 @@ import { freeGaps } from '@/lib/appointments/opening-candidates';
 import { WantsEarlierChip, wantsEarlierText } from '@/components/appointments/wants-earlier-chip';
 import { OVERBOOKED_LABEL, OverbookedChip, showsOverbooked } from '@/components/appointments/overbooked-chip';
 import { ONLINE_LABEL, OnlineChip } from '@/components/appointments/online-chip';
+import { AppointmentTaskChip } from '@/components/tasks/appointment-task-flags';
 import {
   STATUS_LABELS,
   patientLabel,
@@ -781,6 +782,8 @@ export function DayColumns({
                             <OverbookedChip overbooked={a.overbooked} status={a.status} className="min-w-0 py-0" />{' '}
                             {/* DX-016: la reservó el paciente online. */}
                             <OnlineChip origin={a.origin} className="min-w-0 py-0" />{' '}
+                            {/* DX-201: tareas abiertas de la cita. */}
+                            <AppointmentTaskChip appointmentId={a.id} className="min-w-0 py-0" />{' '}
                             <WantsEarlierChip
                               wantsEarlier={wantsEarlier}
                               earlierWindow={a.earlierWindow}

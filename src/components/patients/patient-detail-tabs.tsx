@@ -17,6 +17,7 @@ export type PatientDetailTabKey =
   | 'lab-orders'
   | 'implants'
   | 'documents'
+  | 'tasks'
   | 'data-consents'
   | 'access-log';
 
@@ -62,6 +63,8 @@ interface PatientDetailTabsProps {
   implantsLabel?: string;
   /** «Documentos» (DX-151): los cuatro roles leen y suben. */
   documentsLabel?: string;
+  /** «Tareas» (DX-201): los cuatro roles; encargos internos, no historia clínica. */
+  tasksLabel?: string;
   /** «Accesos» (DX-009): quién vio o cambió la ficha. Solo ADMIN. */
   accessLogLabel?: string;
 }
@@ -82,6 +85,7 @@ const TAB_ORDER: PatientDetailTabKey[] = [
   'lab-orders',
   'implants',
   'documents',
+  'tasks',
   'data-consents',
   'access-log',
 ];
@@ -131,6 +135,7 @@ export function PatientDetailTabs({
   labOrdersLabel,
   implantsLabel,
   documentsLabel,
+  tasksLabel,
   accessLogLabel,
 }: PatientDetailTabsProps) {
   const labels: Record<PatientDetailTabKey, string | undefined> = {
@@ -149,6 +154,7 @@ export function PatientDetailTabs({
     'lab-orders': labOrdersLabel,
     implants: implantsLabel,
     documents: documentsLabel,
+    tasks: tasksLabel,
     'access-log': accessLogLabel,
   };
   // Las pestañas que de verdad se pintan, en orden: las flechas recorren estas.

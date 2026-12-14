@@ -95,6 +95,8 @@ import { AppointmentRemindersPanel } from '@/components/reminders/appointment-re
 import { AppointmentPostOpPanel } from '@/components/postop/appointment-postop-panel';
 import { AppointmentCertificateAction } from '@/components/certificates/appointment-certificate-action';
 import { AppointmentExternalOrderAction } from '@/components/external-orders/appointment-external-order-action';
+import { AppointmentTasksAction } from '@/components/tasks/appointment-tasks-action';
+import { AppointmentTaskFlagsProvider } from '@/components/tasks/appointment-task-flags';
 import { AnamnesisLinkPanel } from '@/components/anamnesis/anamnesis-link-panel';
 import { canDeliverPostOp, postOpPanelMode } from '@/lib/postop/postop-api';
 import { NewEvolutionModal } from '@/components/clinical-notes/new-evolution-modal';
@@ -1609,6 +1611,8 @@ function AgendaScreen({ token, clock }: AgendaViewProps & { clock: AgendaClock }
   const counterClass = 'rounded-full bg-surface-active px-1.5 text-xs font-semibold tabular-nums text-ink';
 
   return (
+    // DX-201: el icono de las citas con tareas abiertas, para todas las vistas.
+    <AppointmentTaskFlagsProvider token={token} appointments={appointments}>
     <div className="flex flex-col gap-5">
       {/* Barra de la agenda. Fila 1: vista · ‹ › Hoy · fecha · periodo (en el
           teléfono, también «Nueva cita»). Fila 2, la barra de filtros: el filtro
@@ -2335,6 +2339,13 @@ function AgendaScreen({ token, clock }: AgendaViewProps & { clock: AgendaClock }
                 <AppointmentCertificateAction key={`cert-${liveDetailAppointment.id}`} token={token} appointment={liveDetailAppointment} />
                 {/* DX-572: orden de estudios o referencia desde la cita (DENTIST y ADMIN). */}
                 <AppointmentExternalOrderAction key={`order-${liveDetailAppointment.id}`} token={token} appointment={liveDetailAppointment} />
+                {/* DX-201: tareas internas de la cita y «Nueva tarea» (los cuatro roles). */}
+                <AppointmentTasksAction
+                  key={`tasks-${liveDetailAppointment.id}`}
+                  token={token}
+                  appointment={liveDetailAppointment}
+                  patientName={patientLabel(liveDetailAppointment)}
+                />
                 {/* DX-291: «Generar cargo» y «Condonar» en una inasistencia o
                     una cancelación tardía (ADMIN y RECEPTION; el servidor
                     dice si este usuario puede decidir). */}
@@ -2613,5 +2624,6 @@ function AgendaScreen({ token, clock }: AgendaViewProps & { clock: AgendaClock }
         error={removeBlockError}
       />
     </div>
+    </AppointmentTaskFlagsProvider>
   );
 }

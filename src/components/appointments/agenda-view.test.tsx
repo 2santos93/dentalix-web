@@ -79,6 +79,12 @@ jest.mock('../../lib/appointments/appointments-api', () => ({
 // DX-567: la tira «Agendado» pide su propio endpoint (solo ADMIN, DENTIST y
 // FINANCIAL_REPORTS_VIEW): no entra en los conteos de `listAppointments`.
 // DX-562: cancelar o mover «esta y las siguientes».
+// DX-201: las tareas de la cita y los iconos de la agenda tienen sus tests.
+jest.mock('../../lib/tasks/tasks-api', () => ({
+  ...jest.requireActual('../../lib/tasks/tasks-api'),
+  listStaffTasks: jest.fn().mockResolvedValue({ items: [], total: 0, page: 1, pageSize: 10 }),
+  getAppointmentTaskFlags: jest.fn().mockResolvedValue({ items: [] }),
+}));
 jest.mock('../../lib/appointments/appointment-series-api', () => ({
   ...jest.requireActual('../../lib/appointments/appointment-series-api'),
   cancelAppointmentSeries: jest.fn(),
