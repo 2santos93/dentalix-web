@@ -4495,7 +4495,7 @@ export interface paths {
         put?: never;
         /**
          * Genera (o reenvía) el enlace de confirmación de la cita; el anterior deja de valer
-         * @description DX-361: queda en la auditoría como UPDATE de APPOINTMENT (la cita), origen STAFF y `reason` CONFIRMATION_LINK_CREATED, o CONFIRMATION_LINK_RESENT si la cita ya tenía un enlace enviado. Sin el token ni la URL. DX-290: si la sede envía la anamnesis con el recordatorio y el paciente es nuevo o su anamnesis caduca el día de la cita, también emite su enlace de anamnesis (`anamnesisUrl`, para el mensaje de WhatsApp) si no tiene ya uno vivo; con uno vivo no emite otro ni lo anula (`anamnesisPending`) y lo audita como CREATE de MEDICAL_HISTORY_SUBMISSION (ANAMNESIS_LINK_CREATED).
+         * @description DX-361: queda en la auditoría como UPDATE de APPOINTMENT (la cita), origen STAFF y `reason` CONFIRMATION_LINK_CREATED, o CONFIRMATION_LINK_RESENT si la cita ya tenía un enlace enviado. Sin el token ni la URL. DX-290: si la sede envía la anamnesis con el recordatorio y el paciente es nuevo o su anamnesis caduca el día de la cita, también emite su enlace de anamnesis (`anamnesisUrl`, para el mensaje de WhatsApp) si no tiene ya uno vivo; con uno vivo no emite otro ni lo anula (`anamnesisPending`) y lo audita como CREATE de MEDICAL_HISTORY_SUBMISSION (ANAMNESIS_LINK_CREATED). DX-565-quater: el wa.me (`whatsappPhone`) va al móvil que da la regla de destinatario del WhatsApp (DX-126-ter/DX-203): el del responsable de avisos si lo hay, con la variante «appointment-confirmation-guardian» del texto; si no, el del paciente. Sin móvil válido, `whatsappPhone` es null y `whatsappRecipient.missing` dice por qué; el enlace de confirmación se emite igual.
          */
         post: operations["ConfirmationLinksController_create"];
         delete?: never;
@@ -20849,7 +20849,7 @@ export interface components {
              * @example appointment-reminder-guardian
              * @enum {string}
              */
-            key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested";
+            key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "appointment-confirmation-guardian" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested";
             /** @example Recordatorio de cita (responsable de un menor) */
             title: string;
             description: string;
@@ -20857,7 +20857,7 @@ export interface components {
         };
         MessageDto: {
             /** @enum {string} */
-            key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested";
+            key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "appointment-confirmation-guardian" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested";
             /** @example Recordatorio de cita */
             title: string;
             /**
@@ -20907,7 +20907,7 @@ export interface components {
             /** @description El texto guardado; null = «Por defecto». */
             custom: components["schemas"]["MessageCustomDto"] | null;
             /** @enum {string} */
-            key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested";
+            key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "appointment-confirmation-guardian" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested";
             /** @enum {string} */
             channel: "EMAIL" | "WHATSAPP";
         };
@@ -21260,6 +21260,23 @@ export interface components {
             /** @description Solicitudes online por revisar en las sedes permitidas. */
             pending: number;
         };
+        ConfirmationWhatsappRecipientDto: {
+            /**
+             * @description PATIENT: al propio paciente. RESPONSIBLE: a su responsable de avisos (DX-203); el mensaje es la variante «appointment-confirmation-guardian»
+             * @enum {string}
+             */
+            recipientKind: "PATIENT" | "RESPONSIBLE";
+            /**
+             * @description Nombre de pila de quien recibe el mensaje (nunca el apellido)
+             * @example María
+             */
+            name: string | null;
+            /**
+             * @description Por qué no hay wa.me (`whatsappPhone` null), con los códigos de DX-126-ter: NO_MOBILE (el paciente no tiene un teléfono válido) o RESPONSIBLE_NO_MOBILE (su responsable de avisos no tiene móvil válido: nunca se usa el del menor); null si lo hay
+             * @enum {string|null}
+             */
+            missing: "NO_MOBILE" | "RESPONSIBLE_NO_MOBILE" | null;
+        };
         /**
          * @description DX-354: reloj de la sede de la cita, en crudo. null si la sede no lo tiene: la página pinta «—» y pide llamar a la clínica.
          * @enum {string}
@@ -21317,9 +21334,11 @@ export interface components {
              * @description Inicio de la cita.
              */
             expiresAt: string;
-            /** @description Teléfono del paciente en E.164 sin "+", listo para https://wa.me/<número>. null si no hay uno utilizable. */
+            /** @description DX-565-quater: el móvil al que se abre el wa.me, en E.164 sin "+", listo para https://wa.me/<número>: el del responsable de avisos si lo hay (la regla de DX-126-ter); si no, el teléfono del paciente. null si no hay uno utilizable (ver `whatsappRecipient.missing`). */
             whatsappPhone: string | null;
-            /** @description DX-565: el mensaje prellenado de WhatsApp ya compuesto, en el idioma del paciente (la plantilla «Confirmación de cita por WhatsApp» de la clínica o el de siempre) con el cuestionario de salud y «Antes de tu cita» detrás; hasta 1500 caracteres. La web lo usa tal cual: `https://wa.me/<whatsappPhone>?text=<encodeURIComponent(whatsappText)>`. null si la sede de la cita no tiene zona, formato y reloj. */
+            /** @description DX-565-quater: a quién va el wa.me y, sin él, por qué. null si la sede no tiene zona válida (no se puede contar la edad del paciente). */
+            whatsappRecipient: components["schemas"]["ConfirmationWhatsappRecipientDto"] | null;
+            /** @description DX-565: el mensaje prellenado de WhatsApp ya compuesto, en el idioma del paciente (la plantilla «Confirmación de cita por WhatsApp» de la clínica o el de siempre; DX-565-quater: si va al responsable, su variante) con el cuestionario de salud y «Antes de tu cita» detrás; hasta 1500 caracteres. La web lo usa tal cual: `https://wa.me/<whatsappPhone>?text=<encodeURIComponent(whatsappText)>`. null si la sede de la cita no tiene zona, formato y reloj. */
             whatsappText: string | null;
             appointment: components["schemas"]["PublicConfirmationAppointmentDto"];
             /** @description DX-290: enlace de un solo uso al cuestionario de salud, para el mismo mensaje, si la sede envía la anamnesis con el recordatorio y el paciente es nuevo o su anamnesis caduca el día de la cita. Contiene el token en claro: se entrega solo aquí. null si no toca. */
@@ -48123,7 +48142,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested";
+                key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "appointment-confirmation-guardian" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested";
                 channel: "EMAIL" | "WHATSAPP";
                 language: "es" | "en";
             };
@@ -48171,7 +48190,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested";
+                key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "appointment-confirmation-guardian" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested";
                 channel: "EMAIL" | "WHATSAPP";
                 language: "es" | "en";
             };
@@ -48215,7 +48234,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested";
+                key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "appointment-confirmation-guardian" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested";
                 channel: "EMAIL" | "WHATSAPP";
                 language: "es" | "en";
             };
@@ -48263,7 +48282,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested";
+                key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "appointment-confirmation-guardian" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested";
                 channel: "EMAIL" | "WHATSAPP";
                 language: "es" | "en";
             };

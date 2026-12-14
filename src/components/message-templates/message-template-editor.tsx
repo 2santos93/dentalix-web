@@ -130,6 +130,13 @@ interface Audience {
   channels: MessageChannelEntry[];
 }
 
+
+/** DX-565-quater: la confirmación y su variante del responsable llevan los mismos añadidos. */
+const CONFIRMATION_KEYS: ReadonlySet<MessageKey> = new Set<MessageKey>([
+  'appointment-confirmation',
+  'appointment-confirmation-guardian',
+]);
+
 export function messageAudiences(message: MessageEntry): Audience[] {
   const patient: Audience = { id: 'PATIENT', key: message.key, channels: message.channels };
   return message.guardian
@@ -701,7 +708,7 @@ function MessageTextPanel({
       <div className="flex flex-col gap-1 text-xs text-muted">
         <p id={syntaxId}>{syntaxHelp}</p>
         <p>{isEmail ? copy.emailFixed : copy.whatsappFixed(required.has('enlace'))}</p>
-        {messageKey === 'appointment-confirmation' ? <p>{copy.confirmationExtras}</p> : null}
+        {CONFIRMATION_KEYS.has(messageKey) ? <p>{copy.confirmationExtras}</p> : null}
         {messageKey === 'slot-offer-reply' ? <p>{copy.replyNoLink}</p> : null}
         {required.has('fechas') ? <p>{copy.datesList}</p> : null}
         {audience === 'GUARDIAN' ? <p>{copy.guardianVariant}</p> : null}
