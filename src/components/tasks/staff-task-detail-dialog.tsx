@@ -44,6 +44,8 @@ export const taskDetailCopy = {
   createdBy: 'Creada',
   doneBy: 'Cerrada',
   byAt: (who: string | null, when: string) => `${who ?? 'Persona retirada'} · ${when}`,
+  // DX-171: la crea la encuesta de satisfacción (nota de 6 o menos), sin autor.
+  bySurvey: (when: string) => `Encuesta de satisfacción · ${when}`,
   notes: 'Notas',
   notesEmpty: 'Sin notas todavía.',
   notesHint: 'Las notas no se editan ni se borran: quedan en el hilo con su autor y su hora.',
@@ -217,7 +219,9 @@ export function StaffTaskDetailDialog({
                     </DescriptionItem>
                   ) : null}
                   <DescriptionItem label={copy.createdBy} numeric>
-                    {copy.byAt(task.createdByName, stamp.dateTime(task.createdAt, task.locationId))}
+                    {task.origin === 'SATISFACTION_SURVEY'
+                      ? copy.bySurvey(stamp.dateTime(task.createdAt, task.locationId))
+                      : copy.byAt(task.createdByName, stamp.dateTime(task.createdAt, task.locationId))}
                   </DescriptionItem>
                   {task.doneAt ? (
                     <DescriptionItem label={copy.doneBy} numeric>

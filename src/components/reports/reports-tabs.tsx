@@ -11,7 +11,7 @@ import { TabBar } from '@/components/ui/tabs';
  * «Enlaces del paciente» (DX-424: ADMIN) y «Presupuestos» (DX-558: ADMIN,
  * DENTIST, que ve los que elaboró, y FINANCIAL_REPORTS_VIEW) y «Previsión» (DX-567: los mismos, el
  * DENTIST con lo suyo) y «Captación» (DX-172: ADMIN y FINANCIAL_REPORTS_VIEW) y «Profesionales»,
- * «Inasistencias» (DX-304: como «Previsión») y «Cartera» (DX-304: ADMIN) y «Retención» (DX-260: como «Captación») y «Tiempos» (DX-275: ADMIN y DENTIST, con lo suyo). Las siguientes son una línea más en `REPORT_TABS` y su vista en la
+ * «Inasistencias» (DX-304: como «Previsión») y «Cartera» (DX-304: ADMIN) y «Retención» (DX-260: como «Captación») y «Tiempos» (DX-275: ADMIN y DENTIST, con lo suyo) y «Satisfacción» (DX-171: ADMIN). Las siguientes son una línea más en `REPORT_TABS` y su vista en la
  * página. Patrón ARIA de pestañas con activación manual, como la Caja: las
  * flechas mueven el foco y Enter/Espacio (o el clic) eligen.
  */
@@ -71,6 +71,8 @@ export const REPORT_TABS = [
   { key: 'ocupacion-sillones', label: 'Ocupación por sillón', roles: ['ADMIN'] },
   // DX-424: enviados, abiertos y completados de los enlaces al paciente; administración (REPORT_ROLES).
   { key: 'enlaces-paciente', label: 'Enlaces del paciente', roles: ['ADMIN'] },
+  // DX-171: NPS, respuesta y comentarios de la encuesta tras la visita; solo ADMIN (SATISFACTION_REPORT_ROLES).
+  { key: 'satisfaccion', label: 'Satisfacción', roles: ['ADMIN'] },
 ] as const satisfies readonly {
   key: string;
   label: string;

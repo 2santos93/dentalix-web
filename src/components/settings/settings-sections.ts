@@ -48,6 +48,7 @@ import {
   UserRound,
   Wallet,
   Smile,
+  ThumbsUp,
   Activity,
   Factory,
   Percent,
@@ -78,6 +79,7 @@ import { canManageNoteTemplates } from '@/lib/clinical-notes/note-templates-api'
 import { canManagePlanTemplates } from '@/lib/treatment-plans/plan-templates-api';
 import { canManagePostOpTemplates } from '@/lib/postop/postop-api';
 import { canManageReminders } from '@/lib/reminders/reminders-api';
+import { canManageSurvey } from '@/lib/satisfaction-surveys/satisfaction-surveys-api';
 import { canManageDiscounts } from '@/lib/discounts/discounts-api';
 import { canManageCashSessions } from '@/lib/cash-sessions/cash-sessions-api';
 import { canManageExchangeRates } from '@/lib/exchange/exchange-settings-api';
@@ -305,6 +307,14 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
         description: 'Cada cuánto vuelve el paciente, qué reinicia el plazo, qué se excluye y cuántas veces se le llama.',
         icon: Repeat,
         visible: canManageRecallTypes,
+      },
+      // DX-171: la encuesta tras la visita y su enlace de reseña, por sede; solo ADMIN.
+      {
+        href: '/settings/encuesta-de-satisfaccion',
+        label: 'Encuesta de satisfacción',
+        description: 'La encuesta que recibe el paciente tras su visita, por sede, y el enlace para dejar una reseña.',
+        icon: ThumbsUp,
+        visible: canManageSurvey,
       },
     ],
   },

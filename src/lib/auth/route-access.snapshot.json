@@ -770,6 +770,13 @@
         "FINANCIAL_REPORTS_VIEW"
       ]
     },
+    "GET /reports/satisfaction": {
+      "kind": "roles",
+      "roles": [
+        "ADMIN"
+      ],
+      "permissions": []
+    },
     "GET /reports/scheduled-production": {
       "kind": "roles",
       "roles": [
@@ -797,6 +804,13 @@
       "permissions": [
         "FINANCIAL_REPORTS_VIEW"
       ]
+    },
+    "GET /satisfaction-survey-settings": {
+      "kind": "roles",
+      "roles": [
+        "ADMIN"
+      ],
+      "permissions": []
     },
     "GET /security-policy": {
       "kind": "roles",
@@ -1198,6 +1212,13 @@
       "permissions": []
     },
     "PUT /reminder-settings/:locationId": {
+      "kind": "roles",
+      "roles": [
+        "ADMIN"
+      ],
+      "permissions": []
+    },
+    "PUT /satisfaction-survey-settings/:locationId": {
       "kind": "roles",
       "roles": [
         "ADMIN"

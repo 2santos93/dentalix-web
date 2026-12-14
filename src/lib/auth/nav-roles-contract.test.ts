@@ -146,6 +146,8 @@ const REPORT_TABS_CONTRACT: Record<string, Contract> = {
   'huecos-recuperados': g('GET /reports/recovered-slots'),
   'ocupacion-sillones': g('GET /reports/chair-occupancy'),
   'enlaces-paciente': g('GET /reports/patient-links'),
+  // DX-171: solo ADMIN (SATISFACTION_REPORT_ROLES).
+  satisfaccion: g('GET /reports/satisfaction'),
 };
 
 // --- Pestañas de la Caja que dependen del rol (caja/page.tsx) --------------
@@ -202,6 +204,10 @@ const SETTINGS_CONTRACT: Record<string, Contract> = {
   '/settings/prospectos': w('PUT /leads/settings', 'GET /leads/settings'),
   '/settings/origen-de-pacientes': w('POST /patient-sources', 'GET /patient-sources'),
   '/settings/recordatorios': w('PUT /reminder-settings/:locationId', 'GET /reminder-settings'),
+  '/settings/encuesta-de-satisfaccion': w(
+    'PUT /satisfaction-survey-settings/:locationId',
+    'GET /satisfaction-survey-settings',
+  ),
   '/settings/recall': w('POST /recall-types', 'GET /recall-types'),
   '/settings/caja': w('PUT /cash-sessions/settings', 'GET /cash-sessions/settings'),
   '/settings/tasa-de-cambio': w('PUT /exchange/settings', 'GET /exchange/settings'),
