@@ -86,6 +86,7 @@ const m = {
 /** Lo que devuelve la API por rol (WORK_QUEUE_ROLES): la API reparte, la web pinta. */
 const QUEUES_BY_ROLE: Record<string, WorkQueueKey[]> = {
   ADMIN: [
+    'STAFF_TASKS',
     'CLOSING_QUEUE',
     'PAYMENT_REPORTS',
     'ANAMNESIS_REVIEW',
@@ -97,11 +98,12 @@ const QUEUES_BY_ROLE: Record<string, WorkQueueKey[]> = {
     'RECEIVABLES',
     'LOW_STOCK',
   ],
-  DENTIST: ['CLOSING_QUEUE', 'ANAMNESIS_REVIEW', 'POST_OP_CHECKS'],
-  RECEPTION: ['CLOSING_QUEUE', 'PAYMENT_REPORTS', 'POST_OP_CHECKS', 'QUOTE_FOLLOW_UP', 'ACCEPTED_UNSCHEDULED', 'WAITLIST', 'RECALL', 'RECEIVABLES'],
-  ASSISTANT: ['ANAMNESIS_REVIEW', 'POST_OP_CHECKS', 'LOW_STOCK'],
+  DENTIST: ['STAFF_TASKS', 'CLOSING_QUEUE', 'ANAMNESIS_REVIEW', 'POST_OP_CHECKS'],
+  RECEPTION: ['STAFF_TASKS', 'CLOSING_QUEUE', 'PAYMENT_REPORTS', 'POST_OP_CHECKS', 'QUOTE_FOLLOW_UP', 'ACCEPTED_UNSCHEDULED', 'WAITLIST', 'RECALL', 'RECEIVABLES'],
+  ASSISTANT: ['STAFF_TASKS', 'ANAMNESIS_REVIEW', 'POST_OP_CHECKS', 'LOW_STOCK'],
 };
 const QUEUE_ITEMS: Record<WorkQueueKey, WorkQueueItem> = {
+  STAFF_TASKS: { key: 'STAFF_TASKS', status: 'OK', count: 2 },
   CLOSING_QUEUE: { key: 'CLOSING_QUEUE', status: 'OK', count: 3 },
   ANAMNESIS_REVIEW: { key: 'ANAMNESIS_REVIEW', status: 'OK', count: 5 },
   POST_OP_CHECKS: { key: 'POST_OP_CHECKS', status: 'OK', count: 1 },
@@ -499,9 +501,16 @@ describe('Inicio · ADMIN', () => {
     m.onlineCount.mockResolvedValue(0);
     render(<DashboardView token={tokenForRole('ADMIN')} />);
     expect(await screen.findByText('Todo al día')).toBeInTheDocument();
-    // Las 10 colas y la bandeja de la reserva online (DX-016).
-    await waitFor(() => expect(screen.getByTestId('pending-folded-toggle')).toHaveTextContent('Al día: 11 listas'));
+    // Las 11 colas (DX-201: con «Mis tareas») y la bandeja de la reserva online (DX-016).
+    await waitFor(() => expect(screen.getByTestId('pending-folded-toggle')).toHaveTextContent('Al día: 12 listas'));
     expect(screen.queryByRole('list', { name: 'Pendientes' })).not.toBeInTheDocument();
+  });
+
+  it('DX-201: «Mis tareas» es la primera fila de Pendientes y lleva a la bandeja de tareas', async () => {
+    render(<DashboardView token={tokenForRole('ADMIN')} />);
+    expect(await pendingValue('staff-tasks')).toHaveTextContent('2');
+    const row = screen.getByTestId('pending-staff-tasks');
+    expect(within(row).getByRole('link', { name: 'Mis tareas' })).toHaveAttribute('href', '/tareas');
   });
 
   it('DX-016: las solicitudes online por revisar son una fila más de Pendientes y llevan a la bandeja', async () => {

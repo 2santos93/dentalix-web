@@ -72,6 +72,7 @@ import {
   PatientImplantsTab,
   PatientPostOpDeliveries,
   PatientPrescriptionsTab,
+  PatientTasksTab,
   PatientRetentionDialogs,
   PatientAccessDialog,
   PatientAcquisitionSection,
@@ -104,6 +105,7 @@ const copy = {
   tabLabOrders: 'Laboratorio',
   tabImplants: 'Implantes',
   tabDocuments: 'Documentos',
+  tabTasks: 'Tareas',
   tabAccessLog: 'Accesos',
   anamnesisHeading: 'Anamnesis',
   entriesHeading: 'Evoluciones',
@@ -494,6 +496,7 @@ function PatientDetailView() {
               labOrdersLabel={access['lab-orders'] ? copy.tabLabOrders : undefined}
               implantsLabel={access.implants ? copy.tabImplants : undefined}
               documentsLabel={access.documents ? copy.tabDocuments : undefined}
+              tasksLabel={access.tasks ? copy.tabTasks : undefined}
               accessLogLabel={access['access-log'] ? copy.tabAccessLog : undefined}
             />
           </div>
@@ -866,6 +869,12 @@ function PatientDetailView() {
                 tagUploadsWithTooth={searchParams.get('from') === 'tooth'}
                 onPendingChange={setDocumentsPending}
               />
+            </TabPanel>
+          ) : null}
+          {/* DX-201: tareas internas del paciente (su trozo, al abrir la pestaña). */}
+          {access.tasks ? (
+            <TabPanel tab="tasks" activeTab={activeTab} register={registerPanel}>
+              <PatientTasksTab token={accessToken} patient={{ id: patient.id, fullName: fullName(patient) }} />
             </TabPanel>
           ) : null}
           {/* Quién vio o cambió esta ficha (DX-009): solo ADMIN. */}

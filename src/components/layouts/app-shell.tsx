@@ -37,6 +37,8 @@ import { useEffectivePermissions } from '@/lib/auth/permissions';
 import { CommandPalette, ShortcutHint } from './command-palette';
 import { MoreSheet } from './more-sheet';
 import { CallerLookupDialog } from '@/components/caller-lookup/caller-lookup-dialog';
+import { TasksHeaderButton } from '@/components/tasks/tasks-header-button';
+import { useStaffTaskCount } from '@/components/tasks/use-staff-task-count';
 import { TABLET_QUERY, useMediaQuery, useVirtualKeyboardOpen } from './use-shell-media';
 
 const copy = {
@@ -91,6 +93,8 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
   useSessionBootstrap();
   // DX-137: cierre de sesión por inactividad (minutos de la clínica).
   useIdleLogout(accessToken);
+  // DX-201: mis tareas abiertas, para el contador de la barra lateral y del teléfono.
+  const taskCount = useStaffTaskCount(accessToken);
   // El rol se resuelve en un efecto y no en el render: el token sale del store
   // en memoria, que en SSR está vacío, y leerlo durante el render haría que el
   // menú del servidor y el del primer render del cliente no coincidieran. Hasta
@@ -329,6 +333,8 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
               <Phone aria-hidden className="size-4" />
             </button>
           ) : null}
+          {/* DX-201: el contador de mis tareas, en la misma fila (sin alto). */}
+          {!collapsed && accessToken ? <TasksHeaderButton count={taskCount} variant="sidebar" /> : null}
         </div>
         <nav
           aria-label={copy.sections}
@@ -449,6 +455,7 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
               <Phone aria-hidden className="size-5" />
             </button>
           ) : null}
+          {accessToken ? <TasksHeaderButton count={taskCount} variant="phone" /> : null}
           <button
             type="button"
             onClick={() => setPaletteOpen(true)}

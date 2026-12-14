@@ -11,6 +11,7 @@ import type { WorkQueueItem, WorkQueueKey } from '@/lib/work-queues/work-queues-
 import { useWorkQueuesView } from '@/components/work-queues/work-queues-context';
 import { POST_OP_CHECKS_HREF } from '@/lib/post-op-checks/post-op-checks-api';
 import { LEADS_STALE_HREF } from '@/lib/leads/leads-api';
+import { TASKS_HREF } from '@/lib/tasks/tasks-api';
 import { getOnlinePendingCount, ONLINE_REQUESTS_HREF } from '@/lib/online-booking/online-booking-api';
 import { EmptyState } from '@/components/shared/empty-state';
 import { SectionError } from '@/components/errors/section-error';
@@ -28,6 +29,8 @@ export const pendingCopy = {
   rowError: 'No se pudo cargar',
   retry: (label: string) => `Volver a cargar «${label}»`,
   loading: (label: string) => `Cargando «${label}»…`,
+  // DX-201: las tareas internas abiertas, mías o de mi rol.
+  staffTasks: { label: 'Mis tareas', hint: 'Encargos del equipo para ti o para tu rol' },
   closing: { label: 'Pendiente de cerrar', hint: 'Citas pasadas sin desenlace, evoluciones o tratamientos sin marcar' },
   closingMine: { label: 'Pendiente de cerrar', hint: 'Tus evoluciones y tratamientos sin marcar' },
   anamnesis: { label: 'Anamnesis por revisar', hint: 'Enviadas por los pacientes desde su enlace' },
@@ -85,6 +88,8 @@ interface QueueRow {
 
 function queueRow(key: WorkQueueKey, role: ClinicRole): QueueRow {
   switch (key) {
+    case 'STAFF_TASKS':
+      return { id: 'staff-tasks', ...copy.staffTasks, href: TASKS_HREF };
     case 'CLOSING_QUEUE':
       return { id: 'closing', ...(role === 'DENTIST' ? copy.closingMine : copy.closing), href: '/agenda/pendiente-de-cerrar' };
     case 'ANAMNESIS_REVIEW':
