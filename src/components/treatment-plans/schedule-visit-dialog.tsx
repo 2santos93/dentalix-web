@@ -27,15 +27,23 @@ import { civilDateLabel } from "@/lib/format/date";
 import { sedeTimeRange, useSedeClock } from "@/lib/locations/sede-clock";
 import { addCivilDays, wallDay, wallMinuteOfDay } from "@/lib/time/wall-clock";
 import { openingsHolidaysNote } from "@/lib/appointments/openings-holidays";
+import {
+  durationOptionsWith,
+  suggestVisitDuration,
+} from "@/lib/treatment-plans/visit-duration";
+import { SURFACE_LABELS, SURFACE_ORDER } from "@/lib/odontogram/surface-labels";
 
-/** DX-283: el catálogo no tiene duración por procedimiento: la del hueco se elige. */
-const SLOT_DURATIONS = [30, 45, 60, 90, 120];
-
-/** «36 · Endodoncia molar». Un cargo administrativo no es de ningún diente. */
-function visitItemLabel(item: PlanVisit["planItems"][number]): string {
-  return item.toothNumber
-    ? `${item.toothNumber} · ${item.procedureName}`
-    : item.procedureName;
+/**
+ * «36 · Endodoncia molar», y con caras «16 · Resina · Mesial, Oclusal». Un
+ * cargo administrativo no es de ningún diente.
+ */
+export function visitItemLabel(item: PlanVisit["planItems"][number]): string {
+  const surfaces = SURFACE_ORDER.filter((s) => item.surfaces.includes(s))
+    .map((s) => SURFACE_LABELS[s])
+    .join(", ");
+  return [item.toothNumber, item.procedureName, surfaces]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 /**
@@ -66,7 +74,8 @@ export function ScheduleVisitDialog({
   const [reload, setReload] = useState(0);
   const [selected, setSelected] = useState(visit.planItemIds);
   const [chosenProvider, setChosenProvider] = useState("");
-  const [duration, setDuration] = useState(30);
+  // DX-283-bis: null = la sugerida (suma de los procedimientos marcados); un número = elegida a mano.
+  const [chosenDuration, setChosenDuration] = useState<number | null>(null);
   const [openings, setOpenings] = useState<Opening[] | null>(null);
   // DX-263-bis: por qué faltan días (la sede cierra por festivo).
   const [holidaysNote, setHolidaysNote] = useState<string | null>(null);
@@ -88,6 +97,16 @@ export function ScheduleVisitDialog({
       ),
     [allStaff, site],
   );
+  const suggestion = useMemo(
+    () =>
+      suggestVisitDuration(
+        visit.planItems.filter((item) => selected.includes(item.id)),
+      ),
+    [visit.planItems, selected],
+  );
+  const duration = chosenDuration ?? suggestion.minutes;
+  const durationOptions = durationOptionsWith(suggestion.options, duration);
+  const suggested = chosenDuration === null && suggestion.fromProcedures;
   const provider = staff.some((p) => p.userId === chosenProvider)
     ? chosenProvider
     : (staff[0]?.userId ?? "");
@@ -129,8 +148,22 @@ export function ScheduleVisitDialog({
     resetSearch();
   }
   function changeDuration(value: number) {
-    setDuration(value);
+    setChosenDuration(value);
     resetSearch();
+  }
+  /** Marcar o desmarcar cambia la sugerida (si no se eligió a mano): otra búsqueda. */
+  function toggleItem(id: string, checked: boolean) {
+    const next = checked
+      ? [...selected, id]
+      : selected.filter((i) => i !== id);
+    setSelected(next);
+    if (
+      chosenDuration === null &&
+      suggestVisitDuration(
+        visit.planItems.filter((item) => next.includes(item.id)),
+      ).minutes !== duration
+    )
+      resetSearch();
   }
   async function search() {
     if (!minimumDay) return;
@@ -206,13 +239,7 @@ export function ScheduleVisitDialog({
                     name="planItemIds"
                     value={item.id}
                     checked={selected.includes(item.id)}
-                    onChange={(e) =>
-                      setSelected((prev) =>
-                        e.target.checked
-                          ? [...prev, item.id]
-                          : prev.filter((i) => i !== item.id),
-                      )
-                    }
+                    onChange={(e) => toggleItem(item.id, e.target.checked)}
                     label={visitItemLabel(item)}
                   />
                 ))}
@@ -231,19 +258,32 @@ export function ScheduleVisitDialog({
                     ))}
                   </NativeSelect>
                 </label>
-                <label className="flex flex-col gap-1.5 text-sm font-medium text-ink">
-                  Duración del hueco
-                  <NativeSelect
-                    value={duration}
-                    onChange={(e) => changeDuration(Number(e.target.value))}
-                  >
-                    {SLOT_DURATIONS.map((minutes) => (
-                      <option key={minutes} value={minutes}>
-                        {minutes} min
-                      </option>
-                    ))}
-                  </NativeSelect>
-                </label>
+                <div className="flex flex-col gap-1.5">
+                  <label className="flex flex-col gap-1.5 text-sm font-medium text-ink">
+                    Duración del hueco
+                    <NativeSelect
+                      value={duration}
+                      aria-describedby={
+                        suggested ? "schedule-visit-duration-hint" : undefined
+                      }
+                      onChange={(e) => changeDuration(Number(e.target.value))}
+                    >
+                      {durationOptions.map((minutes) => (
+                        <option key={minutes} value={minutes}>
+                          {minutes} min
+                        </option>
+                      ))}
+                    </NativeSelect>
+                  </label>
+                  {suggested ? (
+                    <p
+                      id="schedule-visit-duration-hint"
+                      className="t-caption text-muted"
+                    >
+                      Sugerida según los procedimientos
+                    </p>
+                  ) : null}
+                </div>
                 <Button
                   type="button"
                   variant="secondary"

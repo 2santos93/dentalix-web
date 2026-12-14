@@ -1,5 +1,5 @@
 "use client";
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useAuthStore } from "@/lib/auth/auth-store";
 import { UnscheduledPlansView } from "@/components/treatment-plans/unscheduled-plans-view";
@@ -39,6 +39,11 @@ function PresupuestosRoute() {
   const setTab = (next: string) =>
     router.replace(next === "accepted" ? `${pathname}?tab=aceptado` : pathname, { scroll: false });
   const accessToken = useAuthStore((s) => s.accessToken);
+  // DX-283-bis: cada pestaña se monta la primera vez que se abre y después se
+  // queda montada (oculta): volver a ella no vuelve a pedir la lista ni pierde
+  // la sede, el filtro o la página elegidos.
+  const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set([tab]));
+  if (!opened.has(tab)) setOpened(new Set([...opened, tab]));
 
   if (!accessToken) {
     return null;
@@ -56,11 +61,11 @@ function PresupuestosRoute() {
           <TabsTrigger value="presented">Presentado sin aceptar</TabsTrigger>
           <TabsTrigger value="accepted">Aceptado sin agendar</TabsTrigger>
         </TabsList>
-        <TabsContent value="presented">
-          <PendingFollowUpView token={accessToken} />
+        <TabsContent value="presented" forceMount className="data-[state=inactive]:hidden">
+          {opened.has("presented") ? <PendingFollowUpView token={accessToken} /> : null}
         </TabsContent>
-        <TabsContent value="accepted">
-          <UnscheduledPlansView token={accessToken} />
+        <TabsContent value="accepted" forceMount className="data-[state=inactive]:hidden">
+          {opened.has("accepted") ? <UnscheduledPlansView token={accessToken} /> : null}
         </TabsContent>
       </Tabs>
     </>

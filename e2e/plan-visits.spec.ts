@@ -17,6 +17,7 @@ import {
   waitForAnimationsSettled,
 } from "./support/touch-targets";
 import type { ApiSession } from "./support/api";
+import { axeViolations } from "./support/axe";
 import {
   demoAdminSession,
   retireDemoLocation,
@@ -158,6 +159,8 @@ async function seed(request: APIRequestContext, tag: string) {
     labelEs: `Corona ${tag}`,
     color: "#3366CC",
     defaultPrice: 100,
+    // DX-283-bis: la visita 2 (dos coronas) sugiere 90 min.
+    durationMinutes: 45,
   });
   created.catalogId = catalog.id;
   const plan = await post<{ id: string }>(
@@ -315,8 +318,13 @@ for (const width of [390, 1440])
       );
       const board = page.getByRole("region", { name: "Plan por visitas" });
       await expect(board).toBeVisible();
-      await board.getByLabel(/Mover a visita: diente 45,/).selectOption("2");
-      await board.getByLabel(/Mover a visita: diente 46,/).selectOption("2");
+      // DX-283-bis: «Mover a visita» nombra el procedimiento y el diente.
+      await board
+        .getByLabel(`Mover a visita: Corona ${tag}, diente 45`, { exact: true })
+        .selectOption("2");
+      await board
+        .getByLabel(`Mover a visita: Corona ${tag}, diente 46`, { exact: true })
+        .selectOption("2");
       await board.getByLabel("Etiqueta de visita 1").fill("Cirugía");
       await board.getByLabel("Etiqueta de visita 2").fill("Corona");
       await board.getByLabel("Días desde la visita anterior").fill("90");
@@ -355,6 +363,8 @@ for (const width of [390, 1440])
       await noOverflow(page);
       await touchTargets(board);
       await readableText(board);
+      // DX-283-bis: axe del tablero (pestaña del plan) en este ancho y tema.
+      expect(await axeViolations(page, board), `axe tablero ${width} ${theme}`).toEqual([]);
       await board
         .getByRole("heading", { name: "Plan por visitas", exact: true })
         .scrollIntoViewIfNeeded();
@@ -391,6 +401,11 @@ for (const width of [390, 1440])
       // La fecha es un DatePicker (K4): sin `value`/`min` de un input nativo.
       // Se lee el día que propone y se comprueba que es el mínimo del campo:
       // en su calendario ese día se puede elegir y el anterior no.
+      // DX-283-bis: la duración sugerida es la suma de los procedimientos (45 + 45).
+      await expect(dialog.getByLabel("Duración del hueco")).toHaveValue("90");
+      await expect(
+        dialog.getByText("Sugerida según los procedimientos", { exact: true }),
+      ).toBeVisible();
       const earliest = await readDate(dialog, "Fecha");
       await expectMinimumDay(page, dialog, "Fecha", earliest);
       const openingResponse = page.waitForResponse(
@@ -402,12 +417,16 @@ for (const width of [390, 1440])
       const opening = await openingResponse;
       expect(opening.ok(), await opening.text()).toBeTruthy();
       expect(new URL(opening.url()).searchParams.get("from")).toBe(earliest);
+      expect(
+        new URL(opening.url()).searchParams.get("durationMinutes"),
+      ).toBe("90");
       await expect(
         dialog.getByRole("region", { name: "Huecos disponibles" }),
       ).toBeVisible();
       await noOverflow(page);
       await touchTargets(dialog);
       await readableText(dialog);
+      expect(await axeViolations(page, dialog), `axe diálogo ${width} ${theme}`).toEqual([]);
       await expect(
         dialog.getByRole("button", { name: "Buscar hueco" }),
       ).toBeVisible();
@@ -535,6 +554,10 @@ for (const width of [390, 1440])
       await noOverflow(page);
       await touchTargets(list);
       await readableText(list);
+      expect(
+        await axeViolations(page, page.getByRole("main")),
+        `axe /presupuestos «Aceptado sin agendar» ${width} ${theme}`,
+      ).toEqual([]);
       await page.screenshot({
         path: `../.planning/backlog-wave-2026-10-21/qa/DX-256/list-${width}-${theme}.png`,
         fullPage: true,
@@ -637,6 +660,15 @@ for (const width of [390, 1440])
       await confirmCancellation(page);
       await expect(status).toHaveText("Cancelada");
       await page.goto(origin + "/presupuestos");
+      // DX-283-bis: axe de la otra pestaña, «Presentado sin aceptar».
+      await expect(
+        page.getByRole("tab", { name: "Presentado sin aceptar" }),
+      ).toHaveAttribute("aria-selected", "true");
+      await page.waitForLoadState("networkidle");
+      expect(
+        await axeViolations(page, page.getByRole("main")),
+        `axe /presupuestos «Presentado sin aceptar» ${width} ${theme}`,
+      ).toEqual([]);
       await page.getByRole("tab", { name: "Aceptado sin agendar" }).click();
       await list
         .getByRole("combobox", { name: "Sede", exact: true })
