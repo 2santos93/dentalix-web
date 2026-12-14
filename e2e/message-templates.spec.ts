@@ -265,8 +265,10 @@ test.describe('Ajustes › Mensajes (DX-565)', () => {
       await expect(series.getByText(/^\{fechas\} es la lista numerada de las citas/)).toBeVisible();
       await body.fill('Te esperamos en {clinica}.\n\nApunta tus citas:\n{fechas}');
       const preview = series.frameLocator('iframe[title="Vista previa del email"]');
-      await expect(preview.getByText('Apunta tus citas:')).toBeVisible({ timeout: 15_000 });
-      await expect(preview.getByText(/^1\. /).first()).toBeVisible();
+      // El rótulo en negrita y, en su párrafo, la lista numerada.
+      const label = preview.locator('strong', { hasText: 'Apunta tus citas:' });
+      await expect(label).toBeVisible({ timeout: 15_000 });
+      await expect(label.locator('xpath=..')).toContainText(/Apunta tus citas:\s*1\. .*2\. /);
       await expectDialogInsideViewport(page, series);
       await shot(page, 'mensajes-serie-fechas', viewport.width);
       await expectNoViolations(page, series, `serie ${viewport.width}`);
