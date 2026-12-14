@@ -102,7 +102,7 @@ describe('arquitectura: el navegador de la suite e2e no tiene región (DX-312)',
     const config = readFileSync(join(ROOT, OTHER_ZONE_CONFIG), 'utf8');
     expect(config).toContain("const OTHER_ZONE_LOCALE = 'ja-JP';");
     expect(config).toContain("const otherZone = process.env.E2E_OTHER_ZONE === '1';");
-    expect(regionalLocales(OTHER_ZONE_CONFIG, config)).toEqual(['locale: E2E_BROWSER_LOCALE', OTHER_ZONE_LOCALE_OPTION]);
+    expect(regionalLocales(OTHER_ZONE_CONFIG, config).sort()).toEqual(['locale: E2E_BROWSER_LOCALE', OTHER_ZONE_LOCALE_OPTION]);
     // Fuera de la config, la misma opción es una infracción.
     expect(browserLocaleHits('e2e/other.spec.ts', 'test.use({ locale: OTHER_ZONE_LOCALE });')).toEqual([
       'e2e/other.spec.ts:1: locale: OTHER_ZONE_LOCALE',

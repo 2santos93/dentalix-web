@@ -80,6 +80,20 @@ const OTHER_ZONE_SPECS: RegExp[] = [
   /(^|\/)receipt-non-fiscal\.spec\.ts$/,
 ];
 
+/** DX-336: el único proyecto con `E2E_OTHER_ZONE=1`. */
+const otherZoneProjects: Project[] = [
+  {
+    name: 'otra-zona',
+    testMatch: OTHER_ZONE_SPECS,
+    use: {
+      ...devices['Desktop Chrome'],
+      timezoneId: OTHER_ZONE_TIMEZONE,
+      locale: OTHER_ZONE_LOCALE,
+      launchOptions: chromiumLaunchOptions,
+    },
+  },
+];
+
 export default defineConfig({
   testDir: './e2e',
   // DX-337: rojo si la suite deja sedes o personal de más en la clínica demo.
@@ -110,18 +124,7 @@ export default defineConfig({
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
-  projects: withFlakyRetries<Project>(otherZone ? [
-    {
-      name: 'otra-zona',
-      testMatch: OTHER_ZONE_SPECS,
-      use: {
-        ...devices['Desktop Chrome'],
-        timezoneId: OTHER_ZONE_TIMEZONE,
-        locale: OTHER_ZONE_LOCALE,
-        launchOptions: chromiumLaunchOptions,
-      },
-    },
-  ] : [
+  projects: withFlakyRetries(otherZone ? otherZoneProjects : [
     {
       name: 'chromium',
       // DX-485: el spec táctil corre solo en su proyecto (abajo), no dos veces.
