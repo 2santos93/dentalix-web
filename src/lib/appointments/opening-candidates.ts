@@ -3,10 +3,8 @@ import type { components } from '@/lib/api/schema';
 import type { ClinicRole } from '@/lib/me/me-api';
 import type { BusinessHours } from '@/lib/locations/schedule-api';
 import type { Appointment } from './appointments-api';
-import { longAppointmentDay } from './confirmation-message';
 import { blockShownInColumn, type ScheduleBlockLike } from './schedule-blocks';
 import type { AppointmentWrite } from './waitlist-api';
-import { sedeTime, type SedeClock } from '@/lib/locations/sede-clock';
 import { civilWeekday } from '@/lib/time/civil-day';
 import { wallInstant, wallMinuteOfDay } from '@/lib/time/wall-clock';
 
@@ -139,35 +137,6 @@ export function canSeeOpeningCandidates(
 /** Ofrecen y asignan: recepción y ADMIN (lo mismo que exige la API). */
 export function canOfferOpenings(role: ClinicRole | null): boolean {
   return role === 'RECEPTION' || role === 'ADMIN';
-}
-
-/**
- * Texto del `wa.me`: SOLO nombre de pila, fecha, hora, sede y profesional
- * (minimización de datos). Nunca el motivo ni el tratamiento: un chat
- * no es un canal seguro y el mensaje se queda en el móvil del paciente.
- */
-export function offerMessage({
-  firstName,
-  start,
-  locationName,
-  providerName,
-  clock,
-}: {
-  firstName: string;
-  start: string;
-  locationName: string;
-  providerName: string | null;
-  /** Reloj de la sede del hueco: el día y la hora que verá el paciente. */
-  clock: SedeClock;
-}): string {
-  const first = firstName.trim().split(/\s+/)[0] ?? '';
-  const greeting = first ? `Hola ${first}` : 'Hola';
-  const withWhom = providerName ? ` con ${providerName}` : '';
-  return (
-    `${greeting}, te escribimos de ${locationName}. Se liberó un hueco el ` +
-    `${longAppointmentDay(start, clock.timeZone)} a las ${sedeTime(start, clock)}${withWhom}. ` +
-    '¿Te gustaría tomarlo? Respóndenos por aquí y te lo reservamos.'
-  );
 }
 
 type DayRange = { startMinute: number; endMinute: number };

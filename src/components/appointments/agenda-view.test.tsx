@@ -1861,6 +1861,7 @@ describe('AgendaView', () => {
       pendingOfferId: null,
       emailBlockedReason: null,
       linkOfferState: null,
+      whatsappText: null,
     };
 
     beforeEach(() => {

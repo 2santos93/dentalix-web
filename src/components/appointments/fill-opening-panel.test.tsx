@@ -75,6 +75,7 @@ function candidate(over: Partial<OpeningCandidate> & { patientId: string }): Ope
     pendingOfferId: null,
     emailBlockedReason: null,
     linkOfferState: null,
+    whatsappText: null,
     ...over,
   };
 }
@@ -96,7 +97,13 @@ function view(items: OpeningCandidate[]): OpeningCandidates {
   };
 }
 
-const ana = candidate({ patientId: 'p-ana', priority: 'URGENT' });
+// DX-565-bis: el texto de «Ofrecer por WhatsApp» lo compone la API.
+const ana = candidate({
+  patientId: 'p-ana',
+  priority: 'URGENT',
+  whatsappText:
+    'Hola Ana, te escribimos de Sede Norte. Se liberó un hueco el martes, 4 de marzo a las 10:00 a. m. con Dra. Pérez. ¿Te gustaría tomarlo? Respóndenos por aquí y te lo reservamos.',
+});
 const berta = candidate({
   patientId: 'p-berta',
   patientFirstName: 'Berta',
@@ -190,13 +197,20 @@ describe('«Ocupar este hueco» (DX-210)', () => {
     expect(win.opener).toBeNull();
     const href = win.location.href;
     expect(href.startsWith('https://wa.me/584141234567?text=')).toBe(true);
+    // DX-565-bis: el texto de la API, tal cual.
     const text = decodeURIComponent(href.split('text=')[1]);
-    expect(text).toContain('Hola Ana');
-    expect(text).toContain('martes, 4 de marzo a las 10:00');
-    expect(text).toContain('Sede Norte');
-    expect(text).toContain('Dra. Pérez');
+    expect(text).toBe(ana.whatsappText);
     expect(text).not.toContain('Endodoncia');
     open.mockRestore();
+  });
+
+  it('DX-565-bis: sin texto de la API (la sede no tiene reloj), no hay «Ofrecer por WhatsApp»', async () => {
+    mockedList.mockResolvedValue(view([{ ...ana, whatsappText: null }]));
+    renderPanel();
+    await screen.findByText('Ana Ríos');
+    expect(
+      screen.queryByRole('button', { name: 'Ofrecer el hueco por WhatsApp a Ana Ríos' }),
+    ).not.toBeInTheDocument();
   });
 
   it('si no se pudo registrar la oferta (p. ej. el tope), no se abre WhatsApp', async () => {

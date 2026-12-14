@@ -2,10 +2,7 @@ import {
   canOfferOpenings,
   canSeeOpeningCandidates,
   freeGaps,
-  offerMessage,
 } from './opening-candidates';
-import { locationClock } from '@/lib/locations/sede-clock';
-import { clinicLocation } from '@/lib/test/locations';
 import { wallInstant } from '@/lib/time/wall-clock';
 import type { BusinessHours } from '@/lib/locations/schedule-api';
 
@@ -25,22 +22,6 @@ const at = (hhmm: string) => {
   return wallInstant(DAY, h * 60 + m, ZONE).toISOString();
 };
 const BEFORE = new Date(at('06:00'));
-const CLOCK = locationClock(clinicLocation({ timeZone: ZONE, locale: 'es-VE', hourCycle: 'h12' }))!;
-
-describe('offerMessage (DX-210)', () => {
-  it('solo nombre de pila, fecha, hora, sede y profesional', () => {
-    const text = offerMessage({
-      firstName: 'Ana María',
-      start: at('10:00'),
-      locationName: 'Sede Norte',
-      providerName: 'Dra. Pérez',
-      clock: CLOCK,
-    });
-    expect(text).toBe(
-      'Hola Ana, te escribimos de Sede Norte. Se liberó un hueco el martes, 20 de octubre a las 10:00 a. m. con Dra. Pérez. ¿Te gustaría tomarlo? Respóndenos por aquí y te lo reservamos.',
-    );
-  });
-});
 
 describe('roles', () => {
   it('recepción y ADMIN ven y ofrecen; el odontólogo solo ve su columna; la asistente nada', () => {

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import {
   listMessageTemplates,
+  type MessageChannelEntry,
   type MessageEntry,
   type MessageKey,
   type MessageTemplate,
@@ -34,36 +35,49 @@ export const messageTemplatesCopy = {
   editLabel: (title: string) => `Editar «${title}»`,
   loadError: 'No pudimos cargar los mensajes.',
   retired: 'ya no se ofrece',
+  guardian: 'Al responsable de un menor',
 };
 
 const copy = messageTemplatesCopy;
 
-/** El catálogo con la combinación recién guardada o restablecida. */
+/** Los canales con la combinación recién guardada o restablecida. */
+function channelsWith(channels: MessageChannelEntry[], template: MessageTemplate): MessageChannelEntry[] {
+  return channels.map((channel) =>
+    channel.channel !== template.channel
+      ? channel
+      : {
+          ...channel,
+          languages: channel.languages
+            .map((entry) =>
+              entry.language !== template.language
+                ? entry
+                : { ...entry, offered: template.offered, default: template.default, custom: template.custom },
+            )
+            // Un idioma retirado sin texto guardado ya no tiene nada que restablecer.
+            .filter((entry) => entry.offered || entry.custom),
+        },
+  );
+}
+
+/**
+ * El catálogo con la combinación recién guardada o restablecida. DX-565-bis:
+ * la clave puede ser la de la versión para el responsable de un mensaje.
+ */
 export function withTemplate(catalog: MessageTemplates, template: MessageTemplate): MessageTemplates {
   return {
     ...catalog,
-    messages: catalog.messages.map((message) =>
-      message.key !== template.key
-        ? message
-        : {
-            ...message,
-            channels: message.channels.map((channel) =>
-              channel.channel !== template.channel
-                ? channel
-                : {
-                    ...channel,
-                    languages: channel.languages
-                      .map((entry) =>
-                        entry.language !== template.language
-                          ? entry
-                          : { ...entry, offered: template.offered, default: template.default, custom: template.custom },
-                      )
-                      // Un idioma retirado sin texto guardado ya no tiene nada que restablecer.
-                      .filter((entry) => entry.offered || entry.custom),
-                  },
-            ),
-          },
-    ),
+    messages: catalog.messages.map((message) => {
+      if (message.key === template.key) {
+        return { ...message, channels: channelsWith(message.channels, template) };
+      }
+      if (message.guardian?.key === template.key) {
+        return {
+          ...message,
+          guardian: { ...message.guardian, channels: channelsWith(message.guardian.channels, template) },
+        };
+      }
+      return message;
+    }),
   };
 }
 
@@ -149,26 +163,39 @@ export function MessageTemplatesSettings({ token }: { token: string }) {
   );
 }
 
-/** «Email · Español (es) Por defecto · English (en) Personalizado», por canal. */
+/**
+ * «Email · Español (es) Por defecto · English (en) Personalizado», por canal.
+ * DX-565-bis: y, si tiene, lo mismo de su versión para el responsable.
+ */
 function MessageStatus({ message }: { message: MessageEntry }) {
   return (
     <span className="mt-2 flex flex-col gap-1" data-testid={`message-status-${message.key}`}>
-      {message.channels.map((channel) => (
-        <span key={channel.channel} className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="t-caption text-ink">{CHANNEL_LABELS[channel.channel]}</span>
-          {channel.languages.map((entry) => (
-            <span key={entry.language} className="inline-flex items-center gap-1">
-              <span className="text-xs text-muted">
-                {languageName(entry.language)}
-                {entry.offered ? '' : ` (${copy.retired})`}
-              </span>
-              <Badge variant={MESSAGE_STATUS_BADGE[messageStatus(entry)].variant}>
-                {MESSAGE_STATUS_BADGE[messageStatus(entry)].label}
-              </Badge>
-            </span>
-          ))}
+      <ChannelStatuses channels={message.channels} />
+      {message.guardian ? (
+        <span className="flex flex-col gap-1" data-testid={`message-status-${message.guardian.key}`}>
+          <span className="t-caption text-ink">{copy.guardian}</span>
+          <ChannelStatuses channels={message.guardian.channels} />
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
+function ChannelStatuses({ channels }: { channels: MessageChannelEntry[] }) {
+  return channels.map((channel) => (
+    <span key={channel.channel} className="flex flex-wrap items-center gap-x-2 gap-y-1">
+      <span className="t-caption text-ink">{CHANNEL_LABELS[channel.channel]}</span>
+      {channel.languages.map((entry) => (
+        <span key={entry.language} className="inline-flex items-center gap-1">
+          <span className="text-xs text-muted">
+            {languageName(entry.language)}
+            {entry.offered ? '' : ` (${copy.retired})`}
+          </span>
+          <Badge variant={MESSAGE_STATUS_BADGE[messageStatus(entry)].variant}>
+            {MESSAGE_STATUS_BADGE[messageStatus(entry)].label}
+          </Badge>
         </span>
       ))}
     </span>
-  );
+  ));
 }

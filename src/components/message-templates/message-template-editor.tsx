@@ -14,6 +14,7 @@ import {
   type MessageChannelEntry,
   type MessageDraft,
   type MessageEntry,
+  type MessageKey,
   type MessageLanguage,
   type MessageLanguageEntry,
   type MessagePreview,
@@ -59,6 +60,11 @@ export const messageEditorCopy = {
       : 'No admite enlaces ni HTML.',
   confirmationExtras: 'Si toca, se añaden detrás el cuestionario de salud y las indicaciones «Antes de tu cita».',
   guardian: 'A quien responde por un menor le llega siempre el texto por defecto.',
+  audienceTabs: 'Destinatario',
+  audience: { PATIENT: 'Al paciente', GUARDIAN: 'Al responsable de un menor' } satisfies Record<string, string>,
+  guardianVariant:
+    'Este texto lo recibe quien responde por un menor: {responsable} es quien lo recibe y {paciente}, el menor.',
+  replyNoLink: 'El paciente contesta por el mismo chat: este mensaje no lleva enlace.',
   savedBy: (name: string) => `Guardado por ${name}.`,
   saved: 'Texto guardado.',
   noChanges: 'Sin cambios que guardar.',
@@ -91,10 +97,11 @@ export const messageEditorCopy = {
 
 const copy = messageEditorCopy;
 
-type ComboId = `${MessageChannel}:${MessageLanguage}`;
+type ComboId = `${MessageKey}:${MessageChannel}:${MessageLanguage}`;
 type FieldErrors = { subject?: string; body?: string };
 
-const comboId = (channel: MessageChannel, language: MessageLanguage): ComboId => `${channel}:${language}`;
+const comboId = (key: MessageKey, channel: MessageChannel, language: MessageLanguage): ComboId =>
+  `${key}:${channel}:${language}`;
 
 /** El texto vigente: el guardado o, sin él, el de por defecto. */
 function currentText(entry: MessageLanguageEntry): MessageDraft {
@@ -110,10 +117,28 @@ function offeredLanguages(channel: MessageChannelEntry): MessageLanguageEntry[] 
   return channel.languages.filter((l) => l.offered);
 }
 
+/**
+ * DX-565-bis: a quién va el texto. El mensaje al paciente y, si existe, su
+ * versión para el responsable de un menor (con su propia clave).
+ */
+type AudienceId = 'PATIENT' | 'GUARDIAN';
+interface Audience {
+  id: AudienceId;
+  key: MessageKey;
+  channels: MessageChannelEntry[];
+}
+
+export function messageAudiences(message: MessageEntry): Audience[] {
+  const patient: Audience = { id: 'PATIENT', key: message.key, channels: message.channels };
+  return message.guardian
+    ? [patient, { id: 'GUARDIAN', key: message.guardian.key, channels: message.guardian.channels }]
+    : [patient];
+}
+
 interface MessageTemplateEditorProps {
   token: string;
   message: MessageEntry;
-  /** La ayuda de la sintaxis que da la API (variables, corchetes, párrafos). */
+  /** La ayuda de la sintaxis que da la API (variables, corchetes, llaves duplicadas, párrafos). */
   syntaxHelp: string;
   onOpenChange: (open: boolean) => void;
   /** Tras guardar o restablecer: el padre actualiza su catálogo. */
@@ -125,11 +150,14 @@ interface MessageTemplateEditorProps {
  * idioma (solo los que ofrece la clínica); cada combinación tiene su borrador,
  * y «Guardar» guarda la que está abierta. Vista previa en vivo renderizada por
  * la API; «Enviarme una prueba» (email) y «Restablecer» (con confirmación).
+ * DX-565-bis: si el mensaje tiene versión para el responsable de un menor,
+ * una pestaña más arriba elige a quién va el texto.
  */
 export function MessageTemplateEditor({ token, message, syntaxHelp, onOpenChange, onSaved }: MessageTemplateEditorProps) {
-  const firstChannel = message.channels[0];
-  const [channel, setChannel] = useState<MessageChannel>(firstChannel.channel);
-  const [languageByChannel, setLanguageByChannel] = useState<Partial<Record<MessageChannel, MessageLanguage>>>({});
+  const audiences = messageAudiences(message);
+  const [audienceId, setAudienceId] = useState<AudienceId>('PATIENT');
+  const [channelByAudience, setChannelByAudience] = useState<Partial<Record<AudienceId, MessageChannel>>>({});
+  const [languageByChannel, setLanguageByChannel] = useState<Partial<Record<string, MessageLanguage>>>({});
   const [drafts, setDrafts] = useState<Partial<Record<ComboId, MessageDraft>>>({});
   const [errors, setErrors] = useState<Partial<Record<ComboId, FieldErrors>>>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -140,23 +168,32 @@ export function MessageTemplateEditor({ token, message, syntaxHelp, onOpenChange
   const [resetError, setResetError] = useState<string | null>(null);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
 
-  const channelEntry = message.channels.find((c) => c.channel === channel) ?? firstChannel;
+  const audience = audiences.find((a) => a.id === audienceId) ?? audiences[0];
+  const channelOf = (a: Audience): MessageChannelEntry =>
+    a.channels.find((c) => c.channel === channelByAudience[a.id]) ?? a.channels[0];
+  const languageOf = (a: Audience, ch: MessageChannelEntry): MessageLanguage | null =>
+    languageByChannel[`${a.key}:${ch.channel}`] ?? offeredLanguages(ch)[0]?.language ?? null;
+
+  const channelEntry = channelOf(audience);
+  const channel = channelEntry.channel;
   const offered = offeredLanguages(channelEntry);
-  const language: MessageLanguage | null = languageByChannel[channel] ?? offered[0]?.language ?? null;
+  const language = languageOf(audience, channelEntry);
   const languageEntry = offered.find((l) => l.language === language) ?? null;
-  const active = language ? comboId(channel, language) : null;
+  const active = language ? comboId(audience.key, channel, language) : null;
 
   const draftOf = useCallback(
-    (ch: MessageChannelEntry, entry: MessageLanguageEntry): MessageDraft =>
-      drafts[comboId(ch.channel, entry.language)] ?? currentText(entry),
+    (key: MessageKey, ch: MessageChannelEntry, entry: MessageLanguageEntry): MessageDraft =>
+      drafts[comboId(key, ch.channel, entry.language)] ?? currentText(entry),
     [drafts],
   );
-  const isDirty = (ch: MessageChannelEntry, entry: MessageLanguageEntry) =>
-    !sameDraft(draftOf(ch, entry), currentText(entry));
+  const isDirty = (key: MessageKey, ch: MessageChannelEntry, entry: MessageLanguageEntry) =>
+    !sameDraft(draftOf(key, ch, entry), currentText(entry));
+  const audienceDirty = (a: Audience) =>
+    a.channels.some((ch) => offeredLanguages(ch).some((entry) => isDirty(a.key, ch, entry)));
 
-  const draft = languageEntry ? draftOf(channelEntry, languageEntry) : null;
-  const dirty = languageEntry ? isDirty(channelEntry, languageEntry) : false;
-  const target: MessageTarget | null = language ? { key: message.key, channel, language } : null;
+  const draft = languageEntry ? draftOf(audience.key, channelEntry, languageEntry) : null;
+  const dirty = languageEntry ? isDirty(audience.key, channelEntry, languageEntry) : false;
+  const target: MessageTarget | null = language ? { key: audience.key, channel, language } : null;
 
   function setDraft(next: MessageDraft) {
     if (!active) return;
@@ -170,7 +207,7 @@ export function MessageTemplateEditor({ token, message, syntaxHelp, onOpenChange
 
   /** El catálogo del padre ya tiene el texto nuevo: el borrador vuelve a «sin cambios». */
   function applySaved(template: MessageTemplate) {
-    const id = comboId(template.channel, template.language);
+    const id = comboId(template.key, template.channel, template.language);
     setDrafts((prev) => {
       const next = { ...prev };
       delete next[id];
@@ -215,8 +252,8 @@ export function MessageTemplateEditor({ token, message, syntaxHelp, onOpenChange
   }
 
   const retired = channelEntry.languages.filter((l) => !l.offered && l.custom);
-  // Algún borrador de cualquier canal o idioma distinto de su texto vigente.
-  const anyDirty = message.channels.some((ch) => offeredLanguages(ch).some((entry) => isDirty(ch, entry)));
+  // Algún borrador de cualquier destinatario, canal o idioma distinto de su texto vigente.
+  const anyDirty = audiences.some(audienceDirty);
 
   /** Cerrar (X, Cancelar, Escape, fondo): con cambios sin guardar, se pregunta antes. */
   function requestClose(open: boolean) {
@@ -225,50 +262,80 @@ export function MessageTemplateEditor({ token, message, syntaxHelp, onOpenChange
     else onOpenChange(false);
   }
 
-  const panel = (ch: MessageChannelEntry, entry: MessageLanguageEntry) => (
+  const panel = (a: Audience, ch: MessageChannelEntry, entry: MessageLanguageEntry) => (
     <MessageTextPanel
-      key={comboId(ch.channel, entry.language)}
+      key={comboId(a.key, ch.channel, entry.language)}
       token={token}
-      message={message}
+      messageKey={a.key}
+      audience={a.id}
+      guardianUsesDefault={a.id === 'PATIENT' && message.guardianUsesDefault}
       syntaxHelp={syntaxHelp}
       channelEntry={ch}
       languageEntry={entry}
-      draft={draftOf(ch, entry)}
-      errors={errors[comboId(ch.channel, entry.language)] ?? {}}
+      draft={draftOf(a.key, ch, entry)}
+      errors={errors[comboId(a.key, ch.channel, entry.language)] ?? {}}
       onDraftChange={setDraft}
-      onErrorsChange={(next) => setComboErrors(comboId(ch.channel, entry.language), next)}
+      onErrorsChange={(next) => setComboErrors(comboId(a.key, ch.channel, entry.language), next)}
       onReset={() => {
         setResetError(null);
-        setResetTarget({ key: message.key, channel: ch.channel, language: entry.language });
+        setResetTarget({ key: a.key, channel: ch.channel, language: entry.language });
       }}
     />
   );
 
-  const languagePicker = (ch: MessageChannelEntry) => {
+  const languagePicker = (a: Audience, ch: MessageChannelEntry) => {
     const langs = offeredLanguages(ch);
-    const current = languageByChannel[ch.channel] ?? langs[0]?.language;
-    if (langs.length <= 1) return langs[0] ? panel(ch, langs[0]) : null;
+    const current = languageOf(a, ch) ?? undefined;
+    if (langs.length <= 1) return langs[0] ? panel(a, ch, langs[0]) : null;
     return (
       <Tabs
         value={current}
-        onValueChange={(value) => setLanguageByChannel((prev) => ({ ...prev, [ch.channel]: value as MessageLanguage }))}
+        onValueChange={(value) =>
+          setLanguageByChannel((prev) => ({ ...prev, [`${a.key}:${ch.channel}`]: value as MessageLanguage }))
+        }
       >
         <TabsList aria-label={copy.languageTabs}>
           {langs.map((entry) => (
             <TabsTrigger key={entry.language} value={entry.language}>
               {languageName(entry.language)}
-              {isDirty(ch, entry) ? <span className="ml-1 text-muted">({copy.unsaved})</span> : null}
+              {isDirty(a.key, ch, entry) ? <span className="ml-1 text-muted">({copy.unsaved})</span> : null}
             </TabsTrigger>
           ))}
         </TabsList>
         {langs.map((entry) => (
           <TabsContent key={entry.language} value={entry.language} className="pt-4">
-            {panel(ch, entry)}
+            {panel(a, ch, entry)}
           </TabsContent>
         ))}
       </Tabs>
     );
   };
+
+  const channelPicker = (a: Audience) =>
+    a.channels.length > 1 ? (
+      <Tabs
+        value={channelOf(a).channel}
+        onValueChange={(value) => setChannelByAudience((prev) => ({ ...prev, [a.id]: value as MessageChannel }))}
+      >
+        <TabsList aria-label={copy.channelTabs}>
+          {a.channels.map((ch) => (
+            <TabsTrigger key={ch.channel} value={ch.channel}>
+              {CHANNEL_LABELS[ch.channel]}
+              {offeredLanguages(ch).some((entry) => isDirty(a.key, ch, entry)) ? (
+                <span className="ml-1 text-muted">({copy.unsaved})</span>
+              ) : null}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        {a.channels.map((ch) => (
+          <TabsContent key={ch.channel} value={ch.channel} className="pt-4">
+            {languagePicker(a, ch)}
+          </TabsContent>
+        ))}
+      </Tabs>
+    ) : (
+      languagePicker(a, a.channels[0])
+    );
 
   const resetLanguage = resetTarget ? languageName(resetTarget.language) : '';
 
@@ -290,26 +357,24 @@ export function MessageTemplateEditor({ token, message, syntaxHelp, onOpenChange
         error={formError}
         ownValidation
       >
-        {message.channels.length > 1 ? (
-          <Tabs value={channel} onValueChange={(value) => setChannel(value as MessageChannel)}>
-            <TabsList aria-label={copy.channelTabs}>
-              {message.channels.map((ch) => (
-                <TabsTrigger key={ch.channel} value={ch.channel}>
-                  {CHANNEL_LABELS[ch.channel]}
-                  {offeredLanguages(ch).some((entry) => isDirty(ch, entry)) ? (
-                    <span className="ml-1 text-muted">({copy.unsaved})</span>
-                  ) : null}
+        {audiences.length > 1 ? (
+          <Tabs value={audience.id} onValueChange={(value) => setAudienceId(value as AudienceId)}>
+            <TabsList aria-label={copy.audienceTabs}>
+              {audiences.map((a) => (
+                <TabsTrigger key={a.id} value={a.id}>
+                  {copy.audience[a.id]}
+                  {audienceDirty(a) ? <span className="ml-1 text-muted">({copy.unsaved})</span> : null}
                 </TabsTrigger>
               ))}
             </TabsList>
-            {message.channels.map((ch) => (
-              <TabsContent key={ch.channel} value={ch.channel} className="pt-4">
-                {languagePicker(ch)}
+            {audiences.map((a) => (
+              <TabsContent key={a.id} value={a.id} className="pt-4">
+                {channelPicker(a)}
               </TabsContent>
             ))}
           </Tabs>
         ) : (
-          languagePicker(channelEntry)
+          channelPicker(audience)
         )}
 
         {retired.length > 0 ? (
@@ -324,7 +389,7 @@ export function MessageTemplateEditor({ token, message, syntaxHelp, onOpenChange
                   size="sm"
                   onClick={() => {
                     setResetError(null);
-                    setResetTarget({ key: message.key, channel: channelEntry.channel, language: entry.language });
+                    setResetTarget({ key: audience.key, channel: channelEntry.channel, language: entry.language });
                   }}
                 >
                   {copy.retiredReset(languageName(entry.language))}
@@ -368,7 +433,10 @@ export function MessageTemplateEditor({ token, message, syntaxHelp, onOpenChange
 
 interface MessageTextPanelProps {
   token: string;
-  message: MessageEntry;
+  /** La clave de las rutas: la del mensaje o la de su versión para el responsable. */
+  messageKey: MessageKey;
+  audience: AudienceId;
+  guardianUsesDefault: boolean;
   syntaxHelp: string;
   channelEntry: MessageChannelEntry;
   languageEntry: MessageLanguageEntry;
@@ -384,7 +452,9 @@ type Field = 'subject' | 'body';
 /** Asunto (email), cuerpo, variables, avisos de lo fijo, prueba y vista previa de UNA combinación. */
 function MessageTextPanel({
   token,
-  message,
+  messageKey,
+  audience,
+  guardianUsesDefault,
   syntaxHelp,
   channelEntry,
   languageEntry,
@@ -407,7 +477,7 @@ function MessageTextPanel({
   const caret = useRef<{ field: Field; start: number; end: number } | null>(null);
   const pendingCaret = useRef<{ field: Field; at: number } | null>(null);
 
-  const target: MessageTarget = { key: message.key, channel: channelEntry.channel, language: languageEntry.language };
+  const target: MessageTarget = { key: messageKey, channel: channelEntry.channel, language: languageEntry.language };
   const subjectLength = messageLength(draft.subject ?? '');
   const bodyLength = messageLength(draft.body);
 
@@ -629,8 +699,10 @@ function MessageTextPanel({
       <div className="flex flex-col gap-1 text-xs text-muted">
         <p id={syntaxId}>{syntaxHelp}</p>
         <p>{isEmail ? copy.emailFixed : copy.whatsappFixed(required.has('enlace'))}</p>
-        {message.key === 'appointment-confirmation' ? <p>{copy.confirmationExtras}</p> : null}
-        {message.guardianUsesDefault ? <p>{copy.guardian}</p> : null}
+        {messageKey === 'appointment-confirmation' ? <p>{copy.confirmationExtras}</p> : null}
+        {messageKey === 'slot-offer-reply' ? <p>{copy.replyNoLink}</p> : null}
+        {audience === 'GUARDIAN' ? <p>{copy.guardianVariant}</p> : null}
+        {guardianUsesDefault ? <p>{copy.guardian}</p> : null}
       </div>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start">

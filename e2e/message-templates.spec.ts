@@ -23,6 +23,10 @@ import { tenantOrigin } from './support/urls';
  * 5. Cerrar con cambios sin guardar pregunta antes de descartarlos.
  * 6. «Restablecer» (con confirmación) vuelve a «Por defecto».
  * 7. Recepción no ve la pantalla (ni en el índice de Ajustes).
+ * 8. DX-565-bis: la versión del recordatorio para el responsable de un menor
+ *    se edita en su pestaña ({responsable} y {paciente} = el menor), con su
+ *    estado propio en la lista; la oferta sin enlace se previsualiza como
+ *    burbuja, con llaves duplicadas que salen sencillas.
  */
 const suffix = (process.env.E2E_RUN_SUFFIX ?? randomUUID()).replace(/[^a-z0-9]/gi, '').toLowerCase();
 const subdomain = `mensajes-${suffix}`.slice(0, 40);
@@ -83,7 +87,8 @@ test.describe('Ajustes › Mensajes (DX-565)', () => {
       await expectNoHorizontalScroll(page);
       await shot(page, 'mensajes-lista', viewport.width);
       await expectNoViolations(page, page.getByRole('main'), `lista ${viewport.width}`);
-      await expect(list.getByRole('button', { name: /^Editar «/ })).toHaveCount(6);
+      // DX-565-bis: + la oferta de hueco sin enlace.
+      await expect(list.getByRole('button', { name: /^Editar «/ })).toHaveCount(7);
 
       const dialog = await openReminder(page);
       await expectDialogInsideViewport(page, dialog);
@@ -160,6 +165,75 @@ test.describe('Ajustes › Mensajes (DX-565)', () => {
     await expect(reopened.getByLabel('Asunto', { exact: true })).not.toHaveValue(SUBJECT);
     await page.keyboard.press('Escape');
     await expect(page.getByTestId('message-status-appointment-reminder')).not.toContainText('Personalizado');
+  });
+
+  test('DX-565-bis: la versión para el responsable de un menor, en su pestaña y con su estado', async ({ page }) => {
+    await loginAs(page, origin, admin.email, password);
+    for (const viewport of VIEWPORTS) {
+      await page.setViewportSize(viewport);
+      await openList(page);
+      await expect(page.getByTestId('message-status-appointment-reminder-guardian')).toContainText(
+        'Al responsable de un menor',
+      );
+      const dialog = await openReminder(page);
+      await dialog.getByRole('tab', { name: 'Al responsable de un menor' }).click();
+      const panel = dialog.getByRole('tabpanel', { name: 'Al responsable de un menor' });
+      await expect(panel.getByLabel('Asunto', { exact: true })).toHaveValue(
+        'Recordatorio de la cita de {paciente} en {clinica}',
+      );
+      await expect(panel.getByRole('button', { name: 'Insertar {responsable}' })).toBeVisible();
+      await expect(panel.getByTitle('Vista previa del email')).toBeVisible({ timeout: 15_000 });
+      await expectDialogInsideViewport(page, dialog);
+      await shot(page, 'mensajes-responsable', viewport.width);
+      await expectNoViolations(page, dialog, `responsable ${viewport.width}`);
+      await page.keyboard.press('Escape');
+      await expect(dialog).toHaveCount(0);
+    }
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const dialog = await openReminder(page);
+    await dialog.getByRole('tab', { name: 'Al responsable de un menor' }).click();
+    const panel = dialog.getByRole('tabpanel', { name: 'Al responsable de un menor' });
+    await panel.getByLabel('Asunto', { exact: true }).fill('La cita de {paciente}');
+    await panel.getByLabel('Texto del mensaje', { exact: true }).fill('Hola {responsable}: {paciente} tiene cita el {fecha}.');
+    // El ejemplo escribe al responsable («Carlos») por la menor («Ana»).
+    await expect(panel.getByTestId('message-preview-subject')).toHaveText('Asunto: La cita de Ana', { timeout: 15_000 });
+    const frame = panel.frameLocator('iframe[title="Vista previa del email"]');
+    await expect(frame.locator('body')).toContainText('Hola Carlos: Ana tiene cita el', { timeout: 15_000 });
+    await dialog.getByRole('button', { name: 'Guardar' }).click();
+    await expect(dialog.getByText('Texto guardado.')).toBeVisible({ timeout: 15_000 });
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByTestId('message-status-appointment-reminder-guardian')).toContainText('Personalizado');
+    // La del paciente sigue por defecto.
+    await expect(page.getByTestId('message-status-appointment-reminder').getByText('Personalizado')).toHaveCount(1);
+  });
+
+  test('DX-565-bis: la oferta sin enlace, como burbuja de WhatsApp; las llaves duplicadas salen sencillas', async ({
+    page,
+  }) => {
+    await loginAs(page, origin, admin.email, password);
+    for (const viewport of VIEWPORTS) {
+      await page.setViewportSize(viewport);
+      await openList(page);
+      await page.getByRole('button', { name: 'Editar «Oferta de hueco por WhatsApp sin enlace»' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Oferta de hueco por WhatsApp sin enlace' });
+      const body = dialog.getByLabel('Texto del mensaje', { exact: true });
+      await expect(body).toHaveValue(/Respóndenos por aquí/);
+      await body.fill('Hola {paciente}: hueco el {fecha} {{sin enlace}}. Contesta por aquí.');
+      await expect(dialog.getByTestId('message-preview-text')).toHaveText(
+        'Hola Ana: hueco el martes, 20 de octubre {sin enlace}. Contesta por aquí.',
+        { timeout: 15_000 },
+      );
+      await expect(dialog.getByText('El paciente contesta por el mismo chat: este mensaje no lleva enlace.')).toBeVisible();
+      await expectDialogInsideViewport(page, dialog);
+      await shot(page, 'mensajes-oferta-sin-enlace', viewport.width);
+      await expectNoViolations(page, dialog, `oferta sin enlace ${viewport.width}`);
+      await page.keyboard.press('Escape');
+      const discard = page.getByRole('dialog', { name: 'Descartar los cambios sin guardar' });
+      await discard.getByRole('button', { name: 'Descartar y cerrar' }).click();
+      await expect(dialog).toHaveCount(0);
+    }
   });
 
   test('Recepción no ve los mensajes', async ({ page }) => {
