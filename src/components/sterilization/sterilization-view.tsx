@@ -369,7 +369,12 @@ export function SterilizationView({ token }: { token: string }) {
 
   return (
     <div className="flex flex-col">
-      <PageHeader title={copy.title} description={copy.description} back={copy.back} />
+      {/* «← Inventario» solo a quien ve el Inventario (el odontólogo llega por la paleta). */}
+      <PageHeader
+        title={copy.title}
+        description={copy.description}
+        back={role === 'ADMIN' || role === 'ASSISTANT' ? copy.back : undefined}
+      />
       <div className="flex flex-col gap-3">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
           <div className="min-w-0">
