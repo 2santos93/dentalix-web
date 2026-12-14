@@ -14,6 +14,8 @@ import type { ClinicRole } from '@/lib/me/me-api';
 export type MessageTemplates = components['schemas']['MessageTemplatesDto'];
 export type MessageEntry = components['schemas']['MessageDto'];
 export type MessageKey = MessageEntry['key'];
+/** DX-565-ter: el grupo del mensaje en la lista (la API los da ya ordenados). */
+export type MessageGroup = MessageEntry['group'];
 export type MessageChannelEntry = components['schemas']['MessageChannelDto'];
 export type MessageChannel = MessageChannelEntry['channel'];
 export type MessageLanguageEntry = components['schemas']['MessageLanguageDto'];
