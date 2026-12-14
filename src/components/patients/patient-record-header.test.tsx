@@ -9,6 +9,9 @@ import { act } from 'react';
 import { setupUser } from '@/lib/test/user';
 import { imagingExportMenuAction } from './imaging-export-dialog';
 
+/** Hoy en la zona de la sede (DX-336-bis): la cabecera no lee el reloj del navegador. */
+const TODAY = '2026-12-14';
+
 function patient(overrides: Partial<Patient> = {}): Patient {
   return {
     id: 'p1',
@@ -47,13 +50,13 @@ function patient(overrides: Partial<Patient> = {}): Patient {
 
 describe('PatientRecordHeader', () => {
   it('pone el nombre del paciente en el h1 de la página', () => {
-    render(<PatientRecordHeader fmt={FORMAT_ES.fmt} patient={patient()} loading={false} onEdit={() => {}} />);
+    render(<PatientRecordHeader fmt={FORMAT_ES.fmt} today={TODAY} patient={patient()} loading={false} onEdit={() => {}} />);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Carlos Mejía');
   });
 
   it('saca edad, documento y teléfono a la cabecera, sin abrir ninguna pestaña', () => {
     render(
-      <PatientRecordHeader fmt={FORMAT_ES.fmt}
+      <PatientRecordHeader fmt={FORMAT_ES.fmt} today={TODAY}
         patient={patient({ phone: '+58 412 000 0000' })}
         loading={false}
         onEdit={() => {}}
@@ -65,9 +68,22 @@ describe('PatientRecordHeader', () => {
     expect(strip).toHaveTextContent('Tel. +58 412 000 0000');
   });
 
+  it('cuenta la edad con el «hoy» de la sede y la omite sin él, nunca con el del navegador (DX-336-bis)', () => {
+    const born = patient({ birthDate: '1990-12-15T00:00:00.000Z' });
+    const strip = () => screen.getByRole('list', { name: /datos de identificación/i });
+    const { rerender } = render(
+      <PatientRecordHeader fmt={FORMAT_ES.fmt} today="2026-12-14" patient={born} loading={false} onEdit={() => {}} />,
+    );
+    expect(strip()).toHaveTextContent('35 años');
+    rerender(<PatientRecordHeader fmt={FORMAT_ES.fmt} today="2026-12-15" patient={born} loading={false} onEdit={() => {}} />);
+    expect(strip()).toHaveTextContent('36 años');
+    rerender(<PatientRecordHeader fmt={FORMAT_ES.fmt} today={null} patient={born} loading={false} onEdit={() => {}} />);
+    expect(strip()).not.toHaveTextContent(/años/);
+  });
+
   it('shows the international phone of the API, or the stored one when it has none (DX-387)', () => {
     const { rerender } = render(
-      <PatientRecordHeader fmt={FORMAT_ES.fmt}
+      <PatientRecordHeader fmt={FORMAT_ES.fmt} today={TODAY}
         patient={patient({ phone: '0412-1234567', phoneInternational: '+58 412 1234567' })}
         loading={false}
         onEdit={() => {}}
@@ -76,7 +92,7 @@ describe('PatientRecordHeader', () => {
     expect(screen.getByText('Tel. +58 412 1234567')).toBeInTheDocument();
     expect(screen.queryByText(/0412-1234567/)).not.toBeInTheDocument();
     rerender(
-      <PatientRecordHeader fmt={FORMAT_ES.fmt}
+      <PatientRecordHeader fmt={FORMAT_ES.fmt} today={TODAY}
         patient={patient({ phone: 'llamar por la tarde', phoneInternational: null })}
         loading={false}
         onEdit={() => {}}
@@ -88,7 +104,7 @@ describe('PatientRecordHeader', () => {
   it('a long phone wraps inside the strip instead of widening the header at 390 px (DX-387)', () => {
     const phone = '+58 412 1234567 ext. 123456';
     render(
-      <PatientRecordHeader fmt={FORMAT_ES.fmt}
+      <PatientRecordHeader fmt={FORMAT_ES.fmt} today={TODAY}
         patient={patient({ phone: '04121234567x123456', phoneInternational: phone })}
         loading={false}
         onEdit={() => {}}
@@ -101,7 +117,7 @@ describe('PatientRecordHeader', () => {
 
   it('omite entero el dato que falta en vez de dejar un marcador vacío', () => {
     render(
-      <PatientRecordHeader fmt={FORMAT_ES.fmt}
+      <PatientRecordHeader fmt={FORMAT_ES.fmt} today={TODAY}
         patient={patient({ birthDate: null, docNumber: null, phone: '+58 412 000 0000' })}
         loading={false}
         onEdit={() => {}}
@@ -116,7 +132,7 @@ describe('PatientRecordHeader', () => {
 
   it('prints the docTypeName of the DTO, or the generic name when it is missing', () => {
     const { rerender } = render(
-      <PatientRecordHeader fmt={FORMAT_ES.fmt}
+      <PatientRecordHeader fmt={FORMAT_ES.fmt} today={TODAY}
         patient={patient({ docTypeLabel: 'Documento A', docTypeName: 'Documento A' })}
         loading={false}
         onEdit={() => {}}
@@ -127,7 +143,7 @@ describe('PatientRecordHeader', () => {
 
     // API anterior en el hueco del despliegue: sin `docTypeName`, el genérico.
     rerender(
-      <PatientRecordHeader fmt={FORMAT_ES.fmt}
+      <PatientRecordHeader fmt={FORMAT_ES.fmt} today={TODAY}
         patient={patient({ docType: 'PASSPORT', docTypeLabel: undefined, docTypeName: undefined })}
         loading={false}
         onEdit={() => {}}
@@ -139,7 +155,7 @@ describe('PatientRecordHeader', () => {
 
   it('no pinta la tira cuando no hay ni un dato que poner', () => {
     render(
-      <PatientRecordHeader fmt={FORMAT_ES.fmt}
+      <PatientRecordHeader fmt={FORMAT_ES.fmt} today={TODAY}
         patient={patient({ birthDate: null, docNumber: null, phone: null })}
         loading={false}
         onEdit={() => {}}
@@ -154,45 +170,45 @@ describe('PatientRecordHeader', () => {
     // filtran por sede a propósito. La marca lo declara en vez de dejar que
     // el usuario lo deduzca.
     const { rerender } = render(
-      <PatientRecordHeader fmt={FORMAT_ES.fmt} patient={null} loading onEdit={() => {}} />,
+      <PatientRecordHeader fmt={FORMAT_ES.fmt} today={TODAY} patient={null} loading onEdit={() => {}} />,
     );
     expect(screen.getByText(/ficha centralizada · todas las sedes/i)).toBeInTheDocument();
 
-    rerender(<PatientRecordHeader fmt={FORMAT_ES.fmt} patient={patient()} loading={false} onEdit={() => {}} />);
+    rerender(<PatientRecordHeader fmt={FORMAT_ES.fmt} today={TODAY} patient={patient()} loading={false} onEdit={() => {}} />);
     expect(screen.getByText(/ficha centralizada · todas las sedes/i)).toBeInTheDocument();
   });
 
   it('mientras carga anuncia la carga y no ofrece editar', () => {
-    render(<PatientRecordHeader fmt={FORMAT_ES.fmt} patient={null} loading onEdit={() => {}} />);
+    render(<PatientRecordHeader fmt={FORMAT_ES.fmt} today={TODAY} patient={null} loading onEdit={() => {}} />);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/cargando paciente/i);
     expect(screen.queryByRole('button', { name: /editar datos/i })).not.toBeInTheDocument();
   });
 
   it('deja un h1 real cuando el paciente no se pudo cargar', () => {
-    render(<PatientRecordHeader fmt={FORMAT_ES.fmt} patient={null} loading={false} onEdit={() => {}} />);
+    render(<PatientRecordHeader fmt={FORMAT_ES.fmt} today={TODAY} patient={null} loading={false} onEdit={() => {}} />);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Paciente');
   });
 
   it('«Editar datos» es la única acción primaria y vive en la cabecera', async () => {
     const onEdit = jest.fn();
     const user = userEvent.setup();
-    render(<PatientRecordHeader fmt={FORMAT_ES.fmt} patient={patient()} loading={false} onEdit={onEdit} />);
+    render(<PatientRecordHeader fmt={FORMAT_ES.fmt} today={TODAY} patient={patient()} loading={false} onEdit={onEdit} />);
 
     await user.click(screen.getByRole('button', { name: /editar datos/i }));
     expect(onEdit).toHaveBeenCalledTimes(1);
   });
 
   it('D2: en una pestaña con primaria propia, «Editar datos» baja a secundaria', () => {
-    const { rerender } = render(<PatientRecordHeader fmt={FORMAT_ES.fmt} patient={patient()} loading={false} onEdit={() => {}} />);
+    const { rerender } = render(<PatientRecordHeader fmt={FORMAT_ES.fmt} today={TODAY} patient={patient()} loading={false} onEdit={() => {}} />);
     expect(screen.getByRole('button', { name: /editar datos/i }).className).toMatch(/(^|\s)bg-primary(\s|$)/);
-    rerender(<PatientRecordHeader fmt={FORMAT_ES.fmt} patient={patient()} loading={false} onEdit={() => {}} editPrimary={false} />);
+    rerender(<PatientRecordHeader fmt={FORMAT_ES.fmt} today={TODAY} patient={patient()} loading={false} onEdit={() => {}} editPrimary={false} />);
     const edit = screen.getByRole('button', { name: /editar datos/i });
     expect(edit.className).not.toMatch(/(^|\s)bg-primary(\s|$)/);
     expect(edit.className).toMatch(/border-border/);
   });
 
   it('mantiene la vuelta a la lista de pacientes', () => {
-    render(<PatientRecordHeader fmt={FORMAT_ES.fmt} patient={patient()} loading={false} onEdit={() => {}} />);
+    render(<PatientRecordHeader fmt={FORMAT_ES.fmt} today={TODAY} patient={patient()} loading={false} onEdit={() => {}} />);
     expect(screen.getByRole('link', { name: /volver a pacientes/i })).toHaveAttribute(
       'href',
       '/patients',
@@ -203,7 +219,7 @@ describe('PatientRecordHeader', () => {
 describe('PatientRecordHeader · saldo vencido (DX-150)', () => {
   it('muestra el chip con el importe que manda la API (ADMIN/RECEPTION)', () => {
     render(
-      <PatientRecordHeader fmt={FORMAT_ES.fmt}
+      <PatientRecordHeader fmt={FORMAT_ES.fmt} today={TODAY}
         patient={patient({
           balance: { hasOverdue: true, overdueDays: 75, amounts: [{ currency: 'USD', amount: 300000 }] },
         })}
@@ -218,7 +234,7 @@ describe('PatientRecordHeader · saldo vencido (DX-150)', () => {
 
   it('sin importe para DENTIST/ASSISTANT y sin chip si no hay saldo vencido', () => {
     const { rerender } = render(
-      <PatientRecordHeader fmt={FORMAT_ES.fmt}
+      <PatientRecordHeader fmt={FORMAT_ES.fmt} today={TODAY}
         patient={patient({ balance: { hasOverdue: true, overdueDays: 5 } })}
         loading={false}
         onEdit={() => {}}
@@ -226,7 +242,7 @@ describe('PatientRecordHeader · saldo vencido (DX-150)', () => {
     );
     expect(screen.getByTestId('overdue-chip')).toHaveTextContent(/^Saldo vencido · 5 días$/);
     rerender(
-      <PatientRecordHeader fmt={FORMAT_ES.fmt}
+      <PatientRecordHeader fmt={FORMAT_ES.fmt} today={TODAY}
         patient={patient({ balance: { hasOverdue: false, overdueDays: null } })}
         loading={false}
         onEdit={() => {}}
@@ -246,7 +262,7 @@ describe('PatientRecordHeader · cobertura vencida (DX-153)', () => {
 
   it('muestra el chip con una cobertura vencida', () => {
     render(
-      <PatientRecordHeader fmt={FORMAT_ES.fmt}
+      <PatientRecordHeader fmt={FORMAT_ES.fmt} today={TODAY}
         patient={patient({ coverage: coverage('EXPIRED') })}
         loading={false}
         onEdit={() => {}}
@@ -257,7 +273,7 @@ describe('PatientRecordHeader · cobertura vencida (DX-153)', () => {
 
   it.each(['ACTIVE', 'NONE', 'NOT_STARTED'] as const)('no lo muestra con %s', (status) => {
     render(
-      <PatientRecordHeader fmt={FORMAT_ES.fmt}
+      <PatientRecordHeader fmt={FORMAT_ES.fmt} today={TODAY}
         patient={patient({ coverage: coverage(status) })}
         loading={false}
         onEdit={() => {}}
@@ -268,7 +284,7 @@ describe('PatientRecordHeader · cobertura vencida (DX-153)', () => {
 
   it('convive con el chip de saldo vencido', () => {
     render(
-      <PatientRecordHeader fmt={FORMAT_ES.fmt}
+      <PatientRecordHeader fmt={FORMAT_ES.fmt} today={TODAY}
         patient={patient({
           coverage: coverage('EXPIRED'),
           balance: { hasOverdue: true, overdueDays: 10 },
@@ -292,7 +308,7 @@ describe('PatientRecordHeader · chip de convenio (DX-105)', () => {
 
   it('muestra «Convenio: nombre» con un convenio vigente', () => {
     render(
-      <PatientRecordHeader fmt={FORMAT_ES.fmt}
+      <PatientRecordHeader fmt={FORMAT_ES.fmt} today={TODAY}
         patient={patient({ agreement: agreement('ACTIVE') })}
         loading={false}
         onEdit={() => {}}
@@ -305,7 +321,7 @@ describe('PatientRecordHeader · chip de convenio (DX-105)', () => {
     'no lo muestra con %s',
     (status) => {
       render(
-        <PatientRecordHeader fmt={FORMAT_ES.fmt}
+        <PatientRecordHeader fmt={FORMAT_ES.fmt} today={TODAY}
           patient={patient({ agreement: agreement(status) })}
           loading={false}
           onEdit={() => {}}
@@ -317,7 +333,7 @@ describe('PatientRecordHeader · chip de convenio (DX-105)', () => {
 
   it('convive con el chip de cobertura vencida', () => {
     render(
-      <PatientRecordHeader fmt={FORMAT_ES.fmt}
+      <PatientRecordHeader fmt={FORMAT_ES.fmt} today={TODAY}
         patient={patient({
           agreement: agreement('ACTIVE'),
           coverage: { status: 'EXPIRED', payerName: 'Sanavida', planName: null, validTo: '2026-01-31' },
@@ -342,7 +358,7 @@ describe('PatientRecordHeader: alerta médica (DX-247)', () => {
 
   it('la cabecera (que encabeza el plan y el odontograma) muestra la alerta con su titular', async () => {
     const user = userEvent.setup();
-    render(<PatientRecordHeader fmt={FORMAT_ES.fmt} patient={patient()} loading={false} onEdit={() => {}} medicalAlerts={flags} />);
+    render(<PatientRecordHeader fmt={FORMAT_ES.fmt} today={TODAY} patient={patient()} loading={false} onEdit={() => {}} medicalAlerts={flags} />);
     expect(screen.getByTestId('record-medical-alert')).toHaveTextContent('Requiere premedicación');
     await user.click(screen.getByRole('button', { name: 'Alertas médicas de Carlos Mejía' }));
     expect(screen.getByTestId('medical-alert-popover')).toHaveTextContent('Requiere profilaxis antibiótica');
@@ -350,7 +366,7 @@ describe('PatientRecordHeader: alerta médica (DX-247)', () => {
 
   it('sin anamnesis lo dice; al día y sin alertas no pinta nada', () => {
     const { rerender } = render(
-      <PatientRecordHeader fmt={FORMAT_ES.fmt}
+      <PatientRecordHeader fmt={FORMAT_ES.fmt} today={TODAY}
         patient={patient()}
         loading={false}
         onEdit={() => {}}
@@ -359,7 +375,7 @@ describe('PatientRecordHeader: alerta médica (DX-247)', () => {
     );
     expect(screen.getByTestId('record-medical-alert')).toHaveTextContent('Sin anamnesis');
     rerender(
-      <PatientRecordHeader fmt={FORMAT_ES.fmt}
+      <PatientRecordHeader fmt={FORMAT_ES.fmt} today={TODAY}
         patient={patient()}
         loading={false}
         onEdit={() => {}}
@@ -375,11 +391,11 @@ describe('PatientRecordHeader: alertas sin comprobar (DX-247)', () => {
     const user = userEvent.setup();
     const onRetry = jest.fn();
     const { rerender } = render(
-      <PatientRecordHeader fmt={FORMAT_ES.fmt} patient={patient()} loading={false} onEdit={() => {}} medicalAlerts={null} />,
+      <PatientRecordHeader fmt={FORMAT_ES.fmt} today={TODAY} patient={patient()} loading={false} onEdit={() => {}} medicalAlerts={null} />,
     );
     expect(screen.getByText('Comprobando alertas…')).toBeInTheDocument();
     rerender(
-      <PatientRecordHeader fmt={FORMAT_ES.fmt}
+      <PatientRecordHeader fmt={FORMAT_ES.fmt} today={TODAY}
         patient={patient()}
         loading={false}
         onEdit={() => {}}
@@ -407,7 +423,7 @@ describe('PatientRecordHeader: insignia de asistencia (DX-279)', () => {
 
   it('muestra «2 inasistencias · 1 cancelación tardía (12 meses)»', () => {
     render(
-      <PatientRecordHeader fmt={FORMAT_ES.fmt} patient={patient()} loading={false} onEdit={() => {}} attendance={summary(2, 1)} />,
+      <PatientRecordHeader fmt={FORMAT_ES.fmt} today={TODAY} patient={patient()} loading={false} onEdit={() => {}} attendance={summary(2, 1)} />,
     );
     expect(screen.getByTestId('attendance-badge')).toHaveTextContent(
       '2 inasistencias · 1 cancelación tardía (12 meses)',
@@ -416,11 +432,11 @@ describe('PatientRecordHeader: insignia de asistencia (DX-279)', () => {
 
   it('sin incidencias no hay insignia; mientras carga solo lo anuncia', () => {
     const { rerender } = render(
-      <PatientRecordHeader fmt={FORMAT_ES.fmt} patient={patient()} loading={false} onEdit={() => {}} attendance={null} />,
+      <PatientRecordHeader fmt={FORMAT_ES.fmt} today={TODAY} patient={patient()} loading={false} onEdit={() => {}} attendance={null} />,
     );
     expect(screen.getByRole('status', { name: '' })).toHaveTextContent('Comprobando inasistencias…');
     rerender(
-      <PatientRecordHeader fmt={FORMAT_ES.fmt} patient={patient()} loading={false} onEdit={() => {}} attendance={summary(0, 0)} />,
+      <PatientRecordHeader fmt={FORMAT_ES.fmt} today={TODAY} patient={patient()} loading={false} onEdit={() => {}} attendance={summary(0, 0)} />,
     );
     expect(screen.queryByTestId('attendance-badge')).not.toBeInTheDocument();
     expect(screen.queryByText('Comprobando inasistencias…')).not.toBeInTheDocument();
@@ -430,7 +446,7 @@ describe('PatientRecordHeader: insignia de asistencia (DX-279)', () => {
     const user = userEvent.setup();
     const onRetry = jest.fn();
     render(
-      <PatientRecordHeader fmt={FORMAT_ES.fmt}
+      <PatientRecordHeader fmt={FORMAT_ES.fmt} today={TODAY}
         patient={patient()}
         loading={false}
         onEdit={() => {}}
@@ -455,7 +471,7 @@ describe('PatientRecordHeader: cabecera compacta (UX v2 · K3)', () => {
   };
 
   it('cada alerta clínica es un chip a la vista, y la anamnesis caducada se dice aparte', () => {
-    render(<PatientRecordHeader fmt={FORMAT_ES.fmt} patient={patient()} loading={false} onEdit={() => {}} medicalAlerts={critical} />);
+    render(<PatientRecordHeader fmt={FORMAT_ES.fmt} today={TODAY} patient={patient()} loading={false} onEdit={() => {}} medicalAlerts={critical} />);
     const lines = screen.getAllByTestId('record-alert-line');
     expect(lines).toHaveLength(2);
     expect(screen.getByRole('group', { name: 'Avisos del paciente' })).toHaveTextContent('Anamnesis caducada');
@@ -465,7 +481,7 @@ describe('PatientRecordHeader: cabecera compacta (UX v2 · K3)', () => {
     const user = userEvent.setup();
     const onArchive = jest.fn();
     render(
-      <PatientRecordHeader fmt={FORMAT_ES.fmt}
+      <PatientRecordHeader fmt={FORMAT_ES.fmt} today={TODAY}
         patient={patient()}
         loading={false}
         onEdit={() => {}}
@@ -482,14 +498,14 @@ describe('PatientRecordHeader: cabecera compacta (UX v2 · K3)', () => {
   });
 
   it('sin acciones de menú no hay «⋯»; «Editar datos» sigue siendo la acción primaria', () => {
-    render(<PatientRecordHeader fmt={FORMAT_ES.fmt} patient={patient()} loading={false} onEdit={() => {}} />);
+    render(<PatientRecordHeader fmt={FORMAT_ES.fmt} today={TODAY} patient={patient()} loading={false} onEdit={() => {}} />);
     expect(screen.queryByRole('button', { name: 'Más acciones' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Editar datos' })).toBeInTheDocument();
   });
 
   it('la retención es un chip neutro al final de la fila', () => {
     render(
-      <PatientRecordHeader fmt={FORMAT_ES.fmt}
+      <PatientRecordHeader fmt={FORMAT_ES.fmt} today={TODAY}
         patient={patient()}
         loading={false}
         onEdit={() => {}}
@@ -529,7 +545,7 @@ describe('PatientRecordHeader: código del paciente (DX-484)', () => {
     const writeText = jest.fn().mockResolvedValue(undefined);
     mockClipboard(writeText);
     render(
-      <PatientRecordHeader fmt={FORMAT_ES.fmt} patient={patient({ patientCode: '1042' })} loading={false} onEdit={() => {}} />,
+      <PatientRecordHeader fmt={FORMAT_ES.fmt} today={TODAY} patient={patient({ patientCode: '1042' })} loading={false} onEdit={() => {}} />,
     );
     const code = screen.getByTestId('patient-code');
     expect(code).toHaveTextContent('1042');
@@ -551,7 +567,7 @@ describe('PatientRecordHeader: código del paciente (DX-484)', () => {
       const writeText = jest.fn().mockResolvedValue(undefined);
       mockClipboard(writeText);
       render(
-        <PatientRecordHeader fmt={FORMAT_ES.fmt} patient={patient({ patientCode: '1042' })} loading={false} onEdit={() => {}} />,
+        <PatientRecordHeader fmt={FORMAT_ES.fmt} today={TODAY} patient={patient({ patientCode: '1042' })} loading={false} onEdit={() => {}} />,
       );
       await act(async () => {
         screen.getByRole('button', { name: 'Copiar el código del paciente 1042' }).click();
@@ -570,7 +586,7 @@ describe('PatientRecordHeader: código del paciente (DX-484)', () => {
     const user = setupUser();
     mockClipboard(jest.fn().mockRejectedValue(new Error('denied')));
     render(
-      <PatientRecordHeader fmt={FORMAT_ES.fmt} patient={patient({ patientCode: '1042' })} loading={false} onEdit={() => {}} />,
+      <PatientRecordHeader fmt={FORMAT_ES.fmt} today={TODAY} patient={patient({ patientCode: '1042' })} loading={false} onEdit={() => {}} />,
     );
     const button = screen.getByRole('button', { name: 'Copiar el código del paciente 1042' });
     await user.click(button);
@@ -582,7 +598,7 @@ describe('PatientRecordHeader: código del paciente (DX-484)', () => {
 
   it('el código no entra en la tira de identidad (que sigue sin pintarse vacía)', () => {
     render(
-      <PatientRecordHeader fmt={FORMAT_ES.fmt}
+      <PatientRecordHeader fmt={FORMAT_ES.fmt} today={TODAY}
         patient={patient({ patientCode: '1042', birthDate: null, docNumber: null, phone: null })}
         loading={false}
         onEdit={() => {}}
@@ -599,7 +615,7 @@ describe('PatientRecordHeader: «Datos para el software de imagen» en el «⋯�
     const onSelect = jest.fn();
     const action = imagingExportMenuAction(role, onSelect);
     render(
-      <PatientRecordHeader fmt={FORMAT_ES.fmt}
+      <PatientRecordHeader fmt={FORMAT_ES.fmt} today={TODAY}
         patient={patient()}
         loading={false}
         onEdit={() => {}}

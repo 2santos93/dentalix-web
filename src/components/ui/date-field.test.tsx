@@ -11,7 +11,11 @@ function segmentTypes(group: HTMLElement): string[] {
     .map((el) => el.getAttribute('data-type') ?? '');
 }
 
-function ControlledDate(props: { initial?: string | null; showAge?: boolean; onValue?: (v: string | null) => void }) {
+function ControlledDate(props: {
+  initial?: string | null;
+  ageToday?: string | null;
+  onValue?: (v: string | null) => void;
+}) {
   const [value, setValue] = useState<string | null>(props.initial ?? null);
   return (
     <form aria-label="f">
@@ -20,7 +24,7 @@ function ControlledDate(props: { initial?: string | null; showAge?: boolean; onV
           id="dob"
           name="birthDate"
           value={value}
-          showAge={props.showAge}
+          ageToday={props.ageToday}
           onChange={(v) => {
             setValue(v);
             props.onValue?.(v);
@@ -50,20 +54,48 @@ describe('DateField', () => {
   it('escribir 05/04/1990 da el ISO 1990-04-05, la edad y el hidden input', async () => {
     const user = userEvent.setup();
     const onValue = jest.fn();
-    render(<ControlledDate showAge onValue={onValue} />);
+    render(<ControlledDate ageToday="2026-12-14" onValue={onValue} />);
     const [day] = within(screen.getByRole('group', { name: 'Fecha de nacimiento' })).getAllByRole('spinbutton');
     await user.click(day);
     await user.keyboard('05041990');
     expect(onValue).toHaveBeenLastCalledWith('1990-04-05');
-    expect(screen.getByTestId('date-field-age').textContent).toMatch(/^\d+ años$/);
+    expect(screen.getByTestId('date-field-age').textContent).toBe('36 años');
     expect(new FormData(screen.getByRole('form') as HTMLFormElement).get('birthDate')).toBe('1990-04-05');
   });
 
   it('pinta un valor ISO inicial y lo envía tal cual', () => {
-    render(<ControlledDate initial="2000-12-31" showAge />);
+    render(<ControlledDate initial="2000-12-31" ageToday="2026-12-14" />);
     const group = screen.getByRole('group', { name: 'Fecha de nacimiento' });
     expect(within(group).getAllByRole('spinbutton').map((s) => s.textContent)).toEqual(['31', '12', '2000']);
     expect(new FormData(screen.getByRole('form') as HTMLFormElement).get('birthDate')).toBe('2000-12-31');
+  });
+
+  describe('edad (DX-336-bis): cuenta con el «hoy» de la sede que recibe, nunca con el del navegador', () => {
+    afterEach(() => jest.useRealTimers());
+
+    it('el día del cumpleaños suma el año; el día antes, todavía no', () => {
+      const { unmount } = render(<ControlledDate initial="1990-12-15" ageToday="2026-12-14" />);
+      expect(screen.getByTestId('date-field-age').textContent).toBe('35 años');
+      unmount();
+      render(<ControlledDate initial="1990-12-15" ageToday="2026-12-15" />);
+      expect(screen.getByTestId('date-field-age').textContent).toBe('36 años');
+    });
+
+    it('con el reloj del navegador ya en otro día (Tokio), manda el «hoy» de la sede', () => {
+      jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'setTimeout', 'setInterval'] });
+      // 2026-12-15 08:00 en Tokio = 2026-12-14 19:00 en Caracas: en la sede aún no es el cumpleaños.
+      jest.setSystemTime(new Date('2026-12-14T23:00:00.000Z'));
+      render(<ControlledDate initial="1990-12-15" ageToday="2026-12-14" />);
+      expect(screen.getByTestId('date-field-age').textContent).toBe('35 años');
+    });
+
+    it('`ageToday` null: el hueco de la edad está, pero vacío; sin `ageToday`, no hay hueco', () => {
+      const { unmount } = render(<ControlledDate initial="1990-12-15" ageToday={null} />);
+      expect(screen.getByTestId('date-field-age').textContent).toBe('');
+      unmount();
+      render(<ControlledDate initial="1990-12-15" />);
+      expect(screen.queryByTestId('date-field-age')).not.toBeInTheDocument();
+    });
   });
 
   it('siempre con dos cifras: 05/01/2000, no 5/1/2000', () => {

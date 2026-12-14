@@ -20,6 +20,7 @@ import { Input } from '@/components/ui/input';
 import { DateField } from '@/components/ui/date-field';
 import { useDateLocale } from '@/components/ui/date-locale';
 import { todayDate } from '@/lib/dates/iso';
+import { sedeTodayOrNull } from '@/lib/locations/use-sede-time-zone';
 import { FormField, fieldErrorId } from '@/components/shared/form-field';
 import { InlineError } from '@/components/errors/inline-error';
 import { DOC_TYPES, docTypeOptionLabel, normalizeDocTypeLabel } from '@/lib/patients/doc-type';
@@ -187,6 +188,9 @@ export function PatientCreateWizard({ token, canWriteClinicalHistory }: PatientC
   // Nadie nace mañana: un día futuro marca el campo inválido (hoy, en la zona de la sede).
   const { timeZone } = useDateLocale();
   const todayIso = React.useMemo(() => todayDate(timeZone).toString(), [timeZone]);
+  // DX-336-bis: la edad junto a la fecha de nacimiento se cuenta con el «hoy» de la zona de la sede (la del
+  // proveedor de fechas de la app); sin ella, sin edad: nunca el día del navegador.
+  const ageToday = sedeTodayOrNull(timeZone ?? null);
   const [sex, setSex] = useState<Sex>('UNSPECIFIED');
   // DX-224: «Crear paciente» de «¿Quién llama?» trae el número escrito.
   const [phone, setPhone] = useState(() => peekPrefillPhone());
@@ -421,7 +425,7 @@ export function PatientCreateWizard({ token, canWriteClinicalHistory }: PatientC
                   value={birthDate || null}
                   onChange={(value) => setBirthDate(value ?? '')}
                   max={todayIso}
-                  showAge
+                  ageToday={ageToday}
                 />
               </FormField>
               <FormField htmlFor="pcw-sex" label={copy.sexLabel}>

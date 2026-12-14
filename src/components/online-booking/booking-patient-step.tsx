@@ -244,7 +244,8 @@ export function BookingPatientStep({
             value={d.birthDate}
             onChange={(v) => set({ birthDate: v })}
             max={today}
-            showAge
+            // DX-336-bis: `today` es el de la zona de la sede del flujo (`sedeToday(location.timeZone)`).
+            ageToday={today}
             isInvalid={Boolean(errors.birthDate)}
             aria-describedby={errors.birthDate ? fieldErrorId(fid('birthDate')) : undefined}
           />

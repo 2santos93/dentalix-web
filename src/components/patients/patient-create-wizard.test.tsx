@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { PatientCreateWizard } from './patient-create-wizard';
+import { DateLocaleProvider } from '@/components/ui/date-locale';
 import { createPatient, listPatients, type Patient } from '@/lib/patients/patients-api';
 import { listPatientSources, type PatientSource } from '@/lib/patients/patient-sources-api';
 import { getPrivacyPolicies } from '@/lib/data-consents/data-consents-api';
@@ -305,7 +306,12 @@ describe('PatientCreateWizard', () => {
     it('la fecha de nacimiento se escribe dd/mm/aaaa (locale de la sede), muestra la edad y se envía como día civil', async () => {
       const user = userEvent.setup();
       mockedCreatePatient.mockResolvedValue(CREATED);
-      render(<PatientCreateWizard token="tok" canWriteClinicalHistory={false} />);
+      // DX-336-bis: la edad se cuenta con el «hoy» de la zona de la sede (la del proveedor de fechas de la app).
+      render(
+        <DateLocaleProvider locale="es-VE" timeZone="America/Caracas">
+          <PatientCreateWizard token="tok" canWriteClinicalHistory={false} />
+        </DateLocaleProvider>,
+      );
       await user.type(screen.getByLabelText(/^nombre$/i), 'Ana');
       await user.type(screen.getByLabelText(/apellido/i), 'García');
       await user.selectOptions(screen.getByLabelText(/tipo de documento/i), 'NATIONAL_ID');

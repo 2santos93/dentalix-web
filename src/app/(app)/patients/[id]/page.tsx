@@ -446,6 +446,7 @@ function PatientDetailView() {
         attendanceFailed={attendance.failed}
         onRetryAttendance={attendance.reload}
         fmt={sedeFormat}
+        today={stamp.today()}
       />
 
       {loading || redirecting ? (
