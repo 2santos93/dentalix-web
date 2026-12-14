@@ -10,19 +10,14 @@ import { notifyError } from '@/components/errors/notify';
 import { ExternalLink } from '@/components/shared/external-link';
 import { Button } from '@/components/ui/button';
 import { Callout } from '@/components/ui/callout';
+import { noticesHolder, responsibleWithoutMobile } from '@/lib/whatsapp/whatsapp-recipient-copy';
 
 const copy = {
   title: 'Respondió por WhatsApp',
   reply: 'Contestar por WhatsApp',
   noPhone: 'El paciente no tiene un móvil válido para abrir WhatsApp. Añádelo en su ficha para contestarle.',
-  responsibleNoPhone: (name: string | null) =>
-    name
-      ? `${name}, quien recibe los avisos del paciente, no tiene un móvil válido para abrir WhatsApp. Añádelo en la ficha del paciente, en Responsables.`
-      : 'Quien recibe los avisos del paciente no tiene un móvil válido para abrir WhatsApp. Añádelo en la ficha del paciente, en Responsables.',
-  toResponsible: (name: string | null) =>
-    name
-      ? `Se contesta a ${name}, quien recibe los avisos del paciente.`
-      : 'Se contesta a quien recibe los avisos del paciente.',
+  responsibleNoPhone: responsibleWithoutMobile,
+  toResponsible: (name: string | null) => `Se contesta a ${noticesHolder(name)}.`,
   contactError: 'Móvil no disponible',
   resolve: 'Atendida',
   resolving: 'Guardando…',

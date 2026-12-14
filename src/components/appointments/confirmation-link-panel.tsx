@@ -14,6 +14,7 @@ import { InlineError } from '@/components/errors/inline-error';
 import { ConfirmationBadge, STATUS_LABELS } from './appointment-display';
 import { sedeConfigErrorCopy } from '@/components/locations/sede-config-error';
 import { ExternalLink } from '@/components/shared/external-link';
+import { noticesHolder, responsibleWithoutMobile } from '@/lib/whatsapp/whatsapp-recipient-copy';
 
 // Copy as constants (i18n-ready) — es first, matches the rest of the copy
 // until next-intl wiring lands.
@@ -39,6 +40,10 @@ const copy = {
   // un número que no se lee, con dos lecturas o sin prefijo con el que leerlo.
   noPhone:
     'El teléfono del paciente no sirve para WhatsApp: revísalo en su ficha o escríbelo con + y su prefijo. También puedes copiar el enlace.',
+  // DX-565-quater: el wa.me va al móvil del responsable de avisos (la regla
+  // de DX-126-ter la aplica la API), con el copy de «Contestar por WhatsApp».
+  toResponsible: (name: string | null) => `El mensaje se abre en el WhatsApp de ${noticesHolder(name)}.`,
+  responsibleNoPhone: (name: string | null) => `${responsibleWithoutMobile(name)} También puedes copiar el enlace.`,
   notConfirmable: (status: string) =>
     `La cita está ${status.toLowerCase()}: no hay nada que confirmar.`,
   started: 'La cita ya empezó: el enlace nacería caducado.',
@@ -54,6 +59,19 @@ function blockedReason(appointment: Appointment): string | null {
   }
   if (new Date(appointment.start).getTime() <= Date.now()) return copy.started;
   return null;
+}
+
+/**
+ * Por qué no se puede abrir WhatsApp. DX-565-quater: el responsable de avisos
+ * sin móvil válido lo dice como «Contestar por WhatsApp»; sin destinatario
+ * (`whatsappRecipient` null: la sede no tiene zona) o sin texto, falta el
+ * reloj de la sede. Una API anterior no trae `whatsappRecipient`.
+ */
+function whatsappUnavailable(link: ConfirmationLink): string {
+  const recipient = link.whatsappRecipient;
+  if (recipient?.missing === 'RESPONSIBLE_NO_MOBILE') return copy.responsibleNoPhone(recipient.name);
+  if (!link.whatsappPhone && recipient !== null) return copy.noPhone;
+  return copy.noClock;
 }
 
 interface ConfirmationLinkPanelProps {
@@ -80,6 +98,7 @@ export function ConfirmationLinkPanel({ token, appointment, onLinkCreated }: Con
   const ids = useId();
   const linkId = `${ids}-link`;
   const noPhoneId = `${ids}-no-phone`;
+  const recipientId = `${ids}-recipient`;
   const blockedId = `${ids}-blocked`;
 
   const blocked = blockedReason(appointment);
@@ -111,6 +130,10 @@ export function ConfirmationLinkPanel({ token, appointment, onLinkCreated }: Con
       setCopyState('failed');
     }
   }
+
+  const recipient = link?.whatsappRecipient ?? null;
+  const toResponsible =
+    !!link?.whatsappPhone && !!link.whatsappText && recipient?.recipientKind === 'RESPONSIBLE';
 
   return (
     <section aria-labelledby={`${ids}-heading`} className="flex flex-col gap-3 border-t border-border-subtle pt-4">
@@ -159,7 +182,10 @@ export function ConfirmationLinkPanel({ token, appointment, onLinkCreated }: Con
             </Button>
             {link.whatsappPhone && link.whatsappText ? (
               <Button asChild className="w-full sm:w-auto">
-                <ExternalLink href={whatsAppUrl(link.whatsappPhone, link.whatsappText)}>
+                <ExternalLink
+                  href={whatsAppUrl(link.whatsappPhone, link.whatsappText)}
+                  aria-describedby={toResponsible ? recipientId : undefined}
+                >
                   <MessageCircle aria-hidden /> {copy.whatsapp}
                 </ExternalLink>
               </Button>
@@ -172,9 +198,14 @@ export function ConfirmationLinkPanel({ token, appointment, onLinkCreated }: Con
           <p role="status" aria-live="polite" className="text-xs text-muted empty:hidden">
             {copyState === 'copied' ? copy.copied : copyState === 'failed' ? copy.copyFailed : ''}
           </p>
+          {toResponsible ? (
+            <p id={recipientId} className="text-xs text-muted" data-testid="confirmation-whatsapp-recipient">
+              {copy.toResponsible(recipient?.name ?? null)}
+            </p>
+          ) : null}
           {!link.whatsappPhone || !link.whatsappText ? (
-            <p id={noPhoneId} className="text-xs text-muted">
-              {link.whatsappPhone ? copy.noClock : copy.noPhone}
+            <p id={noPhoneId} className="text-xs text-muted" data-testid="confirmation-whatsapp-unavailable">
+              {whatsappUnavailable(link)}
             </p>
           ) : null}
           {link.anamnesisUrl || link.anamnesisPending ? (
