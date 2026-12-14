@@ -11,10 +11,18 @@ import ts from 'typescript';
  * `location-country.spec.ts`, el único test con un idioma regional (es-VE).
  * Los `locale` de los datos de una sede (`RegionalSettings`) no son opciones
  * del navegador y no cuentan.
+ *
+ * DX-336 (G6.2): la otra excepción es el proyecto `otra-zona` de
+ * playwright.config.ts (`locale: OTHER_ZONE_LOCALE`, `ja-JP`), que solo existe
+ * con `E2E_OTHER_ZONE=1` y prueba justo que la web no use el idioma ni la zona
+ * del navegador. Los specs que corre rellenan país, moneda, zona y formato a
+ * mano (`fillRegistrationLocation`), sin depender de ninguna sugerencia.
  */
 const ROOT = join(__dirname, '..', '..');
 const E2E = join(ROOT, 'e2e');
 const REGIONAL_LOCALE_SPEC = 'e2e/location-country.spec.ts';
+const OTHER_ZONE_CONFIG = 'playwright.config.ts';
+const OTHER_ZONE_LOCALE_OPTION = 'locale: OTHER_ZONE_LOCALE';
 const BROWSER_OPTION_CALL = /(?:^|\.)(?:use|newContext|newPage|launchPersistentContext)$/;
 
 function e2eFiles(dir: string = E2E): string[] {
@@ -53,6 +61,7 @@ function browserLocaleHits(rel: string, text: string): string[] {
     object.properties
       .filter((p) => p.name?.getText(source) === 'locale')
       .filter((p) => !(ts.isPropertyAssignment(p) && p.initializer.getText(source) === 'E2E_BROWSER_LOCALE'))
+      .filter((p) => !(rel === OTHER_ZONE_CONFIG && p.getText(source) === OTHER_ZONE_LOCALE_OPTION))
       .map((p) => `${rel}:${source.getLineAndCharacterOfPosition(p.getStart(source)).line + 1}: ${p.getText(source)}`),
   );
 }
@@ -86,6 +95,17 @@ describe('arquitectura: el navegador de la suite e2e no tiene región (DX-312)',
     // Fuera de su fichero, la misma línea es una infracción.
     expect(browserLocaleHits('e2e/other.spec.ts', spec)).toEqual([
       expect.stringMatching(/^e2e\/other\.spec\.ts:\d+: locale: 'es-VE'$/),
+    ]);
+  });
+
+  it('DX-336: the otra-zona project is the only regional locale of the config, ja-JP, and only there', () => {
+    const config = readFileSync(join(ROOT, OTHER_ZONE_CONFIG), 'utf8');
+    expect(config).toContain("const OTHER_ZONE_LOCALE = 'ja-JP';");
+    expect(config).toContain("const otherZone = process.env.E2E_OTHER_ZONE === '1';");
+    expect(regionalLocales(OTHER_ZONE_CONFIG, config).sort()).toEqual(['locale: E2E_BROWSER_LOCALE', OTHER_ZONE_LOCALE_OPTION]);
+    // Fuera de la config, la misma opción es una infracción.
+    expect(browserLocaleHits('e2e/other.spec.ts', 'test.use({ locale: OTHER_ZONE_LOCALE });')).toEqual([
+      'e2e/other.spec.ts:1: locale: OTHER_ZONE_LOCALE',
     ]);
   });
 

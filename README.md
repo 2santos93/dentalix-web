@@ -179,6 +179,35 @@ distintos. Para pasar a 4 shards hay que cambiar el `[1, 2, 3]` de
 `matrix.shard`, el `[3]` de `matrix.total` y el `|| 3` del `SHARD_TOTAL` del
 job de fusión; `scripts/workflows-e2e-shards.test.ts` exige que coincidan.
 
+### La E2E en otra zona horaria (DX-336)
+
+`.github/workflows/e2e-otra-zona.yml` («E2E otra zona») corre un subconjunto de
+la E2E —agenda, caja, receta y recibo, la lista `OTHER_ZONE_SPECS` de
+`playwright.config.ts`— con el **navegador** en `Asia/Tokyo` y locale `ja-JP`,
+mientras las sedes de la suite siguen en Caracas (`SEDE_TZ`, `E2E_REGION`). La
+UI tiene que pintar horas, días y formatos de la sede, nunca los del navegador:
+un componente o un spec que calcule con la zona o el idioma del navegador sale
+en rojo aquí.
+
+- Corre a diario (17:23 UTC: 13:23 en Caracas y ya el día siguiente en Tokio),
+  en cada push a `main`, a mano y en los PR que tocan el workflow,
+  `playwright.config.ts` o `e2e/support/clock.ts|regional.ts`. No va en la E2E
+  de cada PR para no alargar sus shards.
+- **Un rojo aquí es un rojo de la E2E**: se arregla (en `src/` si la UI usa la
+  zona o el idioma del navegador; en el spec si calcula con la de Node en vez
+  de con los helpers de `e2e/support/clock.ts`) antes de seguir mergeando.
+- A mano: Actions → «E2E otra zona» → *Run workflow* (con `api_ref` opcional),
+  o `gh workflow run e2e-otra-zona.yml -f api_ref=main`.
+- En local, con la API y la web levantadas como para la E2E:
+
+```bash
+E2E_OTHER_ZONE=1 npx playwright test          # solo el proyecto otra-zona
+E2E_OTHER_ZONE=1 npx playwright test --list   # qué specs entran
+```
+
+Sin `E2E_OTHER_ZONE` la config expone los proyectos de siempre (`chromium` y
+`touch`), sin cambios.
+
 ### Relanzar la E2E de un merge web bloqueado
 
 Si el paso «API (build y start:prod)» de la E2E de `main` falla, el job termina
