@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { apiErrorMessage } from '@/lib/api/error-message';
 import {
   SIGNER_TYPE_LABELS,
+  canSignConsentInClinic,
   canUseConsents,
   consentPrintHref,
   listPatientConsents,
@@ -33,6 +34,10 @@ const copy = {
   newConsent: 'Nuevo consentimiento',
   empty: 'Este paciente no tiene consentimientos firmados.',
   emptyHint: 'Elige una plantilla, revísala con el paciente y firmen los dos en la pantalla.',
+  // DX-421: la asistente no figura como profesional; firma en la clínica odontología o administración.
+  inClinicReadOnly:
+    'Los consentimientos en la clínica los firman como profesional odontología o administración. Tú puedes enviarlos a firmar a distancia y elegir al profesional.',
+  emptyHintReadOnly: 'Los firman en la clínica odontología o administración, o se envían a firmar a distancia.',
   loadError: 'No pudimos cargar los consentimientos.',
   loading: 'Cargando consentimientos',
   tableLabel: 'Consentimientos firmados',
@@ -106,6 +111,7 @@ export function PatientConsentsTab({ token, patientId, role, userId }: PatientCo
   return (
     <ClinicalConsents
       token={token}
+      canSignInClinic={canSignConsentInClinic(role)}
       patientId={patientId}
       userId={userId}
       signaturesKey={signaturesKey}
@@ -116,12 +122,15 @@ export function PatientConsentsTab({ token, patientId, role, userId }: PatientCo
 
 function ClinicalConsents({
   token,
+  canSignInClinic,
   patientId,
   userId,
   signaturesKey,
   onCountersigned,
 }: {
   token: string;
+  /** DX-421: «Nuevo consentimiento» solo para odontología y administración. */
+  canSignInClinic: boolean;
   patientId: string;
   userId: string | null;
   signaturesKey: number;
@@ -252,12 +261,23 @@ function ClinicalConsents({
       <SectionHeader
         as="h2"
         title={copy.heading}
-        description={copy.support}
+        description={
+          canSignInClinic ? (
+            copy.support
+          ) : (
+            <>
+              <span className="block">{copy.support}</span>
+              <span className="mt-1 block">{copy.inClinicReadOnly}</span>
+            </>
+          )
+        }
         actions={
-          <Button type="button" onClick={openModal} className="w-full sm:w-auto">
-            <Plus aria-hidden />
-            {copy.newConsent}
-          </Button>
+          canSignInClinic ? (
+            <Button type="button" onClick={openModal} className="w-full sm:w-auto">
+              <Plus aria-hidden />
+              {copy.newConsent}
+            </Button>
+          ) : null
         }
       />
 
@@ -285,7 +305,7 @@ function ClinicalConsents({
         onRetry={() => setReloadKey((k) => k + 1)}
         isEmpty={consents.length === 0}
         emptyTitle={copy.empty}
-        emptyDescription={copy.emptyHint}
+        emptyDescription={canSignInClinic ? copy.emptyHint : copy.emptyHintReadOnly}
         emptyIcon={<FileSignature aria-hidden />}
         skeleton={<TabSkeleton />}
       >
@@ -324,14 +344,16 @@ function ClinicalConsents({
         />
       ) : null}
 
-      <NewConsentModal
-        key={modalKey}
-        open={modalOpen}
-        onOpenChange={setModalOpen}
-        token={token}
-        patientId={patientId}
-        onSigned={handleSigned}
-      />
+      {canSignInClinic ? (
+        <NewConsentModal
+          key={modalKey}
+          open={modalOpen}
+          onOpenChange={setModalOpen}
+          token={token}
+          patientId={patientId}
+          onSigned={handleSigned}
+        />
+      ) : null}
     </div>
   );
 }

@@ -29279,6 +29279,27 @@ export interface components {
             optionLabel: string | null;
             /** Format: date-time */
             createdAt: string;
+            /**
+             * @description DX-421: los primeros procedimientos del plan (hasta 3, en su orden; el nombre del catálogo, como en {{tratamiento}}). Vacío si no tiene
+             * @example [
+             *       "Endodoncia",
+             *       "Corona",
+             *       "Implante dental"
+             *     ]
+             */
+            procedures: string[];
+            /**
+             * @description DX-421: cuántos procedimientos tiene el plan; «y N más» = procedureCount − procedures.length
+             * @example 5
+             */
+            procedureCount: number;
+            /**
+             * @description DX-421: total del plan (Σ precio − descuento de sus ítems, como el detalle del plan y el presupuesto), en `currency`
+             * @example 1345.55
+             */
+            total: number;
+            /** @description DX-421: ISO 4217 del plan (la de la sede donde se creó): la moneda de `total` */
+            currency: string;
         };
         SignatureRecipientOptionDto: {
             allowed: boolean;
@@ -29296,14 +29317,14 @@ export interface components {
         };
         SignatureRequestOptionsDto: {
             templates: components["schemas"]["SignatureTemplateOptionDto"][];
-            /** @description Quienes pueden firmar un consentimiento como profesional (la regla de la firma en la clínica: odontólogo, asistente, administrador) */
+            /** @description Quienes pueden firmar un consentimiento como profesional (DX-421, la misma regla que la firma en la clínica: odontólogo o administrador con membresía viva). Ni asistente ni recepción */
             professionals: components["schemas"]["SignatureProfessionalOptionDto"][];
             /**
              * Format: uuid
-             * @description Quien envía, solo si está en `professionals`
+             * @description Quien envía, solo si está en `professionals` (DX-421: si no es null, también puede firmar como profesional en la clínica)
              */
             defaultProfessionalId: string | null;
-            /** @description Planes del paciente sin cancelar (para {{tratamiento}}), más recientes primero */
+            /** @description Planes del paciente sin cancelar (para {{tratamiento}}), más recientes primero, con su etiqueta (DX-421: procedimientos y total). También sirve al selector de plan de la firma en la clínica */
             plans: components["schemas"]["SignaturePlanOptionDto"][];
             recipient: components["schemas"]["SignatureRecipientOptionDto"];
         };

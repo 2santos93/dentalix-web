@@ -37,6 +37,30 @@ export function canUseConsents(role: ClinicRole | null): boolean {
   return role !== null && CONSENT_ROLES.includes(role);
 }
 
+/**
+ * DX-421: quién puede figurar como «Profesional que firmará» un consentimiento
+ * (CONSENT_PROFESSIONAL_ROLES en la API): odontólogo o administrador. Igual en
+ * la firma en la clínica (el profesional es quien ha iniciado sesión) y en la
+ * firma a distancia (el que se elige). La asistente lee los consentimientos y
+ * los envía a firmar, pero no firma como profesional.
+ */
+export const CONSENT_PROFESSIONAL_ROLES: readonly ClinicRole[] = ['DENTIST', 'ADMIN'];
+
+/** Firmar en la clínica («Nuevo consentimiento»): solo quien puede figurar como profesional. */
+export function canSignConsentInClinic(role: ClinicRole | null): boolean {
+  return role !== null && CONSENT_PROFESSIONAL_ROLES.includes(role);
+}
+
+/** Código del 400 de la API cuando el profesional no es odontólogo ni administrador activo (DX-421). */
+export const CONSENT_PROFESSIONAL_NOT_ELIGIBLE = 'CONSENT_PROFESSIONAL_NOT_ELIGIBLE';
+
+/** Los textos del 400 `CONSENT_PROFESSIONAL_NOT_ELIGIBLE`, según el flujo (DX-421). */
+export const consentProfessionalNotEligibleCopy = {
+  inClinic:
+    'Solo un odontólogo o un administrador activo de la clínica puede firmar consentimientos como profesional. Puedes enviarlo a firmar a distancia y elegir al profesional.',
+  remote: 'Ese profesional no puede firmar consentimientos: elige un odontólogo o un administrador activo.',
+};
+
 /** Crear, editar y desactivar plantillas: solo ADMIN. */
 export function canManageConsentTemplates(role: ClinicRole | null): boolean {
   return role === 'ADMIN';

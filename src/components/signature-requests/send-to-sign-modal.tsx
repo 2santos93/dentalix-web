@@ -3,16 +3,19 @@ import * as React from 'react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Mail } from 'lucide-react';
 import { apiErrorMessage } from '@/lib/api/error-message';
+import { ApiError } from '@/lib/api/client';
+import { CONSENT_PROFESSIONAL_NOT_ELIGIBLE, consentProfessionalNotEligibleCopy } from '@/lib/consents/consents-api';
+import { planOptionLabel, type SignaturePlanOption } from '@/lib/signature-requests/plan-option-label';
 import {
   createSignatureRequest,
+  eligibleProfessionals,
   getSignatureRequestOptions,
   type SignatureRequestCreated,
   type SignatureRequestOptions,
 } from '@/lib/signature-requests/signature-requests-api';
-import { PLAN_STATUS_LABELS } from '@/lib/treatment-plans/plan-status';
 import { actorRoleLabel } from '@/lib/audit/audit-labels';
 import { RELATIONSHIPS, RELATIONSHIP_LABELS, type ResponsibleRelationship } from '@/lib/patients/responsible-parties-api';
-import { NO_SEDE_FORMAT } from '@/lib/format/sede-number';
+import { NO_SEDE_FORMAT, sedeMoney } from '@/lib/format/sede-number';
 import type { SedeClock } from '@/lib/locations/sede-clock';
 import {
   Dialog,
@@ -58,15 +61,13 @@ const copy = {
   // DX-060: la API rellena el tratamiento con una frase neutra (nunca «No especificado»).
   noPlanWarning:
     'Sin plan, el documento dirá «el tratamiento indicado por el profesional en la consulta» en lugar de los procedimientos.',
-  // DX-354b: el día de creación (un instante) en la zona y el formato de la sede de la pantalla; sin ella, «—».
-  planOption: (plan: SignatureRequestOptions['plans'][number], clock: SedeClock | null) =>
-    [
-      plan.optionLabel,
-      PLAN_STATUS_LABELS[plan.status],
-      clock ? clock.fmt.date(new Date(plan.createdAt), clock.timeZone) : NO_SEDE_FORMAT,
-    ]
-      .filter(Boolean)
-      .join(' · '),
+  // DX-354b / DX-421: estado, día de creación (en la zona y el formato de la sede de la pantalla; sin
+  // ella, «—»), los primeros procedimientos y el total en la moneda del plan con el formato de la sede.
+  planOption: (plan: SignaturePlanOption, clock: SedeClock | null) =>
+    planOptionLabel(plan, {
+      date: (iso) => (clock ? clock.fmt.date(new Date(iso), clock.timeZone) : NO_SEDE_FORMAT),
+      money: (amount, currency) => sedeMoney(amount, currency, clock?.fmt ?? null),
+    }),
   recipientHeading: 'Destinatario',
   channel: 'Por correo electrónico',
   toPatient: (to: string, name: string) => `${to} · firma ${name} (paciente)`,
@@ -153,7 +154,9 @@ export function SendToSignModal({ open, onOpenChange, token, patientId, userId, 
         if (cancelled) return;
         setOptions(data);
         setOptionsError(null);
-        setProfessionalId((current) => current || data.defaultProfessionalId || '');
+        const eligible = eligibleProfessionals(data.professionals);
+        const fallback = eligible.some((p) => p.id === data.defaultProfessionalId) ? data.defaultProfessionalId : null;
+        setProfessionalId((current) => current || fallback || '');
         // DX-060-bis: el tutor, precargado del responsable que recibirá el enlace.
         if (data.recipient.signerType === 'GUARDIAN') {
           setGuardianName((v) => v || data.recipient.signerName || '');
@@ -232,7 +235,13 @@ export function SendToSignModal({ open, onOpenChange, token, patientId, userId, 
       onOpenChange(false);
       onSent(created);
     } catch (err) {
-      setError(apiErrorMessage(err, copy.sendError));
+      if (err instanceof ApiError && err.code === CONSENT_PROFESSIONAL_NOT_ELIGIBLE) {
+        // DX-421: el error va junto al selector del profesional.
+        setFieldErrors((x) => ({ ...x, professional: consentProfessionalNotEligibleCopy.remote }));
+        professionalRef.current?.focus();
+      } else {
+        setError(apiErrorMessage(err, copy.sendError));
+      }
     } finally {
       setSubmitting(false);
     }
@@ -324,7 +333,7 @@ export function SendToSignModal({ open, onOpenChange, token, patientId, userId, 
                 <option value="" disabled>
                   {copy.professionalPlaceholder}
                 </option>
-                {options.professionals.map((p) => (
+                {eligibleProfessionals(options.professionals).map((p) => (
                   <option key={p.id} value={p.id}>
                     {copy.professionalOption(p)}
                   </option>
