@@ -1,6 +1,9 @@
 import { render, screen, within } from '@testing-library/react';
 import { PatientsTable } from './patients-table';
 import type { Patient } from '@/lib/patients/patients-api';
+import { caracasSede, testAgendaClock } from '@/lib/test/sede-clock';
+
+const CARACAS = testAgendaClock([caracasSede()]);
 
 const patients: Patient[] = [
   {
@@ -108,9 +111,26 @@ describe('PatientsTable', () => {
   });
 
   it('el documento usa .t-id (cero con barra) y la edad sale de la fecha de nacimiento', () => {
-    render(<PatientsTable patients={patients} loading={false} />);
+    render(<PatientsTable patients={patients} loading={false} clock={CARACAS} />);
     expect(screen.getByText('123456')).toHaveClass('t-id');
     expect(screen.getByText(/^\d+ años$/)).toBeInTheDocument();
+  });
+
+  describe('edad con el «hoy» de la sede (DX-336-bis)', () => {
+    afterEach(() => jest.useRealTimers());
+    const born = [patients[0]!];
+
+    it('el sistema ya en el cumpleaños (UTC) y la sede (Caracas) aún en la víspera: todavía no lo cumple', () => {
+      jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'setTimeout', 'setInterval'] });
+      jest.setSystemTime(new Date('2026-05-10T02:00:00.000Z'));
+      render(<PatientsTable patients={born} loading={false} clock={CARACAS} />);
+      expect(screen.getByText('35 años')).toBeInTheDocument();
+    });
+
+    it('sin reloj de sede, la edad dice «—» (nunca la del navegador)', () => {
+      render(<PatientsTable patients={born} loading={false} />);
+      expect(screen.queryByText(/años/)).not.toBeInTheDocument();
+    });
   });
 
   it('la cobertura vencida se distingue; sin cobertura, guion', () => {
@@ -128,7 +148,7 @@ describe('PatientsTable', () => {
   it('en el teléfono, tarjeta compacta: nombre + edad / documento · teléfono, toda la tarjeta abre la ficha', () => {
     const restore = mockPhone(true);
     try {
-      render(<PatientsTable patients={patients} loading={false} />);
+      render(<PatientsTable patients={patients} loading={false} clock={CARACAS} />);
       expect(screen.queryByRole('table')).not.toBeInTheDocument();
       const [ana, luis] = within(screen.getByRole('list', { name: 'Pacientes' })).getAllByRole('listitem');
       expect(ana).toHaveTextContent(/^AGAna García\d+ años123456 · \+58 412 1234567$/);

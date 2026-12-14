@@ -34,8 +34,6 @@ const SRC = join(__dirname, '..');
 
 /** Getters locales permitidos, por fichero y con su motivo. */
 const LOCAL_GETTER_EXCEPTIONS: Readonly<Record<string, string>> = {
-  'lib/patients/age.ts':
-    'La edad en años cumplidos tiene granularidad de día: el desfase entre el día del navegador y el de la sede solo se nota el día del cumpleaños.',
   'components/marketing/landing-page.tsx': 'El año del copyright de la página pública, sin sede ni clínica.',
 };
 
@@ -313,12 +311,13 @@ describe('arquitectura: ninguna hora ni día se compone a mano (DX-354b, DX-520-
     }
   });
 
-  it('catches a local getter in components/ and lets age.ts and the landing page through (with their reason)', () => {
+  it('catches a local getter in components/ and in lib/patients/age.ts (DX-336-bis), and lets the landing page through', () => {
     const code = 'export const today = () => { const d = new Date(); return d.getFullYear() + "-" + d.getDate(); };';
     expect(getterOffenders([{ rel: 'components/foo/x.tsx', source: parse('x.tsx', code) }])).toHaveLength(2);
-    expect(getterOffenders([{ rel: 'lib/patients/age.ts', source: parse('x.ts', code) }])).toEqual([]);
+    // DX-336-bis: la edad recibe el «hoy» de la sede; ya no tiene excepción.
+    expect(getterOffenders([{ rel: 'lib/patients/age.ts', source: parse('x.ts', code) }])).toHaveLength(2);
     expect(getterOffenders([{ rel: 'components/marketing/landing-page.tsx', source: parse('x.tsx', code) }])).toEqual([]);
-    expect(LOCAL_GETTER_EXCEPTIONS['lib/patients/age.ts']).toMatch(/cumpleaños/);
+    expect(LOCAL_GETTER_EXCEPTIONS['lib/patients/age.ts']).toBeUndefined();
     expect(LOCAL_GETTER_EXCEPTIONS['components/marketing/landing-page.tsx']).toMatch(/copyright/);
     // Los getters UTC leen un día civil sin zona: no entran.
     expect(localGetterCalls(parse('x.ts', 'd.getUTCDate(); d.getUTCFullYear(); d.getTime();'))).toEqual([]);

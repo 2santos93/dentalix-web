@@ -6,6 +6,7 @@ import { NO_SEDE_FORMAT, moneyWithCode } from '@/lib/format/sede-number';
 import { useLocationsState } from './use-locations-state';
 import { sedeClockFor, type AgendaClock, type SedeClock, type SedeClockError } from './sede-clock';
 import { SEDE_LOCALE_ERROR } from './use-sede-format';
+import { sedeTodayOrNull } from './use-sede-time-zone';
 
 /**
  * El pintor de fechas, horas e importes de una pantalla (DX-354b): cada valor se
@@ -35,6 +36,11 @@ export interface SedePainters {
   civilDate(day: string | null | undefined, locationId?: string | null): string;
   /** Un importe con el formato de la sede y el código de su moneda. */
   money(amount: number, currency: string, locationId?: string | null): string;
+  /**
+   * Hoy (`YYYY-MM-DD`) en la zona de la sede de la pantalla (DX-336-bis), p. ej. para la edad
+   * (`ageFrom(birthDate, stamp.today())`); `null` sin reloj: nunca el día del navegador.
+   */
+  today(): string | null;
   /**
    * Igual que los anteriores pero devuelve `null` sin formato: para `mobileCell`
    * de `DataList` (DESIGN «Tables»: la celda móvil se omite, no dice «—»).
@@ -115,6 +121,7 @@ export function stampPainters(clock: AgendaClock | null): SedePainters {
       const c = clockOf(locationId);
       return c ? moneyWithCode(amount, currency, c.fmt) : NO_SEDE_FORMAT;
     },
+    today: () => sedeTodayOrNull(clock?.timeZone ?? null),
     maybe,
   };
 }

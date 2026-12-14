@@ -104,7 +104,7 @@ interface PatientDataPanelProps {
  * está a la vista desde cualquier pestaña.
  */
 export function PatientDataPanel({ patient, docTypeNames = {}, stamp }: PatientDataPanelProps) {
-  const age = ageFrom(patient.birthDate);
+  const age = ageFrom(patient.birthDate, stamp.today());
   const birth = patient.birthDate
     ? `${stamp.civilDate(patient.birthDate)}${age === null ? '' : ` · ${copy.years(age)}`}`
     : null;
