@@ -11,6 +11,7 @@ import {
   commissionPaymentDetail,
   dentalLabDetail,
   postOpCheckDetail,
+  staffTaskDetail,
   patientAccessDetail,
   acquisitionDetail,
   importBatchDetail,
@@ -1207,6 +1208,16 @@ describe('dentalLabDetail (DX-017)', () => {
     expect(dentalLabDetail({ reason: 'DENTAL_LAB_SERVICE_CREATED' })).toBe('Servicio del laboratorio creado');
     expect(dentalLabDetail({ reason: 'EXTERNAL_ORDER_ISSUED' })).toBeNull();
     expect(dentalLabDetail({})).toBeNull();
+  });
+});
+
+describe('staffTaskDetail (DX-201)', () => {
+  it('nombra cada paso de la tarea interna y nada más', () => {
+    expect(staffTaskDetail({ reason: 'STAFF_TASK_DONE' })).toBe('Tarea interna cerrada');
+    expect(staffTaskDetail({ reason: 'STAFF_TASK_REOPENED' })).toBe('Tarea interna reabierta');
+    expect(staffTaskDetail({ reason: 'STAFF_TASK_NOTE_ADDED' })).toBe('Nota añadida a la tarea');
+    expect(staffTaskDetail({ reason: 'POST_OP_CHECK_LIST' })).toBeNull();
+    expect(staffTaskDetail({})).toBeNull();
   });
 });
 

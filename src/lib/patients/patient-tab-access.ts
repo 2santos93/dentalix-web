@@ -34,6 +34,7 @@ export type PatientTabAccess = Record<PatientDetailTabKey, boolean>;
  *   recepción envía y recibe y no ve color, material ni instrucciones).
  * - Autorizaciones (DX-037), Implantes (DX-191), Documentos (DX-151) y
  *   Datos: los cuatro roles.
+ * - Tareas (DX-201): los cuatro roles (encargos internos, no historia clínica).
  * - Accesos (auditoría de la ficha, DX-009): `AUDIT_READ_ROLES` (solo ADMIN).
  *
  * Solo decide qué se PINTA; el servidor vuelve a comprobar el rol. `null` (sin
@@ -58,6 +59,8 @@ export function patientTabAccess(role: ClinicRole | null): PatientTabAccess {
     'lab-orders': canReadLabOrders(role),
     implants: canReadImplants(role),
     documents: role !== null,
+    // DX-201: las tareas internas del paciente (STAFF_TASK_ROLES: los cuatro).
+    tasks: role !== null,
     'data-consents': role !== null,
     'access-log': canReadAuditLog(role),
   };

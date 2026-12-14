@@ -189,6 +189,8 @@ export const AUDIT_RESOURCE_LABELS: Record<AuditResourceType, string> = {
   WAITING_ROOM_SCREEN: 'Pantalla de sala de espera',
   // DX-053: pedir y descargar la exportación de los datos de la clínica.
   CLINIC_EXPORT: 'Exportación de datos',
+  // DX-201: tareas internas (alta, edición, notas, cierre y reapertura).
+  STAFF_TASK: 'Tarea interna',
 };
 
 export const AUDIT_RESOURCE_OPTIONS = Object.keys(AUDIT_RESOURCE_LABELS) as AuditResourceType[];
@@ -421,6 +423,25 @@ const POST_OP_CHECK_REASONS: Record<string, string> = {
 /** DX-566: el paso del control postoperatorio, o null si no es de él. */
 export function postOpCheckDetail(metadata: AuditMetadata): string | null {
   return (metadata.reason && POST_OP_CHECK_REASONS[metadata.reason]) ?? null;
+}
+
+/**
+ * DX-201: qué pasó con una tarea interna. La metadata trae los nombres de los
+ * campos cambiados y el estado antes y después: nunca el título ni las notas.
+ */
+const STAFF_TASK_REASONS: Record<string, string> = {
+  STAFF_TASK_CREATED: 'Tarea interna creada',
+  STAFF_TASK_UPDATED: 'Tarea interna editada',
+  STAFF_TASK_NOTE_ADDED: 'Nota añadida a la tarea',
+  STAFF_TASK_DONE: 'Tarea interna cerrada',
+  STAFF_TASK_REOPENED: 'Tarea interna reabierta',
+  STAFF_TASK_LIST: 'Tareas internas consultadas',
+  STAFF_TASK_VIEWED: 'Tarea interna consultada',
+};
+
+/** DX-201: el paso de la tarea interna, o null si no es de ella. */
+export function staffTaskDetail(metadata: AuditMetadata): string | null {
+  return (metadata.reason && STAFF_TASK_REASONS[metadata.reason]) ?? null;
 }
 
 /**

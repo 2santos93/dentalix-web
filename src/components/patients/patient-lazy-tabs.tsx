@@ -130,6 +130,11 @@ export const PatientDocumentsTab = dynamic(
   () => import('@/components/patient-documents/patient-documents-tab').then((m) => m.PatientDocumentsTab),
   { ssr: false, loading: () => <SectionSkeleton /> },
 );
+// DX-201: «Tareas» del paciente (lista, detalle y «Nueva tarea»), al abrir la pestaña.
+export const PatientTasksTab = dynamic(
+  () => import('@/components/tasks/patient-tasks-tab').then((m) => m.PatientTasksTab),
+  { ssr: false, loading: () => <SectionSkeleton /> },
+);
 export const AuditLogView = dynamic(() => import('@/components/audit/audit-log-view').then((m) => m.AuditLogView), {
   ssr: false,
   loading: () => <SectionSkeleton />,

@@ -67,6 +67,8 @@ test('ADMIN: los números son los de la API, lo que está a 0 se pliega y cada f
   const api = await page.request.get(`${API_URL}/work-queues/summary`, { headers: session.headers });
   const body = (await api.json()) as { items: { key: string; count: number }[] };
   expect(body.items.map((i) => i.key)).toEqual([
+    // DX-201: las tareas internas para mí o mi rol, primeras (a 0 aquí).
+    'STAFF_TASKS',
     'CLOSING_QUEUE',
     // DX-569: los pagos que reportan los pacientes, justo detrás del cierre.
     'PAYMENT_REPORTS',
@@ -83,11 +85,11 @@ test('ADMIN: los números son los de la API, lo que está a 0 se pliega y cada f
     'LOW_STOCK',
   ]);
   const zero = body.items.filter((i) => i.count === 0).length;
-  expect(zero).toBe(9);
+  expect(zero).toBe(10);
 
   // Las listas a 0, plegadas; se despliegan con el teclado. DX-016: más la
   // de «Solicitudes online» (su contador no es de /work-queues), también a 0.
-  const toggle = pending.getByRole('button', { name: /Al día: 10 listas/ });
+  const toggle = pending.getByRole('button', { name: /Al día: 11 listas/ });
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   await expect(pending.getByTestId('pending-follow-up')).toBeHidden();
   await toggle.focus();
@@ -95,6 +97,7 @@ test('ADMIN: los números son los de la API, lo que está a 0 se pliega y cada f
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   await expect(pending.getByTestId('pending-follow-up-value')).toHaveText('Al día');
   await expect(pending.getByTestId('pending-payment-reports-value')).toHaveText('Al día');
+  await expect(pending.getByTestId('pending-staff-tasks-value')).toHaveText('Al día');
 
   // Cada fila abre su lista.
   await pending.getByRole('link', { name: 'Bajo stock' }).click();

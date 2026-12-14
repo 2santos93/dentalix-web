@@ -829,6 +829,36 @@
       ],
       "permissions": []
     },
+    "GET /tasks": {
+      "kind": "roles",
+      "roles": [
+        "ADMIN",
+        "DENTIST",
+        "ASSISTANT",
+        "RECEPTION"
+      ],
+      "permissions": []
+    },
+    "GET /tasks/assignees": {
+      "kind": "roles",
+      "roles": [
+        "ADMIN",
+        "DENTIST",
+        "ASSISTANT",
+        "RECEPTION"
+      ],
+      "permissions": []
+    },
+    "GET /tasks/count": {
+      "kind": "roles",
+      "roles": [
+        "ADMIN",
+        "DENTIST",
+        "ASSISTANT",
+        "RECEPTION"
+      ],
+      "permissions": []
+    },
     "GET /treatment-plan-settings": {
       "kind": "roles",
       "roles": [
