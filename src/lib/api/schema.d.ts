@@ -10846,6 +10846,259 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sterilization/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Frecuencia mínima del indicador biológico
+         * @description Días (1–30, 7 de fábrica) que una sede puede pasar sin un biológico NEGATIVO antes del aviso del libro.
+         */
+        get: operations["SterilizationController_getSettings"];
+        /**
+         * Cambiar la frecuencia mínima del indicador biológico (ADMIN)
+         * @description Deja un `audit_event` UPDATE CLINIC_SETTINGS (STERILIZATION_SETTINGS, antes y después).
+         */
+        put: operations["SterilizationController_updateSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sterilization/sterilizers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Autoclaves de las sedes
+         * @description Por sede y número (A1, A2…). Solo los activos salvo `includeInactive`.
+         */
+        get: operations["SterilizationController_listSterilizers"];
+        put?: never;
+        /**
+         * Nuevo autoclave (ADMIN)
+         * @description Toma el siguiente número de la sede (A<n>, fijo). `nextLoadNumber` continúa la numeración del papel. Deja un `audit_event` CREATE STERILIZER (STERILIZER_CREATED).
+         */
+        post: operations["SterilizationController_createSterilizer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sterilization/sterilizers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Editar, desactivar o reactivar un autoclave (ADMIN)
+         * @description La sede y el número no cambian. `nextLoadNumber` solo sube. Deja un `audit_event` UPDATE STERILIZER (STERILIZER_UPDATED / _DEACTIVATED / _REACTIVATED, antes y después).
+         */
+        patch: operations["SterilizationController_updateSterilizer"];
+        trace?: never;
+    };
+    "/api/v1/sterilization/loads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Libro de esterilización
+         * @description Cargas de la sede (o de las sedes del usuario), lo último primero, con filtros por día del ciclo (zona de la sede), autoclave y estado. `biWarnings`: el aviso de frecuencia del biológico por sede. Sin datos de pacientes (sin auditoría de lectura).
+         */
+        get: operations["SterilizationController_listLoads"];
+        put?: never;
+        /**
+         * Registrar una carga
+         * @description Numera sola (siguiente del autoclave, sin carreras). Nace en QUARANTINE; con parámetros físicos o indicador químico FAIL queda REJECTED con el motivo. Vencimiento por defecto: día del ciclo + 30. Deja un `audit_event` CREATE STERILIZATION_LOAD (STERILIZATION_LOAD_CREATED).
+         */
+        post: operations["SterilizationController_createLoad"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sterilization/loads/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Exportar el libro (CSV o PDF) para una inspección
+         * @description Una sede (`locationId` o la sede activa) y un rango de días (como mucho 400), en orden cronológico, con TODOS los campos de cada carga. CSV: UTF-8 con BOM, celdas protegidas contra fórmulas. PDF: A4 apaisado con el formato regional de la sede y el aviso de frecuencia. Deja un `audit_event` EXPORT STERILIZATION_LOAD (STERILIZATION_LOG_EXPORTED).
+         */
+        get: operations["SterilizationController_exportLoads"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sterilization/loads/by-code/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Buscar una carga por el código de su etiqueta
+         * @description Código escrito o escaneado (`S1-A1-125`, sin distinguir mayúsculas). Solo en las sedes que ve la petición (la activa o las permitidas): un código de otra sede o de otra clínica es 404, como uno que no existe.
+         */
+        get: operations["SterilizationController_byCode"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sterilization/loads/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Una carga del libro */
+        get: operations["SterilizationController_getLoad"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sterilization/loads/{id}/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Liberar una carga
+         * @description Solo en QUARANTINE, con físico y químico OK y, con implantables, con biológico NEGATIVE. Deja un `audit_event` UPDATE STERILIZATION_LOAD (STERILIZATION_LOAD_RELEASED).
+         */
+        post: operations["SterilizationController_release"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sterilization/loads/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rechazar una carga en cuarentena
+         * @description Con motivo. Deja un `audit_event` UPDATE STERILIZATION_LOAD (STERILIZATION_LOAD_REJECTED).
+         */
+        post: operations["SterilizationController_reject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sterilization/loads/{id}/biological-result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Anotar (o corregir) la lectura del indicador biológico
+         * @description También en una carga liberada o rechazada: es un evento nuevo, no una edición. POSITIVE rechaza la carga (también la liberada). Corregir una lectura exige `correctionReason`. Deja un `audit_event` UPDATE STERILIZATION_LOAD (STERILIZATION_BI_RECORDED o STERILIZATION_BI_CORRECTED, con el antes y el después).
+         */
+        post: operations["SterilizationController_biologicalResult"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sterilization/loads/{id}/affected": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Afectados por un biológico positivo (ADMIN)
+         * @description Citas y pacientes con paquetes de esta carga y de las del mismo autoclave desde el último biológico NEGATIVO hasta el siguiente (sin él, hasta hoy). Incluye pacientes archivados. Cada lectura deja un `audit_event` VIEW STERILIZATION_LOAD (STERILIZATION_AFFECTED_LIST) por paciente.
+         */
+        get: operations["SterilizationController_affected"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sterilization/uses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Paquetes usados en una cita o en un paciente
+         * @description Para «Paquetes usados» de la cita y la ficha («Paquete de la carga 125 (dd/mm, liberada)»): nº y fecha de la carga y su estado ACTUAL. `appointmentId` o `patientId`. Deja un `audit_event` VIEW STERILIZATION_LOAD (STERILIZATION_PACKAGES_VIEWED, con el paciente).
+         */
+        get: operations["SterilizationController_listUses"];
+        put?: never;
+        /**
+         * Anotar un paquete usado en una cita
+         * @description Por el código de la etiqueta (escrito o escaneado), de una carga LIBERADA y sin vencer de la sede de la cita. Queda en la historia clínica de la visita (no se edita ni se borra). Deja un `audit_event` CREATE STERILIZATION_LOAD (STERILIZATION_PACKAGE_USED, con el paciente).
+         */
+        post: operations["SterilizationController_registerUse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/patient-sources": {
         parameters: {
             query?: never;
@@ -12264,7 +12517,7 @@ export interface components {
         /** @enum {string} */
         AuditAction: "VIEW" | "CREATE" | "UPDATE" | "DELETE" | "SIGN" | "VOID" | "LOGIN" | "LOGIN_FAILED" | "PASSWORD_RESET" | "EXPORT" | "PRINT" | "SEND" | "PASSWORD_CHANGE";
         /** @enum {string} */
-        AuditResourceType: "SESSION" | "PATIENT" | "MEDICAL_HISTORY" | "CLINICAL_ENTRY" | "ODONTOGRAM" | "PERIO_EXAM" | "CONSENT" | "DATA_CONSENT" | "PRESCRIPTION" | "TREATMENT_PLAN" | "TREATMENT_PLAN_ITEM" | "PAYMENT" | "PAYMENT_PLAN" | "ACCOUNT_STATEMENT" | "CLINICAL_ENTRY_ADDENDUM" | "APPOINTMENT" | "SCHEDULE_BLOCK" | "WAITLIST_ENTRY" | "STAFF_MEMBER" | "PAYMENT_RECEIPT" | "PAYMENT_RECEIPT_SUMMARY" | "CLINICAL_NOTE_TEMPLATE" | "PATIENT_IMPLANT" | "TENANT_DOMAIN" | "COLLECTION_NOTE" | "PAYMENT_PROMISE" | "DISCOUNT_POLICY" | "WAITLIST_OFFER" | "CASH_SESSION" | "DENTAL_CATALOG_ITEM" | "LOCATION" | "POSTOP_TEMPLATE" | "POSTOP_DELIVERY" | "PATIENT_DOCUMENT" | "MEDICAL_HISTORY_SUBMISSION" | "AGREEMENT" | "PRICE_LIST" | "PROVIDER_SCHEDULE" | "PATIENT_IMPORT_BATCH" | "EXPENSE" | "CANCELLATION_POLICY" | "PAYMENT_ALLOCATION" | "CLINIC_SETTINGS" | "LOCATION_CALENDAR" | "EXCHANGE_RATE" | "STAFF_INVITATION" | "CLINIC" | "PAYMENT_METHOD" | "ANESTHETIC_PRODUCT" | "ANESTHESIA_ADMINISTRATION" | "SEDATION_RECORD" | "CLOSING_QUEUE_DISMISSAL" | "SIGNATURE_REQUEST" | "PATIENT_CREDIT" | "LOCATION_SCHEDULE" | "REMINDER_SETTINGS" | "PRIVACY_POLICY" | "APPOINTMENT_TYPE" | "PAYER" | "CONSENT_TEMPLATE" | "PRESCRIPTION_TEMPLATE" | "INVENTORY_ITEM" | "INVENTORY_MOVEMENT" | "INVENTORY_SUPPLIER" | "CHAIR" | "EQUIPMENT" | "EQUIPMENT_MAINTENANCE" | "PATIENT_RECALL" | "RECALL_CONTACT" | "RECALL_TYPE" | "PATIENT_CERTIFICATE" | "PAYMENT_LINK" | "PAYMENT_REPORT" | "TREATMENT_PLAN_TEMPLATE" | "EXTERNAL_ORDER" | "EXTERNAL_ORDER_TEMPLATE" | "ORTHO_CASE" | "ORTHO_VISIT" | "DENTAL_LAB" | "DENTAL_LAB_ORDER" | "COMMISSION_SETTLEMENT" | "POST_OP_CHECK" | "PATIENT_ACCESS_LINK" | "ONLINE_BOOKING" | "LEAD" | "BANK_ACCOUNT" | "BANK_STATEMENT_IMPORT" | "BANK_RECONCILIATION_MATCH" | "WAITING_ROOM_SCREEN" | "CLINIC_EXPORT" | "STAFF_TASK";
+        AuditResourceType: "SESSION" | "PATIENT" | "MEDICAL_HISTORY" | "CLINICAL_ENTRY" | "ODONTOGRAM" | "PERIO_EXAM" | "CONSENT" | "DATA_CONSENT" | "PRESCRIPTION" | "TREATMENT_PLAN" | "TREATMENT_PLAN_ITEM" | "PAYMENT" | "PAYMENT_PLAN" | "ACCOUNT_STATEMENT" | "CLINICAL_ENTRY_ADDENDUM" | "APPOINTMENT" | "SCHEDULE_BLOCK" | "WAITLIST_ENTRY" | "STAFF_MEMBER" | "PAYMENT_RECEIPT" | "PAYMENT_RECEIPT_SUMMARY" | "CLINICAL_NOTE_TEMPLATE" | "PATIENT_IMPLANT" | "TENANT_DOMAIN" | "COLLECTION_NOTE" | "PAYMENT_PROMISE" | "DISCOUNT_POLICY" | "WAITLIST_OFFER" | "CASH_SESSION" | "DENTAL_CATALOG_ITEM" | "LOCATION" | "POSTOP_TEMPLATE" | "POSTOP_DELIVERY" | "PATIENT_DOCUMENT" | "MEDICAL_HISTORY_SUBMISSION" | "AGREEMENT" | "PRICE_LIST" | "PROVIDER_SCHEDULE" | "PATIENT_IMPORT_BATCH" | "EXPENSE" | "CANCELLATION_POLICY" | "PAYMENT_ALLOCATION" | "CLINIC_SETTINGS" | "LOCATION_CALENDAR" | "EXCHANGE_RATE" | "STAFF_INVITATION" | "CLINIC" | "PAYMENT_METHOD" | "ANESTHETIC_PRODUCT" | "ANESTHESIA_ADMINISTRATION" | "SEDATION_RECORD" | "CLOSING_QUEUE_DISMISSAL" | "SIGNATURE_REQUEST" | "PATIENT_CREDIT" | "LOCATION_SCHEDULE" | "REMINDER_SETTINGS" | "PRIVACY_POLICY" | "APPOINTMENT_TYPE" | "PAYER" | "CONSENT_TEMPLATE" | "PRESCRIPTION_TEMPLATE" | "INVENTORY_ITEM" | "INVENTORY_MOVEMENT" | "INVENTORY_SUPPLIER" | "CHAIR" | "EQUIPMENT" | "EQUIPMENT_MAINTENANCE" | "PATIENT_RECALL" | "RECALL_CONTACT" | "RECALL_TYPE" | "PATIENT_CERTIFICATE" | "PAYMENT_LINK" | "PAYMENT_REPORT" | "TREATMENT_PLAN_TEMPLATE" | "EXTERNAL_ORDER" | "EXTERNAL_ORDER_TEMPLATE" | "ORTHO_CASE" | "ORTHO_VISIT" | "DENTAL_LAB" | "DENTAL_LAB_ORDER" | "COMMISSION_SETTLEMENT" | "POST_OP_CHECK" | "PATIENT_ACCESS_LINK" | "ONLINE_BOOKING" | "LEAD" | "BANK_ACCOUNT" | "BANK_STATEMENT_IMPORT" | "BANK_RECONCILIATION_MATCH" | "WAITING_ROOM_SCREEN" | "CLINIC_EXPORT" | "STAFF_TASK" | "STERILIZER" | "STERILIZATION_LOAD";
         /**
          * @description Rol con el que actuó (del token). `null` en un login fallido.
          * @enum {string}
@@ -34571,6 +34824,317 @@ export interface components {
         AddStaffTaskNoteDto: {
             /** @description Es un encargo interno, no historia clínica: sin diagnósticos ni datos de salud. */
             body: string;
+        };
+        SterilizationSettingsDto: {
+            /** @description Días como máximo sin un indicador biológico NEGATIVO en una sede antes del aviso del libro (7 de fábrica). */
+            biologicalIndicatorMaxDays: number;
+        };
+        UpdateSterilizationSettingsDto: {
+            biologicalIndicatorMaxDays: number;
+        };
+        SterilizerDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            locationId: string;
+            locationName: string;
+            /**
+             * @description Código del autoclave en la sede.
+             * @example A1
+             */
+            code: string;
+            /**
+             * @description Comienzo del código de sus cargas (S<sede>-A<autoclave>).
+             * @example S1-A1
+             */
+            codePrefix: string;
+            /** @description Nº del autoclave en la sede (1–999, fijo). */
+            number: number;
+            name: string;
+            brand: string | null;
+            model: string | null;
+            serialNumber: string | null;
+            active: boolean;
+            /** @description Número que llevará la próxima carga. */
+            nextLoadNumber: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        CreateSterilizerDto: {
+            /**
+             * Format: uuid
+             * @description Sede del autoclave (403 si no es de las del usuario); sin ella, la sede activa o la primera permitida. No cambia después.
+             */
+            locationId?: string;
+            /** @example Autoclave 1 */
+            name: string;
+            brand?: string | null;
+            model?: string | null;
+            serialNumber?: string | null;
+            /** @description Número de la próxima carga (al pasar de la planilla de papel: el autoclave ya iba por la 125). Sin él, 1. */
+            nextLoadNumber?: number;
+        };
+        UpdateSterilizerDto: {
+            name?: string;
+            brand?: string | null;
+            model?: string | null;
+            serialNumber?: string | null;
+            /** @description false = desactivado (no registra cargas nuevas; el libro lo conserva). true = reactivado. */
+            active?: boolean;
+            /** @description Número de la próxima carga: solo sube (no se reutiliza un número). */
+            nextLoadNumber?: number;
+        };
+        /** @enum {string} */
+        SterilizationLoadStatus: "QUARANTINE" | "RELEASED" | "REJECTED";
+        /** @enum {string} */
+        SterilizationCheckResult: "OK" | "FAIL";
+        /** @enum {string} */
+        SterilizationBiResult: "NOT_RUN" | "PENDING" | "NEGATIVE" | "POSITIVE";
+        LoadReleaseBlockerDto: {
+            /** @example LOAD_IMPLANTS_NEED_NEGATIVE_BI */
+            code: string;
+            message: string;
+        };
+        LoadDto: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description Código de la etiqueta (S<sede>-A<autoclave>-<nº de carga>).
+             * @example S1-A1-125
+             */
+            code: string;
+            /** Format: uuid */
+            locationId: string;
+            locationName: string;
+            /**
+             * @description Zona IANA de la sede.
+             * @example America/Caracas
+             */
+            timeZone: string;
+            /** Format: uuid */
+            sterilizerId: string;
+            sterilizerName: string;
+            /** @example A1 */
+            sterilizerCode: string;
+            /** @description Correlativo por autoclave. */
+            loadNumber: number;
+            /** Format: date-time */
+            startedAt: string;
+            program: string;
+            durationMinutes: number;
+            temperatureC: number;
+            pressureBar: number | null;
+            physicalResult: components["schemas"]["SterilizationCheckResult"];
+            chemicalResult: components["schemas"]["SterilizationCheckResult"];
+            biologicalResult: components["schemas"]["SterilizationBiResult"];
+            /** Format: date-time */
+            biologicalResultAt: string | null;
+            biologicalResultByName: string | null;
+            containsImplants: boolean;
+            packageCount: number;
+            contents: string;
+            /**
+             * @description Vencimiento del paquete (AAAA-MM-DD).
+             * @example 2027-03-21
+             */
+            expiresOn: string;
+            /** @description Hoy (en la sede) es posterior al vencimiento. */
+            expired: boolean;
+            status: components["schemas"]["SterilizationLoadStatus"];
+            /** Format: date-time */
+            decidedAt: string | null;
+            decidedByName: string | null;
+            rejectionReason: string | null;
+            /**
+             * Format: uuid
+             * @description Responsable: quien la registró.
+             */
+            createdById: string;
+            createdByName: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** @description Paquetes de la carga anotados en citas. */
+            usesCount: number;
+            /** @description En cuarentena y ya se puede liberar. */
+            releasable: boolean;
+            /** @description En cuarentena sin poder liberarse: por qué (código y mensaje). */
+            releaseBlocker: components["schemas"]["LoadReleaseBlockerDto"] | null;
+        };
+        BiWarningDto: {
+            /** Format: uuid */
+            locationId: string;
+            locationName: string;
+            /** @description La sede pasó más de `maxDays` días sin un biológico NEGATIVO (o, sin ninguno, desde su primera carga). */
+            overdue: boolean;
+            /** Format: date-time */
+            lastNegativeAt: string | null;
+            daysWithoutNegative: number | null;
+            maxDays: number;
+        };
+        LoadListDto: {
+            /** @description Lo último primero. */
+            items: components["schemas"]["LoadDto"][];
+            total: number;
+            page: number;
+            pageSize: number;
+            /** @description Una por sede consultada con autoclaves activos. */
+            biWarnings: components["schemas"]["BiWarningDto"][];
+        };
+        CreateLoadDto: {
+            /**
+             * Format: uuid
+             * @description Autoclave (activo) de la carga.
+             */
+            sterilizerId: string;
+            /**
+             * Format: date-time
+             * @description Inicio del ciclo (ISO 8601 con zona). No en el futuro.
+             */
+            startedAt: string;
+            /** @example 134 °C · 4 min (envuelto) */
+            program: string;
+            /** @description Tiempo de esterilización (min, un decimal). */
+            durationMinutes: number;
+            /** @description Temperatura (°C, un decimal). */
+            temperatureC: number;
+            /** @description Presión (bar, dos decimales). Opcional. */
+            pressureBar?: number | null;
+            /** @description Parámetros físicos del ciclo (los del registro del equipo). FAIL deja la carga REJECTED. */
+            physicalResult: components["schemas"]["SterilizationCheckResult"];
+            /** @description Indicador químico. FAIL deja la carga REJECTED. */
+            chemicalResult: components["schemas"]["SterilizationCheckResult"];
+            /**
+             * @description Indicador biológico: NOT_RUN (no va en esta carga) o PENDING (en incubación). Sin él, NOT_RUN. La lectura va después (POST …/biological-result).
+             * @enum {string}
+             */
+            biologicalResult?: "NOT_RUN" | "PENDING";
+            /** @description Lleva implantables (no se libera sin biológico NEGATIVE). Sin él, false. */
+            containsImplants?: boolean;
+            packageCount: number;
+            /** @description Contenido de los paquetes. El libro no lleva datos de pacientes: solo instrumental y materiales. */
+            contents: string;
+            /**
+             * @description Vencimiento del paquete (AAAA-MM-DD): desde el día del ciclo hasta un año. Sin él, el día del ciclo + 30 días.
+             * @example 2027-03-21
+             */
+            expiresOn?: string | null;
+        };
+        RejectLoadDto: {
+            /** @description El libro no lleva datos de pacientes: solo instrumental y materiales. */
+            reason: string;
+        };
+        BiologicalResultDto: {
+            /**
+             * @description Lectura del indicador biológico.
+             * @enum {string}
+             */
+            result: "NEGATIVE" | "POSITIVE";
+            /** @description Obligatorio si ya había lectura (corrección). Queda en el evento de auditoría. */
+            correctionReason?: string | null;
+        };
+        AffectedWindowDto: {
+            /** @description Último biológico NEGATIVO anterior (excluido); null = desde la primera carga. */
+            afterLoadNumber: number | null;
+            /** @description Siguiente biológico NEGATIVO (excluido); null = hasta hoy. */
+            beforeLoadNumber: number | null;
+        };
+        AffectedUseDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            loadId: string;
+            /** @example S1-A1-125 */
+            code: string;
+            /** @example 125 */
+            loadNumber: number;
+            /**
+             * Format: date-time
+             * @description Inicio del ciclo de la carga.
+             */
+            loadStartedAt: string;
+            /** @description Estado ACTUAL de la carga (un biológico positivo posterior la rechaza). */
+            loadStatus: components["schemas"]["SterilizationLoadStatus"];
+            loadBiologicalResult: components["schemas"]["SterilizationBiResult"];
+            sterilizerName: string;
+            /** @example America/Caracas */
+            timeZone: string;
+            packageDescription: string | null;
+            /** Format: uuid */
+            appointmentId: string;
+            /** Format: date-time */
+            appointmentStart: string;
+            /** Format: uuid */
+            patientId: string;
+            /** Format: uuid */
+            createdById: string;
+            createdByName: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            patientName: string;
+            /** @description Paciente archivado o fusionado: hay que localizarlo igual. */
+            patientArchived: boolean;
+            patientPhone: string | null;
+        };
+        AffectedDto: {
+            load: components["schemas"]["LoadDto"];
+            window: components["schemas"]["AffectedWindowDto"];
+            patientsCount: number;
+            appointmentsCount: number;
+            /** @description Por la fecha de la cita. */
+            items: components["schemas"]["AffectedUseDto"][];
+        };
+        RegisterPackageUseDto: {
+            /**
+             * Format: uuid
+             * @description La cita (fija el paciente y la sede).
+             */
+            appointmentId: string;
+            /**
+             * @description Código de la etiqueta, escrito o escaneado. De la sede de la cita (otra sede u otra clínica: 404).
+             * @example S1-A1-125
+             */
+            code: string;
+            /** @example Kit de exodoncia */
+            packageDescription?: string | null;
+        };
+        PackageUseDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            loadId: string;
+            /** @example S1-A1-125 */
+            code: string;
+            /** @example 125 */
+            loadNumber: number;
+            /**
+             * Format: date-time
+             * @description Inicio del ciclo de la carga.
+             */
+            loadStartedAt: string;
+            /** @description Estado ACTUAL de la carga (un biológico positivo posterior la rechaza). */
+            loadStatus: components["schemas"]["SterilizationLoadStatus"];
+            loadBiologicalResult: components["schemas"]["SterilizationBiResult"];
+            sterilizerName: string;
+            /** @example America/Caracas */
+            timeZone: string;
+            packageDescription: string | null;
+            /** Format: uuid */
+            appointmentId: string;
+            /** Format: date-time */
+            appointmentStart: string;
+            /** Format: uuid */
+            patientId: string;
+            /** Format: uuid */
+            createdById: string;
+            createdByName: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        PackageUseListDto: {
+            /** @description Por la cita más reciente primero. */
+            items: components["schemas"]["PackageUseDto"][];
         };
         PatientSourceDto: {
             /** Format: uuid */
@@ -65949,6 +66513,702 @@ export interface operations {
                 content?: never;
             };
             /** @description La tarea ya está abierta. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SterilizationController_getSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SterilizationSettingsDto"];
+                };
+            };
+            /** @description El libro de esterilización es del personal clínico. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SterilizationController_updateSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSterilizationSettingsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SterilizationSettingsDto"];
+                };
+            };
+            /** @description La frecuencia mínima del indicador biológico es de 1 a 30 días. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Solo administración gestiona los autoclaves, la frecuencia del indicador biológico y la lista de afectados. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SterilizationController_listSterilizers: {
+        parameters: {
+            query?: {
+                /** @description Solo esta sede (403 si no es de las del usuario). Sin ella, la sede activa (X-Location-Id) o todas las que ve el usuario. */
+                locationId?: string;
+                /** @description También los desactivados (sin él, solo los activos). */
+                includeInactive?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SterilizerDto"][];
+                };
+            };
+            /** @description Rol sin acceso o sede fuera de las del usuario (DX-089, code LOCATION_NOT_ALLOWED) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SterilizationController_createSterilizer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSterilizerDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SterilizerDto"];
+                };
+            };
+            /** @description Nombre vacío o largo, textos con saltos de línea o número inválido */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Solo administración gestiona los autoclaves, la frecuencia del indicador biológico y la lista de afectados. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Una sede admite como mucho 999 autoclaves. (code STERILIZER_LIMIT) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SterilizationController_updateSterilizer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSterilizerDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SterilizerDto"];
+                };
+            };
+            /** @description Nada que cambiar o valores inválidos */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Solo administración gestiona los autoclaves, la frecuencia del indicador biológico y la lista de afectados. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El autoclave no existe en esta clínica. (code STERILIZER_NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SterilizationController_listLoads: {
+        parameters: {
+            query?: {
+                /** @description Solo esta sede (403 si no es de las del usuario). Sin ella, la sede activa (X-Location-Id) o todas las que ve el usuario. */
+                locationId?: string;
+                /** @description Solo este autoclave. */
+                sterilizerId?: string;
+                status?: components["schemas"]["SterilizationLoadStatus"];
+                /** @description Desde el día (AAAA-MM-DD, en la zona de la sede de la carga). */
+                from?: string;
+                /** @description Hasta el día (incluido). */
+                to?: string;
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoadListDto"];
+                };
+            };
+            /** @description Filtros, fechas o paginación inválidos */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Rol sin acceso o sede fuera de las del usuario (DX-089, code LOCATION_NOT_ALLOWED) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SterilizationController_createLoad: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateLoadDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoadDto"];
+                };
+            };
+            /** @description Campos inválidos, hora en el futuro o vencimiento fuera de rango */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Rol sin acceso o sede fuera de las del usuario (DX-089, code LOCATION_NOT_ALLOWED) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El autoclave no existe en esta clínica. (code STERILIZER_NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El autoclave está desactivado: reactívalo para registrar cargas. (code STERILIZER_INACTIVE) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SterilizationController_exportLoads: {
+        parameters: {
+            query: {
+                /** @description CSV (todas las columnas) o PDF imprimible. */
+                format: "csv" | "pdf";
+                /** @description Desde el día (AAAA-MM-DD, zona de la sede). */
+                from: string;
+                /** @description Hasta el día (incluido; como mucho 400 días). */
+                to: string;
+                /** @description Sede del libro (403 si no es de las del usuario). Sin ella, la sede activa (X-Location-Id); sin ninguna, 400. */
+                locationId?: string;
+                /** @description Solo este autoclave. */
+                sterilizerId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El fichero (attachment). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                    "application/pdf": string;
+                };
+            };
+            /** @description Formato o fechas inválidos, sin sede (code LOCATION_REQUIRED) o más de 5000 cargas */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Rol sin acceso o sede fuera de las del usuario (DX-089, code LOCATION_NOT_ALLOWED) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PDF: la sede no tiene formato regional y reloj (LOCATION_LOCALE_REQUIRED) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SterilizationController_byCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoadDto"];
+                };
+            };
+            /** @description El código no es válido: debe tener la forma S1-A1-125 (sede, autoclave y número de carga). (code STERILIZATION_CODE_INVALID) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El libro de esterilización es del personal clínico. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No hay ninguna carga con ese código en esta sede. Revisa la etiqueta. (code LOAD_NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SterilizationController_getLoad: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoadDto"];
+                };
+            };
+            /** @description Rol sin acceso o sede fuera de las del usuario (DX-089, code LOCATION_NOT_ALLOWED) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description La carga no existe en esta clínica. (code LOAD_NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SterilizationController_release: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoadDto"];
+                };
+            };
+            /** @description Rol sin acceso o sede fuera de las del usuario (DX-089, code LOCATION_NOT_ALLOWED) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description La carga no existe en esta clínica. (code LOAD_NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description LOAD_ALREADY_DECIDED, LOAD_PHYSICAL_FAILED, LOAD_CHEMICAL_FAILED, LOAD_BI_POSITIVE o LOAD_IMPLANTS_NEED_NEGATIVE_BI (con su mensaje) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SterilizationController_reject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectLoadDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoadDto"];
+                };
+            };
+            /** @description Escribe el motivo del rechazo (hasta 500 caracteres). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Rol sin acceso o sede fuera de las del usuario (DX-089, code LOCATION_NOT_ALLOWED) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description La carga no existe en esta clínica. (code LOAD_NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description La carga ya está liberada o rechazada: no se edita. Si el indicador biológico cambia, regístralo como nuevo resultado. (code LOAD_ALREADY_DECIDED) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SterilizationController_biologicalResult: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BiologicalResultDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoadDto"];
+                };
+            };
+            /** @description El indicador biológico ya tenía resultado: escribe el motivo de la corrección. (code LOAD_BI_CORRECTION_REASON_REQUIRED) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Rol sin acceso o sede fuera de las del usuario (DX-089, code LOCATION_NOT_ALLOWED) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description La carga no existe en esta clínica. (code LOAD_NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Ese resultado del indicador biológico ya está registrado. (code LOAD_BI_ALREADY_RECORDED) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SterilizationController_affected: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AffectedDto"];
+                };
+            };
+            /** @description Solo administración gestiona los autoclaves, la frecuencia del indicador biológico y la lista de afectados. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description La carga no existe en esta clínica. (code LOAD_NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description La lista de afectados solo existe para una carga con indicador biológico positivo. (code LOAD_BI_NOT_POSITIVE) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SterilizationController_listUses: {
+        parameters: {
+            query?: {
+                /** @description Los de esta cita. */
+                appointmentId?: string;
+                /** @description Los de este paciente (todas sus citas). */
+                patientId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PackageUseListDto"];
+                };
+            };
+            /** @description Sin cita ni paciente */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El libro de esterilización es del personal clínico. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Cita o paciente no encontrados en esta clínica */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SterilizationController_registerUse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterPackageUseDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PackageUseDto"];
+                };
+            };
+            /** @description El código no es válido: debe tener la forma S1-A1-125 (sede, autoclave y número de carga). (code STERILIZATION_CODE_INVALID) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Rol sin acceso o sede fuera de las del usuario (DX-089, code LOCATION_NOT_ALLOWED) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description La cita no existe (APPOINTMENT_NOT_FOUND) o el código no es de una carga de la sede de la cita (LOAD_NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description LOAD_IN_QUARANTINE, LOAD_REJECTED, LOAD_EXPIRED o APPOINTMENT_NOT_USABLE (cita cancelada o no asistida) */
             409: {
                 headers: {
                     [name: string]: unknown;

@@ -21,6 +21,9 @@ describe('vocabulario de estados (tones.ts)', () => {
     expect(statusTone('equipmentMaintenance', 'OVERDUE')).toBe('danger');
     expect(statusTone('equipmentMaintenance', 'DUE_SOON')).toBe('warning');
     expect(statusTone('equipment', 'RETIRED')).toBe('neutral');
+    expect(statusTone('sterilizationLoad', 'QUARANTINE')).toBe('warning');
+    expect(statusLabel('sterilizationLoad', 'RELEASED')).toBe('Liberada');
+    expect(statusTone('sterilizationBi', 'POSITIVE')).toBe('danger');
     // DX-546 · FE-115: un mantenimiento anulado es un registro retirado, no un fallo.
     expect(statusTone('equipmentMaintenanceRecord', 'VOIDED')).toBe('neutral');
     expect(statusLabel('equipmentMaintenanceRecord', 'VOIDED')).toBe('Anulado');
