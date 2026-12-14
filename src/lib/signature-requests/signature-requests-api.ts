@@ -2,6 +2,7 @@ import { apiFetch } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
 import type { ClinicRole } from '@/lib/me/me-api';
 import { statusLabels } from '@/lib/status/tones';
+import { CONSENT_PROFESSIONAL_ROLES } from '@/lib/consents/consents-api';
 
 type Schemas = components['schemas'];
 
@@ -44,6 +45,17 @@ export function signatureStatusLabel(
   return status === 'SIGNED_BY_PATIENT' && signerType === 'GUARDIAN'
     ? 'Firmado por responsable'
     : SIGNATURE_STATUS_LABELS[status];
+}
+
+/**
+ * DX-421: solo odontólogos y administradores firman como profesional. La API
+ * ya filtra `options.professionals`; se vuelve a filtrar por rol para que la
+ * lista siga la misma regla que la firma en la clínica aunque llegue algo más.
+ */
+export function eligibleProfessionals(
+  professionals: readonly SignatureRequestOptions['professionals'][number][],
+): SignatureRequestOptions['professionals'][number][] {
+  return professionals.filter((p) => CONSENT_PROFESSIONAL_ROLES.includes(p.role));
 }
 
 /** Se puede anular mientras no esté firmado ni anulado. */

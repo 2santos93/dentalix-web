@@ -177,7 +177,8 @@ test('consentimiento de un menor: el tutor viene precargado desde la madre y se 
 
   await dialog.getByRole('button', { name: 'Continuar' }).click();
   const text = dialog.getByRole('region', { name: 'Texto del consentimiento' });
-  await expect(text).toContainText(`Yo, Tomás ${lastName}`);
+  // DX-421: con el responsable firmando, el texto va en su nombre y en representación del menor.
+  await expect(text).toContainText(`Yo, Claudia ${lastName}, en representación de Tomás ${lastName}`);
   await expect(text).toContainText(
     `Firma en representación del paciente: Claudia ${lastName}, identificado(a) con Documento nacional ${`RM${suffix}`.slice(0, 20)}, otorga este consentimiento en nombre de Tomás ${lastName}, como su madre.`,
   );

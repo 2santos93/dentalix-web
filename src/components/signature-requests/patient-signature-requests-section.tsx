@@ -511,6 +511,7 @@ export function PatientSignatureRequestsSection({
       )}
 
       <ConfirmDialog
+        alert
         open={confirmRevoke !== null}
         onOpenChange={(open) => {
           if (!open && !revoking) setConfirmRevoke(null);

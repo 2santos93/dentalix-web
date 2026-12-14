@@ -202,11 +202,31 @@ describe('PatientSignatureRequestsSection (DX-243)', () => {
     expect(screen.getByText('Anulado').className).not.toBe(sent.className);
     expect(screen.getByText('Bloqueado').className).not.toBe(sent.className);
     expect(screen.getByText('Firmado por paciente')).toBeInTheDocument();
+    // DX-421: la insignia ámbar usa la variante `warning` (texto `warning-text` sobre `warning-subtle`),
+    // la que `tokens-contrast.test.ts` comprueba ≥4,5:1 en claro y en oscuro.
+    expect(screen.getByText('Firmado por paciente')).toHaveClass('bg-warning-subtle', 'text-warning-text');
     expect(
       screen.getByText(
         'Falta tu firma como profesional: pulsa «Firmar como profesional» en la lista de consentimientos de abajo.',
       ),
     ).toBeInTheDocument();
+  });
+
+  it('DX-421: «Firmado por responsable» usa la misma insignia AA que «Firmado por paciente»', async () => {
+    mockedList.mockResolvedValue([
+      request({
+        id: 'g',
+        status: 'SIGNED_BY_PATIENT',
+        signerType: 'GUARDIAN',
+        signerName: 'Claudia Navarro',
+        signedAt: '2026-10-30T15:03:00.000Z',
+        consentId: 'pc-1',
+      }),
+    ]);
+    render(<PatientSignatureRequestsSection token="tok" patientId="p1" userId="u-reception" />);
+    const badge = await screen.findByText('Firmado por responsable');
+    expect(badge).toHaveClass('bg-warning-subtle', 'text-warning-text');
+    expect(badge).toHaveAttribute('data-status', 'SIGNED_BY_PATIENT');
   });
 
   it('anular pide confirmación; un fallo se queda en el diálogo con el motivo; al confirmar actualiza la fila', async () => {
@@ -217,18 +237,21 @@ describe('PatientSignatureRequestsSection (DX-243)', () => {
     render(<PatientSignatureRequestsSection token="tok" patientId="p1" userId="u-reception" />);
     await user.click(within(await openRowMenu(user)).getByRole('menuitem', { name: /anular enlace/i }));
     // Cancelar no anula nada.
-    let dialog = await screen.findByRole('dialog', { name: '¿Anular el enlace?' });
+    // DX-421: confirmación que interrumpe: role="alertdialog", con el foco en «Cancelar».
+    let dialog = await screen.findByRole('alertdialog', { name: '¿Anular el enlace?' });
     expect(dialog).toHaveTextContent('Consentimiento informado — Exodoncia');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Cancelar' })).toHaveFocus();
     await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
     expect(mockedRevoke).not.toHaveBeenCalled();
 
     await user.click(within(await openRowMenu(user)).getByRole('menuitem', { name: /anular enlace/i }));
-    dialog = await screen.findByRole('dialog', { name: '¿Anular el enlace?' });
+    dialog = await screen.findByRole('alertdialog', { name: '¿Anular el enlace?' });
     await user.click(within(dialog).getByRole('button', { name: 'Anular enlace' }));
     expect(await within(dialog).findByText(/no hay nada que anular/)).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Anular enlace' }));
     expect(await screen.findByText('Anulado')).toBeInTheDocument();
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
     expect(screen.getByRole('button', { name: 'Enviar a firmar' })).toHaveFocus();
     expect(mockedRevoke).toHaveBeenLastCalledWith('tok', 'p1', 'sr-1');
     expect(toast.success).toHaveBeenCalledWith('Enlace anulado: ya no sirve.');

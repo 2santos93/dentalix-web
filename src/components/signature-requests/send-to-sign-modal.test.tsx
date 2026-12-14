@@ -9,6 +9,7 @@ import {
 } from '@/lib/signature-requests/signature-requests-api';
 import { setupUser } from '@/lib/test/user';
 import { caracasSede, testAgendaClock } from '@/lib/test/sede-clock';
+import { moneyWithCode } from '@/lib/format/sede-number';
 
 jest.mock('../../lib/signature-requests/signature-requests-api', () => ({
   ...jest.requireActual('../../lib/signature-requests/signature-requests-api'),
@@ -44,6 +45,10 @@ function options(overrides: Partial<SignatureRequestOptions> = {}): SignatureReq
         status: 'PRESENTED',
         optionLabel: 'Opción A: implante',
         createdAt: '2026-09-01T15:00:00.000Z',
+        procedures: ['Endodoncia', 'Corona', 'Implante dental'],
+        procedureCount: 5,
+        total: 810.49,
+        currency: 'USD',
       },
     ],
     recipient: {
@@ -98,11 +103,11 @@ describe('SendToSignModal (DX-243)', () => {
     const day = berlin.fmt.date(new Date('2026-09-01T15:00:00.000Z'), berlin.timeZone);
     renderModal({ clock: berlin });
     const plan = await screen.findByLabelText(/plan de tratamiento/i);
-    expect(await within(plan).findByRole('option', { name: new RegExp(`Presentado · ${day.replace(/\./g, '\\.')}$`) })).toBeInTheDocument();
+    expect(await within(plan).findByRole('option', { name: new RegExp(`Presentado · ${day.replace(/\./g, '\\.')} · `) })).toBeInTheDocument();
     cleanup();
     renderModal({ clock: null });
     const none = await screen.findByLabelText(/plan de tratamiento/i);
-    expect(await within(none).findByRole('option', { name: /Presentado · —$/ })).toBeInTheDocument();
+    expect(await within(none).findByRole('option', { name: /Presentado · — · .* · —$/ })).toBeInTheDocument();
   });
 
   it('recepción elige plantilla, profesional y plan; envía CONSENT por email al destino enmascarado', async () => {
@@ -357,5 +362,91 @@ describe('SendToSignModal (DX-243)', () => {
     expect(await screen.findByText(/Espera 30 segundos/)).toBeInTheDocument();
     expect(onOpenChange).not.toHaveBeenCalled();
     expect(onSent).not.toHaveBeenCalled();
+  });
+
+  it('DX-421: cada plan dice estado, fecha, los 3 primeros procedimientos «y N más» y el total con el formato de la sede', async () => {
+    mockedOptions.mockResolvedValue(
+      options({
+        plans: [
+          ...options().plans,
+          {
+            id: 'plan-2',
+            status: 'ACCEPTED',
+            optionLabel: null,
+            createdAt: '2026-08-20T15:00:00.000Z',
+            procedures: ['Limpieza'],
+            procedureCount: 1,
+            total: 40,
+            currency: 'USD',
+          },
+          {
+            id: 'plan-3',
+            status: 'DRAFT',
+            optionLabel: null,
+            createdAt: '2026-08-10T15:00:00.000Z',
+            procedures: [],
+            procedureCount: 0,
+            total: 0,
+            currency: 'USD',
+          },
+        ],
+      }),
+    );
+    renderModal();
+    const select = await screen.findByLabelText(/plan de tratamiento/i);
+    const day = (iso: string) => CLOCK.fmt.date(new Date(iso), CLOCK.timeZone);
+    const money = (amount: number) => moneyWithCode(amount, 'USD', CLOCK.fmt);
+    const names = within(select)
+      .getAllByRole('option')
+      .map((o) => o.textContent);
+    expect(names).toEqual([
+      'Sin plan asociado',
+      `Opción A: implante · Presentado · ${day('2026-09-01T15:00:00.000Z')} · Endodoncia, Corona, Implante dental y 2 más · ${money(810.49)}`,
+      `Aceptado · ${day('2026-08-20T15:00:00.000Z')} · Limpieza · ${money(40)}`,
+      `Borrador · ${day('2026-08-10T15:00:00.000Z')} · Sin procedimientos · ${money(0)}`,
+    ]);
+    // es-VE: coma decimal y el código ISO, nunca un símbolo a mano.
+    expect(money(810.49)).toMatch(/USD/);
+    expect(money(810.49)).toMatch(/810,49/);
+  });
+
+  it('DX-421: el profesional solo puede ser odontólogo o administrador, aunque la lista traiga otro rol', async () => {
+    mockedOptions.mockResolvedValue(
+      options({
+        professionals: [
+          { id: 'u-dentist', fullName: 'Dra. Laura Gómez', role: 'DENTIST' },
+          { id: 'u-admin', fullName: 'Carmen Díaz', role: 'ADMIN' },
+          { id: 'u-assistant', fullName: 'Rosa Pérez', role: 'ASSISTANT' },
+          { id: 'u-reception', fullName: 'Luis Mora', role: 'RECEPTION' },
+        ],
+        // Una asistente por defecto no se preselecciona.
+        defaultProfessionalId: 'u-assistant',
+      }),
+    );
+    renderModal({ userId: 'u-assistant' });
+    const select = await screen.findByLabelText('Profesional que firmará');
+    expect(select).toHaveValue('');
+    const ids = within(select)
+      .getAllByRole('option')
+      .map((o) => (o as HTMLOptionElement).value)
+      .filter(Boolean);
+    expect(ids).toEqual(['u-dentist', 'u-admin']);
+  });
+
+  it('DX-421: el 400 CONSENT_PROFESSIONAL_NOT_ELIGIBLE sale junto al profesional, en español', async () => {
+    const user = setupUser();
+    mockedOptions.mockResolvedValue(options({ defaultProfessionalId: 'u-dentist' }));
+    mockedCreate.mockRejectedValue(
+      new ApiError(400, 'x', { messages: ['x'], code: 'CONSENT_PROFESSIONAL_NOT_ELIGIBLE' }),
+    );
+    renderModal({ userId: 'u-dentist' });
+    await user.selectOptions(await screen.findByLabelText('Consentimiento'), 'tpl-1');
+    await user.click(screen.getByRole('button', { name: 'Enviar enlace' }));
+    const select = screen.getByLabelText('Profesional que firmará');
+    await waitFor(() => expect(select).toHaveAttribute('aria-invalid', 'true'));
+    expect(select).toHaveAccessibleDescription(
+      'Ese profesional no puede firmar consentimientos: elige un odontólogo o un administrador activo.',
+    );
+    expect(select).toHaveFocus();
   });
 });

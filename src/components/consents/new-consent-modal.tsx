@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import { ApiError } from '@/lib/api/client';
 import { apiErrorMessage } from '@/lib/api/error-message';
 import {
+  CONSENT_PROFESSIONAL_NOT_ELIGIBLE,
+  consentProfessionalNotEligibleCopy,
   listConsentTemplates,
   previewPatientConsent,
   signPatientConsent,
@@ -13,8 +15,8 @@ import {
   type PatientConsent,
   type PreviewPatientConsentInput,
 } from '@/lib/consents/consents-api';
-import { listPlans, type TreatmentPlan } from '@/lib/treatment-plans/treatment-plans-api';
-import { PLAN_STATUS_LABELS } from '@/lib/treatment-plans/plan-status';
+import { getSignatureRequestOptions } from '@/lib/signature-requests/signature-requests-api';
+import { planOptionLabel, type SignaturePlanOption } from '@/lib/signature-requests/plan-option-label';
 import { useSedeStamp, type SedeStamp } from '@/lib/locations/sede-stamp';
 import { SedeStampNote } from '@/components/locations/sede-stamp-note';
 import {
@@ -65,9 +67,12 @@ const copy = {
   planNone: 'Sin plan asociado',
   planHint: 'Rellena {{tratamiento}} con los procedimientos del plan.',
   plansError: 'Planes no disponibles',
-  // DX-354b: el día de creación del plan (un instante) en la zona y el formato de la sede de la pantalla.
-  planOption: (plan: TreatmentPlan, stamp: Pick<SedeStamp, 'date'>) =>
-    `${PLAN_STATUS_LABELS[plan.status]} · ${stamp.date(plan.createdAt)}`,
+  noPlans: 'Este paciente no tiene planes de tratamiento.',
+  plansLoading: 'Cargando planes',
+  // DX-354b / DX-421: estado, día de creación (en la zona y el formato de la sede de la pantalla),
+  // los primeros procedimientos y el total en la moneda del plan, con el formato de la sede.
+  planOption: (plan: SignaturePlanOption, stamp: Pick<SedeStamp, 'date' | 'money'>) =>
+    planOptionLabel(plan, { date: (iso) => stamp.date(iso), amount: (amount, currency) => stamp.money(amount, currency) }),
   previewRegion: 'Texto del consentimiento',
   previewError: 'No pudimos preparar la vista previa.',
   signerLegend: '¿Quién firma?',
@@ -94,6 +99,14 @@ const copy = {
   minorWarning: (age: number) =>
     `El paciente es menor de ${age} años: lo habitual es que firme su responsable.`,
 };
+
+/** DX-421: el 400 de profesional no elegible, con su texto; el resto, el de siempre. */
+function consentErrorMessage(err: unknown, fallback: string): string {
+  if (err instanceof ApiError && err.code === CONSENT_PROFESSIONAL_NOT_ELIGIBLE) {
+    return consentProfessionalNotEligibleCopy.inClinic;
+  }
+  return apiErrorMessage(err, fallback);
+}
 
 type GuardianPrefill = { name: string; document: string; relationship: ResponsibleRelationship };
 
@@ -146,7 +159,7 @@ export function NewConsentModal({
   const [templates, setTemplates] = useState<ConsentTemplate[] | null>(null);
   const [templatesFailed, setTemplatesFailed] = useState(false);
   const [templatesKey, setTemplatesKey] = useState(0);
-  const [plans, setPlans] = useState<TreatmentPlan[] | null>(null);
+  const [plans, setPlans] = useState<SignaturePlanOption[] | null>(null);
   const [plansFailed, setPlansFailed] = useState(false);
   const [plansKey, setPlansKey] = useState(0);
   const [templateId, setTemplateId] = useState('');
@@ -213,10 +226,12 @@ export function NewConsentModal({
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
-    listPlans(token, patientId)
+    // DX-421: los planes salen de `…/signature-requests/options` (abierto a los
+    // cuatro roles): sin cancelar y con procedimientos y total para la etiqueta.
+    getSignatureRequestOptions(token, patientId)
       .then((data) => {
         if (cancelled) return;
-        setPlans(data.filter((p) => p.status !== 'CANCELLED'));
+        setPlans(data.plans.filter((p) => p.status !== 'CANCELLED'));
         setPlansFailed(false);
       })
       .catch(() => {
@@ -252,7 +267,7 @@ export function NewConsentModal({
       })
       .catch((err: unknown) => {
         if (cancelled) return;
-        setPreviewError(apiErrorMessage(err, copy.previewError));
+        setPreviewError(consentErrorMessage(err, copy.previewError));
       });
     return () => {
       cancelled = true;
@@ -296,7 +311,7 @@ export function NewConsentModal({
       onOpenChange(false);
       onSigned(consent);
     } catch (err) {
-      const message = apiErrorMessage(err, copy.genericSignError);
+      const message = consentErrorMessage(err, copy.genericSignError);
       setError(message);
       // La plantilla cambió: el paciente tiene que leer el texto nuevo.
       if (err instanceof ApiError && err.status === 409) {
@@ -392,7 +407,11 @@ export function NewConsentModal({
                   </NativeSelect>
                 )}
               </FormField>
-              <FormField htmlFor="consent-plan" label={copy.planLabel} hint={copy.planHint}>
+              <FormField
+                htmlFor="consent-plan"
+                label={copy.planLabel}
+                hint={plans !== null && plans.length === 0 ? copy.noPlans : copy.planHint}
+              >
                 {plansFailed ? (
                   <FieldError
                     label={copy.plansError}
@@ -400,7 +419,7 @@ export function NewConsentModal({
                     className="h-10 w-full"
                   />
                 ) : plans === null ? (
-                  <Skeleton className="h-10 w-full" />
+                  <Skeleton role="status" aria-label={copy.plansLoading} className="h-10 w-full" />
                 ) : (
                   <NativeSelect
                     id="consent-plan"
