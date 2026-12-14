@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import * as DropdownMenuPrimitive from '@radix-ui/react-dropdown-menu';
@@ -114,7 +114,7 @@ function sessionRole(token: string | null, profile: MyProfile): ClinicRole | nul
  * Clases de los ítems del menú de cuenta. Bajo `md` llegan a 44 px de alto
  * (FE-068): en el móvil es un objetivo táctil.
  */
-const ITEM = 'max-md:min-h-11 pointer-coarse:min-h-11';
+export const USER_MENU_ITEM_CLASS = 'max-md:min-h-11 pointer-coarse:min-h-11';
 
 /**
  * Tema oscuro como `menuitemcheckbox`: entra en el recorrido con flechas (un
@@ -142,7 +142,7 @@ function ThemeItem() {
       className={cn(
         'flex cursor-pointer select-none items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-ink outline-none transition-colors',
         'data-[highlighted]:bg-surface-sunken data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
-        ITEM,
+        USER_MENU_ITEM_CLASS,
       )}
     >
       <Moon className="size-4 shrink-0 text-muted" aria-hidden />
@@ -190,7 +190,7 @@ function SharedDeviceItem() {
       className={cn(
         'flex cursor-pointer select-none items-start gap-2.5 rounded-lg px-2.5 py-2 text-sm text-ink outline-none transition-colors',
         'data-[highlighted]:bg-surface-sunken data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
-        ITEM,
+        USER_MENU_ITEM_CLASS,
       )}
     >
       <Monitor className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden />
@@ -240,8 +240,17 @@ function SharedDeviceItem() {
  */
 export function UserMenu({
   variant = 'card',
+  leadingItems,
+  indicator,
 }: {
   variant?: 'card' | 'compact' | 'rail';
+  /**
+   * Ítems al principio del menú, con su separador (DX-201: «Tareas» en el
+   * teléfono, donde la barra no tiene sitio para su contador a 320 px).
+   */
+  leadingItems?: ReactNode;
+  /** Marca sobre el avatar (decorativa: lo que avisa lo dice el ítem del menú). */
+  indicator?: ReactNode;
 }) {
   const accessToken = useAuthStore((s) => s.accessToken);
   const { loggingOut, logout: handleLogout } = useLogout();
@@ -282,13 +291,19 @@ export function UserMenu({
         variant === 'card' ? 'w-(--radix-dropdown-menu-trigger-width)' : 'w-56',
       )}
     >
-      <DropdownMenuItem asChild className={ITEM}>
+      {leadingItems ? (
+        <>
+          {leadingItems}
+          <DropdownMenuSeparator />
+        </>
+      ) : null}
+      <DropdownMenuItem asChild className={USER_MENU_ITEM_CLASS}>
         <Link href="/settings/profile">
           <UserRound aria-hidden />
           {copy.profile}
         </Link>
       </DropdownMenuItem>
-      <DropdownMenuItem asChild className={ITEM}>
+      <DropdownMenuItem asChild className={USER_MENU_ITEM_CLASS}>
         <Link href="/settings">
           <Settings aria-hidden />
           {copy.settings}
@@ -309,7 +324,7 @@ export function UserMenu({
           event.preventDefault();
           void handleLogout();
         }}
-        className={cn('font-medium', ITEM)}
+        className={cn('font-medium', USER_MENU_ITEM_CLASS)}
       >
         <LogOut aria-hidden />
         {loggingOut ? copy.loggingOut : copy.logout}
@@ -329,11 +344,12 @@ export function UserMenu({
             aria-label={[!avatarUrl && name ? initials(name) : null, copy.account, name].filter(Boolean).join(' · ')}
             title={isRail ? (name ?? copy.account) : undefined}
             className={cn(
-              'flex items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-text',
+              'relative flex items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-text',
               isRail ? 'size-10 justify-center pointer-coarse:size-11' : 'size-11 justify-center',
             )}
           >
             {avatar(isRail ? 'size-9' : 'size-8')}
+            {indicator}
           </button>
         </DropdownMenuTrigger>
         {menu}

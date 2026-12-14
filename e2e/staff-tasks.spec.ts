@@ -160,11 +160,35 @@ for (const viewport of [
     await page.setViewportSize(viewport);
     await loginAs(page, session.origin, dentist.email, PASSWORD);
     await page.goto(`${session.origin}/dashboard`);
-    const counter = page.getByTestId('tasks-header-button').filter({ visible: true });
-    await expect(counter).toHaveAccessibleName('Tareas: 1 tarea pendiente', { timeout: 30_000 });
+    const phone = viewport.width === 390;
+    // En el teléfono el contador es «Tareas» del menú de cuenta, con una marca
+    // sobre el avatar; en escritorio, el botón de la barra lateral.
+    const account = page.getByRole('button', { name: /Cuenta/ }).filter({ visible: true });
+    const accountItem = page.getByTestId('tasks-account-item');
+    const sidebarCounter = page.getByTestId('tasks-header-button').filter({ visible: true });
+    const expectCount = async (name: string) => {
+      if (!phone) return expect(sidebarCounter).toHaveAccessibleName(name, { timeout: 30_000 });
+      // En el menú, «Tareas» se ve y el resumen es texto para lectores.
+      const itemName = new RegExp(`^${name.replace(': ', ' ?: ')}$`);
+      await expect(async () => {
+        // Cerrado antes de abrir: un segundo clic sobre el avatar lo cerraría.
+        await page.keyboard.press('Escape');
+        await account.click();
+        await expect(accountItem).toHaveAccessibleName(itemName, { timeout: 2_000 });
+      }).toPass({ timeout: 30_000 });
+    };
+    if (phone) {
+      await expect(page.getByTestId('tasks-avatar-dot')).toBeVisible({ timeout: 30_000 });
+      await expect(page.getByTestId('tasks-header-button').filter({ visible: true })).toHaveCount(0);
+    }
+    await expectCount('Tareas: 1 tarea pendiente');
+    if (phone) {
+      await expectNoAxe(page, 'el menú de cuenta con «Tareas»', page.getByRole('menu'));
+      await shot(page, 'tareas-menu-cuenta', 390);
+    }
     // «Mis tareas» en «Pendientes» de Inicio.
     await expect(page.getByTestId('pending-staff-tasks-value')).toHaveText('1', { timeout: 30_000 });
-    await counter.click();
+    await (phone ? accountItem : sidebarCounter).click();
 
     await expect(page.getByRole('heading', { name: 'Tareas', level: 1 })).toBeVisible({ timeout: 30_000 });
     const list =
@@ -195,7 +219,11 @@ for (const viewport of [
     await page.keyboard.press('Escape');
     await expect(detail).toBeHidden();
 
-    await expect(counter).toHaveAccessibleName('Tareas: Sin tareas pendientes', { timeout: 15_000 });
+    await expectCount('Tareas: Sin tareas pendientes');
+    if (phone) {
+      await page.keyboard.press('Escape');
+      await expect(page.getByTestId('tasks-avatar-dot')).toHaveCount(0);
+    }
     await expect(page.getByText('No tienes tareas pendientes')).toBeVisible({ timeout: 15_000 });
     await page.getByRole('tab', { name: 'Completadas' }).click();
     await expect(page.getByText(TITLE).filter({ visible: true }).first()).toBeVisible({ timeout: 15_000 });

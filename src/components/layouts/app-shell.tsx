@@ -37,7 +37,7 @@ import { useEffectivePermissions } from '@/lib/auth/permissions';
 import { CommandPalette, ShortcutHint } from './command-palette';
 import { MoreSheet } from './more-sheet';
 import { CallerLookupDialog } from '@/components/caller-lookup/caller-lookup-dialog';
-import { TasksHeaderButton } from '@/components/tasks/tasks-header-button';
+import { TasksAccountMenuItem, TasksAvatarDot, TasksHeaderButton } from '@/components/tasks/tasks-header-button';
 import { useStaffTaskCount } from '@/components/tasks/use-staff-task-count';
 import { TABLET_QUERY, useMediaQuery, useVirtualKeyboardOpen } from './use-shell-media';
 
@@ -455,7 +455,6 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
               <Phone aria-hidden className="size-5" />
             </button>
           ) : null}
-          {accessToken ? <TasksHeaderButton count={taskCount} variant="phone" /> : null}
           <button
             type="button"
             onClick={() => setPaletteOpen(true)}
@@ -464,7 +463,13 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
           >
             <Search aria-hidden className="size-5" />
           </button>
-          <UserMenu variant="compact" />
+          {/* DX-201: «Tareas» va en el menú de cuenta: su contador no cabe en
+              la barra a 320 px (ni a 390 con una sede de nombre largo). */}
+          <UserMenu
+            variant="compact"
+            leadingItems={accessToken ? <TasksAccountMenuItem count={taskCount} /> : undefined}
+            indicator={accessToken ? <TasksAvatarDot count={taskCount} /> : undefined}
+          />
         </header>
 
         {/* DX-221: en una sesión de soporte (break-glass), el aviso con su hora
