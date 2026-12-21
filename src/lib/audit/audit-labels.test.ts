@@ -12,6 +12,7 @@ import {
   dentalLabDetail,
   postOpCheckDetail,
   staffTaskDetail,
+  sterilizationDetail,
   patientAccessDetail,
   acquisitionDetail,
   importBatchDetail,
@@ -1218,6 +1219,17 @@ describe('staffTaskDetail (DX-201)', () => {
     expect(staffTaskDetail({ reason: 'STAFF_TASK_NOTE_ADDED' })).toBe('Nota añadida a la tarea');
     expect(staffTaskDetail({ reason: 'POST_OP_CHECK_LIST' })).toBeNull();
     expect(staffTaskDetail({})).toBeNull();
+  });
+});
+
+describe('sterilizationDetail (DX-192)', () => {
+  it('nombra cada paso del libro de esterilización y nada más', () => {
+    expect(sterilizationDetail({ reason: 'STERILIZATION_LOAD_RELEASED' })).toBe('Carga de esterilización liberada');
+    expect(sterilizationDetail({ reason: 'STERILIZATION_BI_CORRECTED' })).toBe('Indicador biológico corregido');
+    expect(sterilizationDetail({ reason: 'STERILIZER_DEACTIVATED' })).toBe('Autoclave desactivado');
+    expect(sterilizationDetail({ reason: 'STAFF_TASK_DONE' })).toBeNull();
+    expect(sterilizationDetail({})).toBeNull();
+    expect(AUDIT_RESOURCE_LABELS.STERILIZATION_LOAD).toBe('Carga de esterilización');
   });
 });
 

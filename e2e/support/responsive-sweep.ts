@@ -309,6 +309,8 @@ function appRoutes(): { path: string; scope: Scope; gate?: string }[] {
     { path: '/inventory/caducan-pronto', scope: 'gate', gate: 'GET /inventory/items' },
     { path: '/inventory/por-pedir', scope: 'gate', gate: 'GET /inventory/items' },
     { path: '/inventory/proveedores', scope: 'gate', gate: 'GET /inventory/items' },
+    // DX-192: el libro de esterilización (sin entrada en el menú; personal clínico, recepción no).
+    { path: '/inventory/esterilizacion', scope: 'gate', gate: 'GET /sterilization/loads' },
   ];
   const adminOnly: string[] = [
     '/anamnesis-por-revisar/:missing',

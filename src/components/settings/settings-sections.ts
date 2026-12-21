@@ -53,6 +53,7 @@ import {
   Factory,
   Percent,
   Megaphone,
+  ShieldPlus,
 } from 'lucide-react';
 import { canManageOrthoSettings } from '@/lib/ortho/ortho-roles';
 import { canManagePerioSettings, PERIO_SETTINGS_HREF } from '@/lib/perio/perio-roles';
@@ -97,6 +98,7 @@ import { canManageClinicSettings } from '@/lib/clinic/clinic-settings-api';
 import { canManageWeeklyDigest } from '@/lib/clinic/weekly-digest-api';
 import { canManageMessageTemplates } from '@/lib/message-templates/message-templates-api';
 import { canManageSecurityPolicy } from '@/lib/auth/mfa-api';
+import { STERILIZATION_SETTINGS_HREF, canManageSterilization } from '@/lib/sterilization/sterilization-api';
 
 export interface SettingsEntry {
   href: string;
@@ -251,6 +253,14 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
         description: 'El televisor de la sala: quién espera y a quién llaman, por un enlace de solo lectura.',
         icon: MonitorPlay,
         visible: canManageWaitingRoomScreens,
+      },
+      // DX-192: autoclaves de cada sede y frecuencia mínima del indicador biológico.
+      {
+        href: STERILIZATION_SETTINGS_HREF,
+        label: 'Esterilización',
+        description: 'Los autoclaves de cada sede y cada cuánto toca un indicador biológico negativo.',
+        icon: ShieldPlus,
+        visible: canManageSterilization,
       },
       // DX-542.
       {

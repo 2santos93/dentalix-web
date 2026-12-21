@@ -22,7 +22,9 @@ import {
 import { useDebouncedValue } from '@/lib/hooks/use-debounced-value';
 import { useLocationsState } from '@/lib/locations/use-locations-state';
 import Link from 'next/link';
-import { ArrowLeftRight, CalendarClock, History, Pencil, Plus, ShoppingCart, Trash2, Truck } from 'lucide-react';
+import { ArrowLeftRight, CalendarClock, History, Pencil, Plus, ShieldCheck, ShoppingCart, Trash2, Truck } from 'lucide-react';
+import { getTokenRole } from '@/lib/auth/token-role';
+import { STERILIZATION_HREF, canUseSterilization } from '@/lib/sterilization/sterilization-api';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { StatusBadge } from '@/components/ui/status-badge';
@@ -84,6 +86,8 @@ const copy = {
   expiringLink: 'Caducan pronto',
   toOrderLink: 'Por pedir',
   suppliersLink: 'Proveedores',
+  // DX-192: el libro de esterilización (personal clínico; recepción no).
+  sterilizationLink: 'Esterilización',
   shortcutsLabel: 'Vistas del inventario',
   colExpiry: 'Caduca',
   movementDone: (name: string) => `Movimiento registrado en ${name}.`,
@@ -629,6 +633,11 @@ export function InventoryView({ token }: InventoryViewProps) {
           <Link href="/inventory/proveedores" className={buttonVariants({ variant: 'secondary' })}>
             <Truck aria-hidden /> {copy.suppliersLink}
           </Link>
+          {canUseSterilization(getTokenRole(token)) ? (
+            <Link href={STERILIZATION_HREF} className={buttonVariants({ variant: 'secondary' })}>
+              <ShieldCheck aria-hidden /> {copy.sterilizationLink}
+            </Link>
+          ) : null}
         </nav>
 
         {abilities.canSeeCost && locations.status !== 'loading' ? (
