@@ -10,6 +10,7 @@ import {
   NetworkError,
   type ExistingPatientRef,
   type AffectedAppointmentsRef,
+  type FamilyBlockConflictRef,
   type SeriesConflictRef,
   type ExistingRecordRef,
   type CandidateRef,
@@ -358,6 +359,8 @@ export function apiErrorFromBody(
     candidates: parseCandidates(data.candidates),
     // DX-562: el 409 de una serie (fechas que chocan) y el de citas que cambiaron a la vez.
     seriesConflicts: parseSeriesConflicts(data.conflicts),
+    // DX-563: el 409 de las citas de una familia nombra al paciente de cada una.
+    familyBlockConflicts: parseFamilyBlockConflicts(data.conflicts),
     appointmentIds: idList(data.appointmentIds),
     // DX-465: el 404 del lote de intentos nombra los recalls que no existen.
     recallIds: idList(data.recallIds),
@@ -370,18 +373,32 @@ function idList(value: unknown): string[] | null {
   return Array.isArray(value) ? value.filter((id): id is string => typeof id === 'string' && id !== '') : null;
 }
 
+/** Las razones con texto de una cita en conflicto (serie o familia). */
+function parseReasons<R>(value: unknown): R[] {
+  return Array.isArray(value)
+    ? value.filter(
+        (r): r is R => !!r && typeof r === 'object' && typeof (r as { message?: unknown }).message === 'string',
+      )
+    : [];
+}
+
+function parseFamilyBlockConflicts(value: unknown): FamilyBlockConflictRef[] | null {
+  if (!Array.isArray(value)) return null;
+  return value.flatMap((c) => {
+    if (!c || typeof c !== 'object') return [];
+    const { patientId, start, end, reasons } = c as Record<string, unknown>;
+    if (typeof patientId !== 'string' || typeof start !== 'string') return [];
+    return [{ patientId, start, end: typeof end === 'string' ? end : start, reasons: parseReasons(reasons) }];
+  });
+}
+
 function parseSeriesConflicts(value: unknown): SeriesConflictRef[] | null {
   if (!Array.isArray(value)) return null;
   return value.flatMap((c) => {
     if (!c || typeof c !== 'object') return [];
     const item = c as Record<string, unknown>;
     if (typeof item.index !== 'number' || typeof item.start !== 'string') return [];
-    const reasons = Array.isArray(item.reasons)
-      ? item.reasons.filter(
-          (r): r is SeriesConflictRef['reasons'][number] =>
-            !!r && typeof r === 'object' && typeof (r as { message?: unknown }).message === 'string',
-        )
-      : [];
+    const reasons = parseReasons<SeriesConflictRef['reasons'][number]>(item.reasons);
     return [
       {
         index: item.index,

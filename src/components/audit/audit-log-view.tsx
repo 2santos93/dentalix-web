@@ -31,6 +31,7 @@ import {
   type LocationNames,
   appointmentMoveDetail,
   appointmentSeriesDetail,
+  familyBlockDetail,
   staffNameMap,
   type StaffNames,
   cashSessionDetail,
@@ -594,6 +595,7 @@ function eventDetail(
     appointmentMoveDetail(event.metadata, moveClock(event, clock), staffNames) ??
     // DX-562: crear, cancelar o mover «esta y las siguientes» de una serie.
     appointmentSeriesDetail(event.metadata, moveClock(event, clock)) ??
+    familyBlockDetail(event.metadata) ??
     communicationDetail(event.metadata) ??
     confirmationLinkDetail(event.metadata) ??
     implantSearchDetail(event.metadata) ??

@@ -43,6 +43,7 @@ import {
   confirmationLinkDetail,
   appointmentMoveDetail,
   appointmentSeriesDetail,
+  familyBlockDetail,
   staffNameMap,
   treatmentPlanAcceptanceDetail,
 } from './audit-labels';
@@ -1271,6 +1272,24 @@ describe('acquisitionDetail (DX-172)', () => {
     expect(acquisitionDetail({ reason: 'PATIENT_SOURCE_UPDATED' })).toBe('Origen de pacientes: fuente cambiada');
     expect(acquisitionDetail({ reason: 'OTRA' })).toBeNull();
     expect(acquisitionDetail({})).toBeNull();
+  });
+});
+
+describe('familyBlockDetail (DX-563)', () => {
+  const familyBlock = { familyBlockId: '33333333-3333-4333-8333-333333333333', appointments: 3 };
+
+  it('dice cuántas citas son y distingue la que ya existía', () => {
+    expect(familyBlockDetail({ reason: 'APPOINTMENT_FAMILY_BLOCK_CREATED', familyBlock })).toBe(
+      'Cita agendada con su familia · 3 citas',
+    );
+    expect(familyBlockDetail({ reason: 'APPOINTMENT_FAMILY_BLOCK_JOINED', familyBlock })).toBe(
+      'Se agendaron más citas de su familia junto a esta · 3 citas',
+    );
+  });
+
+  it('null si el evento es de otra cosa', () => {
+    expect(familyBlockDetail({ reason: 'APPOINTMENT_SERIES_CREATED' })).toBeNull();
+    expect(familyBlockDetail({})).toBeNull();
   });
 });
 

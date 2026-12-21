@@ -88,7 +88,7 @@ const motherParty: ResponsibleParty = {
 };
 
 const renderSection = () =>
-  render(<PatientResponsiblePartiesSection token="tok" patientId="son" />);
+  render(<PatientResponsiblePartiesSection token="tok" patientId="son" patientName="Tomás Navarro" />);
 
 
 /** Editar y quitar viven en el «⋯» de la fila (RowActions). */
@@ -222,13 +222,27 @@ describe('PatientResponsiblePartiesSection (DX-203)', () => {
         ],
       }),
     );
-    render(<PatientResponsiblePartiesSection token="tok" patientId="mother" />);
+    render(<PatientResponsiblePartiesSection token="tok" patientId="mother" patientName="Claudia Navarro" />);
     const block = await screen.findByTestId('responsible-for');
     expect(within(block).getByText('Responsable de')).toBeInTheDocument();
     expect(within(block).getByRole('link', { name: /Tomás Ortiz · Pagador principal/ })).toHaveAttribute(
       'href',
       '/patients/son',
     );
+  });
+
+  it('DX-563: «Agendar también a…» solo si hay familia que sea paciente', async () => {
+    mockedGet.mockResolvedValueOnce(data({ parties: [motherParty] }));
+    const { unmount } = render(
+      <PatientResponsiblePartiesSection token="tok" patientId="son" patientName="Tomás Navarro" />,
+    );
+    expect(await screen.findByRole('button', { name: 'Agendar también a…' })).toBeInTheDocument();
+    unmount();
+
+    mockedGet.mockResolvedValueOnce(data({ parties: [{ ...motherParty, kind: 'CONTACT', responsiblePatient: null }] }));
+    render(<PatientResponsiblePartiesSection token="tok" patientId="son" patientName="Tomás Navarro" />);
+    expect(await screen.findByTestId('responsible-row')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Agendar también a…' })).toBeNull();
   });
 
   it('alta de un contacto nuevo desde el modal', async () => {
@@ -590,7 +604,7 @@ describe('PatientResponsiblePartiesSection (DX-203)', () => {
       mockedGet.mockResolvedValue(data({ parties: [contact] }));
       mockedUpdate.mockResolvedValue(contact);
       const user = setupUser();
-      render(<PatientResponsiblePartiesSection token={jwt(role)} patientId="son" />);
+      render(<PatientResponsiblePartiesSection token={jwt(role)} patientId="son" patientName="Tomás Navarro" />);
       await partyAction(user, 'Luis Ortiz', 'Editar');
       expect(screen.queryByLabelText('Número de documento')).not.toBeInTheDocument();
       expect(screen.getByText('El documento lo gestionan administración y recepción.')).toBeInTheDocument();
@@ -602,7 +616,7 @@ describe('PatientResponsiblePartiesSection (DX-203)', () => {
     it('ADMIN conserva el campo editable', async () => {
       mockedGet.mockResolvedValue(data({ parties: [{ ...contact, docNumber: '79345999' }] }));
       const user = setupUser();
-      render(<PatientResponsiblePartiesSection token={jwt('ADMIN')} patientId="son" />);
+      render(<PatientResponsiblePartiesSection token={jwt('ADMIN')} patientId="son" patientName="Tomás Navarro" />);
       await partyAction(user, 'Luis Ortiz', 'Editar');
       expect(screen.getByLabelText('Número de documento')).toHaveValue('79345999');
     });
