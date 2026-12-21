@@ -8186,6 +8186,147 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/satisfaction-survey-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ajustes de la encuesta de satisfacción de cada sede
+         * @description Una fila por sede viva. Sin configurar: apagada, por email y WhatsApp, 2 horas tras completar la cita, 30 días entre encuestas al mismo paciente, de 9 a 19 (hora de la sede) y sin enlace de reseña.
+         */
+        get: operations["SurveySettingsController_findAll"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/satisfaction-survey-settings/{locationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Reemplaza los ajustes de la encuesta de una sede
+         * @description Queda en la auditoría (SATISFACTION_SURVEY_SETTINGS_UPDATED) con el antes y el después. Al activarla, solo las citas completadas desde ese momento reciben la encuesta. La encuesta solo lleva el nombre de la clínica y el día de la visita: nada clínico.
+         */
+        put: operations["SurveySettingsController_replace"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/appointments/{id}/satisfaction-survey": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Estado de la encuesta de satisfacción de la cita
+         * @description NONE, SENT, PENDING_WHATSAPP o SKIPPED (con el motivo), el destino enmascarado y si ya se respondió. Nunca la nota ni el comentario.
+         */
+        get: operations["AppointmentSurveyController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/appointments/{id}/satisfaction-survey/whatsapp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Manda la encuesta por WhatsApp (wa.me)
+         * @description Devuelve el móvil y el texto prellenado con el enlace firmado de la encuesta. La primera vez la marca enviada (el enlace vale 7 días desde ahí); las siguientes devuelven el mismo wa.me sin cambiar nada. Auditado (UPDATE APPOINTMENT, SATISFACTION_SURVEY_WHATSAPP_SENT), sin el enlace ni el texto.
+         */
+        post: operations["AppointmentSurveyController_whatsapp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/satisfaction-surveys/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** La encuesta: clínica y día de la visita (nada clínico) */
+        get: operations["PublicSurveyController_get"];
+        put?: never;
+        /**
+         * Responde la encuesta (una sola vez)
+         * @description Nota 0–10 y un comentario opcional (≤ 500). Devuelve el enlace de reseña de la sede, el mismo para cualquier nota. Una nota de 0 a 6 abre una tarea para la administración de la sede, sin el comentario.
+         */
+        post: operations["PublicSurveyController_respond"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/satisfaction": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Satisfacción: NPS, tasa de respuesta y comentarios
+         * @description Encuestas enviadas en el período (día del envío en la zona de cada sede), por mes, sede y profesional de la visita: enviadas, respondidas, tasa de respuesta, promotores (9–10), pasivos (7–8), detractores (0–6) y NPS. Los comentarios van sin el nombre del paciente. Solo las sedes que ve quien consulta (DX-089).
+         */
+        get: operations["SatisfactionReportController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/satisfaction.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Satisfacción en CSV (mismos filtros)
+         * @description Encuestas enviadas en el período (día del envío en la zona de cada sede), por mes, sede y profesional de la visita: enviadas, respondidas, tasa de respuesta, promotores (9–10), pasivos (7–8), detractores (0–6) y NPS. Los comentarios van sin el nombre del paciente. Solo las sedes que ve quien consulta (DX-089). El total, por mes, por sede y por profesional, y los comentarios con su nota, día, sede y profesional. UTF-8 con BOM; celdas protegidas contra fórmulas. Auditado (EXPORT).
+         */
+        get: operations["SatisfactionReportController_csv"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cash-sessions/settings": {
         parameters: {
             query?: never;
@@ -21276,7 +21417,7 @@ export interface components {
              * @example appointment-reminder-guardian
              * @enum {string}
              */
-            key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "appointment-confirmation-guardian" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested";
+            key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "appointment-confirmation-guardian" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested" | "satisfaction-survey" | "satisfaction-survey-guardian";
             /** @example Recordatorio de cita (responsable de un menor) */
             title: string;
             description: string;
@@ -21284,7 +21425,7 @@ export interface components {
         };
         MessageDto: {
             /** @enum {string} */
-            key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "appointment-confirmation-guardian" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested";
+            key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "appointment-confirmation-guardian" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested" | "satisfaction-survey" | "satisfaction-survey-guardian";
             /** @example Recordatorio de cita */
             title: string;
             /**
@@ -21334,7 +21475,7 @@ export interface components {
             /** @description El texto guardado; null = «Por defecto». */
             custom: components["schemas"]["MessageCustomDto"] | null;
             /** @enum {string} */
-            key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "appointment-confirmation-guardian" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested";
+            key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "appointment-confirmation-guardian" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested" | "satisfaction-survey" | "satisfaction-survey-guardian";
             /** @enum {string} */
             channel: "EMAIL" | "WHATSAPP";
         };
@@ -30479,6 +30620,254 @@ export interface components {
             /** @example Consentimiento firmado - Exodoncia - 2026-10-31.pdf */
             fileName: string;
         };
+        LocationSurveySettingsDto: {
+            /** Format: uuid */
+            locationId: string;
+            /** @example Sede Altamira */
+            locationName: string;
+            /** @description Sin configurar: false. */
+            enabled: boolean;
+            /** @description Por email a quien prefiere email (o a su responsable). Sin configurar: true. */
+            emailEnabled: boolean;
+            /** @description Por WhatsApp (wa.me, lo manda recepción desde la cita) a quien prefiere WhatsApp. Sin configurar: true. */
+            whatsappEnabled: boolean;
+            /**
+             * @description Horas tras completar la cita. Sin configurar: 2.
+             * @example 2
+             */
+            delayHours: number;
+            /**
+             * @description Días mínimos entre dos encuestas al mismo paciente. Sin configurar: 30.
+             * @example 30
+             */
+            minIntervalDays: number;
+            /**
+             * @description Hora local (de la sede) desde la que salen. Sin configurar: 9.
+             * @example 9
+             */
+            sendFromHour: number;
+            /**
+             * @description Hora local hasta la que salen (sin incluirla; 24 = medianoche). Sin configurar: 19.
+             * @example 19
+             */
+            sendUntilHour: number;
+            /**
+             * @description Enlace de reseña (Google u otro) que se muestra a TODOS tras responder, sea cual sea la nota. null = sin enlace.
+             * @example https://g.page/r/clinica-altamira/review
+             */
+            reviewUrl: string | null;
+            /**
+             * Format: date-time
+             * @description null = la sede nunca se configuró
+             */
+            updatedAt: string | null;
+        };
+        UpdateSurveySettingsDto: {
+            /** @description Activar o desactivar la encuesta en la sede */
+            enabled: boolean;
+            /** @description Enviar por email */
+            emailEnabled: boolean;
+            /** @description Enviar por WhatsApp (wa.me) */
+            whatsappEnabled: boolean;
+            delayHours: number;
+            minIntervalDays: number;
+            sendFromHour: number;
+            sendUntilHour: number;
+            /** @description https://…, sin espacios. Vacío o null = sin enlace de reseña. */
+            reviewUrl?: string | null;
+        };
+        /**
+         * @description NONE = aún no se decidió (o la sede no la tiene activa); SENT = enviada; PENDING_WHATSAPP = lista para que recepción la mande por WhatsApp; SKIPPED = omitida (ver reason).
+         * @enum {string}
+         */
+        AppointmentSurveyStatus: "NONE" | "SENT" | "PENDING_WHATSAPP" | "SKIPPED";
+        /** @enum {string} */
+        SatisfactionSurveyChannel: "EMAIL" | "WHATSAPP";
+        /**
+         * @description Solo si se omitió. OPTED_OUT = baja de los avisos; CHANNEL_NONE = el paciente no quiere avisos; CHANNEL_DISABLED = su canal (email o WhatsApp) está apagado en la sede; NO_EMAIL / NO_PHONE = sin email (ni responsable con email) o sin móvil válido; NO_CONSENT = consentimiento de datos revocado; RECENT_SURVEY = ya recibió una dentro del intervalo; NO_LINK_HOST = la clínica no tiene dirección web para los enlaces.
+         * @enum {string}
+         */
+        SatisfactionSurveySkipReason: "OPTED_OUT" | "CHANNEL_NONE" | "CHANNEL_DISABLED" | "NO_EMAIL" | "NO_PHONE" | "NO_CONSENT" | "RECENT_SURVEY" | "NO_LINK_HOST";
+        AppointmentSurveyDto: {
+            /** Format: uuid */
+            appointmentId: string;
+            /** Format: uuid */
+            patientId: string;
+            /** @description NONE = aún no se decidió (o la sede no la tiene activa); SENT = enviada; PENDING_WHATSAPP = lista para que recepción la mande por WhatsApp; SKIPPED = omitida (ver reason). */
+            status: components["schemas"]["AppointmentSurveyStatus"];
+            channel: components["schemas"]["SatisfactionSurveyChannel"] | null;
+            /** @description Solo si se omitió. OPTED_OUT = baja de los avisos; CHANNEL_NONE = el paciente no quiere avisos; CHANNEL_DISABLED = su canal (email o WhatsApp) está apagado en la sede; NO_EMAIL / NO_PHONE = sin email (ni responsable con email) o sin móvil válido; NO_CONSENT = consentimiento de datos revocado; RECENT_SURVEY = ya recibió una dentro del intervalo; NO_LINK_HOST = la clínica no tiene dirección web para los enlaces. */
+            reason: components["schemas"]["SatisfactionSurveySkipReason"] | null;
+            /**
+             * @description Destino enmascarado (email o los 4 últimos dígitos del móvil).
+             * @example a***@correo.com
+             */
+            recipientMasked: string | null;
+            /** Format: date-time */
+            sentAt: string | null;
+            /**
+             * Format: date-time
+             * @description El enlace vale 7 días desde el envío.
+             */
+            expiresAt: string | null;
+            /** @description Si el paciente ya respondió. La nota y el comentario solo salen en el informe (administración). */
+            answered: boolean;
+        };
+        SurveyWhatsAppLinkDto: {
+            /** Format: uuid */
+            appointmentId: string;
+            /** Format: uuid */
+            patientId: string;
+            /** @description NONE = aún no se decidió (o la sede no la tiene activa); SENT = enviada; PENDING_WHATSAPP = lista para que recepción la mande por WhatsApp; SKIPPED = omitida (ver reason). */
+            status: components["schemas"]["AppointmentSurveyStatus"];
+            channel: components["schemas"]["SatisfactionSurveyChannel"] | null;
+            /** @description Solo si se omitió. OPTED_OUT = baja de los avisos; CHANNEL_NONE = el paciente no quiere avisos; CHANNEL_DISABLED = su canal (email o WhatsApp) está apagado en la sede; NO_EMAIL / NO_PHONE = sin email (ni responsable con email) o sin móvil válido; NO_CONSENT = consentimiento de datos revocado; RECENT_SURVEY = ya recibió una dentro del intervalo; NO_LINK_HOST = la clínica no tiene dirección web para los enlaces. */
+            reason: components["schemas"]["SatisfactionSurveySkipReason"] | null;
+            /**
+             * @description Destino enmascarado (email o los 4 últimos dígitos del móvil).
+             * @example a***@correo.com
+             */
+            recipientMasked: string | null;
+            /** Format: date-time */
+            sentAt: string | null;
+            /**
+             * Format: date-time
+             * @description El enlace vale 7 días desde el envío.
+             */
+            expiresAt: string | null;
+            /** @description Si el paciente ya respondió. La nota y el comentario solo salen en el informe (administración). */
+            answered: boolean;
+            /**
+             * @description Dígitos para https://wa.me/<dígitos>?text=…
+             * @example 584121234567
+             */
+            whatsappPhone: string;
+            /** @description Texto prellenado (el de la clínica del catálogo de Mensajes o el de siempre), con el enlace firmado de la encuesta. Nada clínico. */
+            whatsappText: string;
+        };
+        /** @enum {string} */
+        SurveyLanguage: "es" | "en";
+        PublicSurveyDto: {
+            /** @example Clínica Dental Altamira */
+            clinicName: string;
+            /** @example martes 20 de octubre de 2026 */
+            visitDateLabel: string;
+            language: components["schemas"]["SurveyLanguage"];
+            /** Format: date-time */
+            expiresAt: string;
+            answered: boolean;
+            /** @description Solo cuando ya se respondió; el mismo para cualquier nota. */
+            reviewUrl: string | null;
+        };
+        AnswerSurveyDto: {
+            /** @example 9 */
+            score: number;
+            /** @description Opcional. Solo lo lee la administración de la clínica. */
+            comment?: string | null;
+        };
+        PublicSurveyAnswerDto: {
+            /** @description El enlace de reseña de la sede, el MISMO para cualquier nota (sin filtro). null = la sede no tiene. */
+            reviewUrl: string | null;
+        };
+        SurveyPeriodDto: {
+            /** @example 2026-10-01 */
+            from: string;
+            /** @example 2026-10-31 */
+            to: string;
+        };
+        SurveyReportFiltersDto: {
+            /** Format: uuid */
+            locationId: string | null;
+            /** Format: uuid */
+            providerId: string | null;
+        };
+        SurveyFiguresDto: {
+            sent: number;
+            answered: number;
+            /** @description % con una decimal; null sin envíos */
+            responseRate: number | null;
+            promoters: number;
+            passives: number;
+            detractors: number;
+            /** @description −100 a 100; null sin respuestas */
+            nps: number | null;
+        };
+        SurveyMonthDto: {
+            sent: number;
+            answered: number;
+            /** @description % con una decimal; null sin envíos */
+            responseRate: number | null;
+            promoters: number;
+            passives: number;
+            detractors: number;
+            /** @description −100 a 100; null sin respuestas */
+            nps: number | null;
+            /** @example 2026-10 */
+            month: string;
+        };
+        SurveyLocationRowDto: {
+            sent: number;
+            answered: number;
+            /** @description % con una decimal; null sin envíos */
+            responseRate: number | null;
+            promoters: number;
+            passives: number;
+            detractors: number;
+            /** @description −100 a 100; null sin respuestas */
+            nps: number | null;
+            /** Format: uuid */
+            locationId: string;
+            locationName: string;
+        };
+        SurveyProviderRowDto: {
+            sent: number;
+            answered: number;
+            /** @description % con una decimal; null sin envíos */
+            responseRate: number | null;
+            promoters: number;
+            passives: number;
+            detractors: number;
+            /** @description −100 a 100; null sin respuestas */
+            nps: number | null;
+            /** Format: uuid */
+            providerId: string;
+            providerName: string;
+        };
+        SurveyCommentDto: {
+            /** @example 2026-10-21 */
+            respondedOn: string;
+            score: number;
+            comment: string;
+            locationName: string;
+            providerName: string;
+        };
+        SurveyDefinitionDto: {
+            label: string;
+            howItIsCalculated: string;
+        };
+        SurveyOptionDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        SurveyReportOptionsDto: {
+            locations: components["schemas"]["SurveyOptionDto"][];
+            providers: components["schemas"]["SurveyOptionDto"][];
+        };
+        SatisfactionReportDto: {
+            period: components["schemas"]["SurveyPeriodDto"];
+            filters: components["schemas"]["SurveyReportFiltersDto"];
+            restrictedToLocations: boolean;
+            total: components["schemas"]["SurveyFiguresDto"];
+            byMonth: components["schemas"]["SurveyMonthDto"][];
+            byLocation: components["schemas"]["SurveyLocationRowDto"][];
+            byProvider: components["schemas"]["SurveyProviderRowDto"][];
+            /** @description Los 200 más recientes, sin datos del paciente. */
+            comments: components["schemas"]["SurveyCommentDto"][];
+            commentsTotal: number;
+            definitions: components["schemas"]["SurveyDefinitionDto"][];
+            options: components["schemas"]["SurveyReportOptionsDto"];
+        };
         CashSettingsDto: {
             /** @description «Exigir caja abierta»: sin caja abierta en la sede no se registra un abono en efectivo (409). */
             requireOpenSession: boolean;
@@ -34657,6 +35046,11 @@ export interface components {
         StaffTaskDueState: "none" | "overdue" | "today" | "upcoming";
         /** @enum {string} */
         StaffTaskPriority: "NORMAL" | "HIGH";
+        /**
+         * @description STAFF = la creó alguien de la clínica; SATISFACTION_SURVEY = un paciente puntuó de 0 a 6 (DX-171).
+         * @enum {string}
+         */
+        StaffTaskOrigin: "STAFF" | "SATISFACTION_SURVEY";
         StaffTaskDto: {
             /** Format: uuid */
             id: string;
@@ -34681,9 +35075,14 @@ export interface components {
             /** Format: date-time */
             appointmentStart: string | null;
             status: components["schemas"]["StaffTaskStatus"];
-            /** Format: uuid */
-            createdById: string;
+            /**
+             * Format: uuid
+             * @description null = la abrió la encuesta de satisfacción (detractor, DX-171), sin autor.
+             */
+            createdById: string | null;
             createdByName: string | null;
+            /** @description STAFF = la creó alguien de la clínica; SATISFACTION_SURVEY = un paciente puntuó de 0 a 6 (DX-171). */
+            origin: components["schemas"]["StaffTaskOrigin"];
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -34789,9 +35188,14 @@ export interface components {
             /** Format: date-time */
             appointmentStart: string | null;
             status: components["schemas"]["StaffTaskStatus"];
-            /** Format: uuid */
-            createdById: string;
+            /**
+             * Format: uuid
+             * @description null = la abrió la encuesta de satisfacción (detractor, DX-171), sin autor.
+             */
+            createdById: string | null;
             createdByName: string | null;
+            /** @description STAFF = la creó alguien de la clínica; SATISFACTION_SURVEY = un paciente puntuó de 0 a 6 (DX-171). */
+            origin: components["schemas"]["StaffTaskOrigin"];
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -49082,7 +49486,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "appointment-confirmation-guardian" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested";
+                key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "appointment-confirmation-guardian" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested" | "satisfaction-survey" | "satisfaction-survey-guardian";
                 channel: "EMAIL" | "WHATSAPP";
                 language: "es" | "en";
             };
@@ -49130,7 +49534,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "appointment-confirmation-guardian" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested";
+                key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "appointment-confirmation-guardian" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested" | "satisfaction-survey" | "satisfaction-survey-guardian";
                 channel: "EMAIL" | "WHATSAPP";
                 language: "es" | "en";
             };
@@ -49174,7 +49578,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "appointment-confirmation-guardian" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested";
+                key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "appointment-confirmation-guardian" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested" | "satisfaction-survey" | "satisfaction-survey-guardian";
                 channel: "EMAIL" | "WHATSAPP";
                 language: "es" | "en";
             };
@@ -49222,7 +49626,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "appointment-confirmation-guardian" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested";
+                key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "appointment-confirmation-guardian" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested" | "satisfaction-survey" | "satisfaction-survey-guardian";
                 channel: "EMAIL" | "WHATSAPP";
                 language: "es" | "en";
             };
@@ -59369,6 +59773,363 @@ export interface operations {
              *     Demasiadas solicitudes. La cabecera Retry-After indica los segundos de espera.
              */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SurveySettingsController_findAll: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocationSurveySettingsDto"][];
+                };
+            };
+            /** @description Solo un administrador puede ver y cambiar la encuesta de satisfacción. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SurveySettingsController_replace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                locationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSurveySettingsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocationSurveySettingsDto"];
+                };
+            };
+            /** @description Valores fuera de rango (mensaje en español): horas 1–72, intervalo 0–365 días, franja 0–23 a 1–24 con el final después del inicio, al menos un canal si está activa, enlace https sin espacios */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Solo un administrador puede ver y cambiar la encuesta de satisfacción. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sede no encontrada */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description LOCATION_TIMEZONE_REQUIRED: la sede no tiene zona horaria (no hay franja) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AppointmentSurveyController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppointmentSurveyDto"];
+                };
+            };
+            /** @description No tienes acceso a esta sede. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Cita no encontrada */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AppointmentSurveyController_whatsapp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SurveyWhatsAppLinkDto"];
+                };
+            };
+            /** @description No tienes acceso a esta sede. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Cita no encontrada */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Esta cita no tiene una encuesta pendiente de enviar por WhatsApp. / El paciente se dio de baja de los avisos: la encuesta no se envía. / El paciente no tiene un móvil válido para WhatsApp. / La clínica no tiene dirección web para los enlaces. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PublicSurveyController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicSurveyDto"];
+                };
+            };
+            /** @description Token malformado, desconocido, de otra clínica o de un paciente archivado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Este enlace ya no es válido: las encuestas se pueden responder durante 7 días. */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Demasiadas solicitudes. La cabecera Retry-After indica los segundos de espera. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PublicSurveyController_respond: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnswerSurveyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicSurveyAnswerDto"];
+                };
+            };
+            /** @description Nota o comentario no válidos */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Token malformado, desconocido, de otra clínica o de un paciente archivado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Esta encuesta ya se respondió. ¡Gracias! */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Este enlace ya no es válido: las encuestas se pueden responder durante 7 días. */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Demasiadas solicitudes. La cabecera Retry-After indica los segundos de espera. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SatisfactionReportController_get: {
+        parameters: {
+            query: {
+                /** @description Primer día del período (AAAA-MM-DD, día del envío en la zona de la sede). Como mucho 366 días; entre 2000-01-01 y 2100-12-31. */
+                from: string;
+                /** @description Último día (inclusive) */
+                to: string;
+                /** @description Solo esta sede (403 si no es de las del usuario o no es de la clínica). Sin él, todas las sedes que ve. */
+                locationId?: string;
+                /** @description Solo las visitas de este profesional. */
+                providerId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SatisfactionReportDto"];
+                };
+            };
+            /** @description El período no es válido: usa fechas AAAA-MM-DD con «desde» anterior o igual a «hasta». / El período admite como mucho 366 días. / filtros inválidos */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Solo la administración ve la satisfacción de los pacientes. / No tienes acceso a esta sede. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description La sede no tiene zona horaria: configúrala en Ajustes › Sedes para ver la satisfacción. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SatisfactionReportController_csv: {
+        parameters: {
+            query: {
+                /** @description Primer día del período (AAAA-MM-DD, día del envío en la zona de la sede). Como mucho 366 días; entre 2000-01-01 y 2100-12-31. */
+                from: string;
+                /** @description Último día (inclusive) */
+                to: string;
+                /** @description Solo esta sede (403 si no es de las del usuario o no es de la clínica). Sin él, todas las sedes que ve. */
+                locationId?: string;
+                /** @description Solo las visitas de este profesional. */
+                providerId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Fichero CSV */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            /** @description El período no es válido: usa fechas AAAA-MM-DD con «desde» anterior o igual a «hasta». / El período admite como mucho 366 días. / filtros inválidos */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Solo la administración ve la satisfacción de los pacientes. / No tienes acceso a esta sede. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description La sede no tiene zona horaria: configúrala en Ajustes › Sedes para ver la satisfacción. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

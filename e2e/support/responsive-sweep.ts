@@ -329,6 +329,8 @@ function appRoutes(): { path: string; scope: Scope; gate?: string }[] {
     '/recall',
     // DX-260: una pestaña de Reportes con su propia vista (el menú solo abre la primera).
     '/reportes?tab=retencion',
+    // DX-171: «Satisfacción», solo ADMIN.
+    '/reportes?tab=satisfaccion',
     '/solicitudes-online',
     '/staff/:staff',
     '/settings/equipos/:equipment',
@@ -393,6 +395,8 @@ export const PUBLIC_ROUTES: readonly string[] = [
   '/resumen/baja/:bogus',
   // DX-265: el QR de llegada de la sede (con un token que no existe: «ya no está activo»).
   '/llegada/:bogus',
+  // DX-171: la encuesta de satisfacción (token que no existe: «Enlace no válido»).
+  '/s/:bogus',
 ];
 
 /** La ruta real de una plantilla con los ids sembrados. */

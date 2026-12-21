@@ -53,6 +53,7 @@ const task = (over: Partial<StaffTask> = {}): StaffTask => ({
   status: 'OPEN',
   createdById: 'u-recep',
   createdByName: 'Ana Pérez',
+  origin: 'STAFF',
   createdAt: '2027-02-16T14:00:00.000Z',
   doneAt: null,
   doneById: null,

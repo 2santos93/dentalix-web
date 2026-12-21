@@ -54,6 +54,15 @@ describe('proxy (DX-062: CSP con nonce por petición)', () => {
     expect(other.headers.get('x-robots-tag')).toBeNull();
   });
 
+  it('DX-171: la encuesta de satisfacción por enlace sale sin Referer, sin caché y sin indexar', () => {
+    const res = run('http://demo.localhost:3001/s/abc', { host: 'demo.localhost:3001' });
+    expect(res.headers.get('referrer-policy')).toBe('no-referrer');
+    expect(res.headers.get('cache-control')).toBe('no-store');
+    expect(res.headers.get('x-robots-tag')).toBe('noindex, nofollow');
+    // Solo `/s/…`: `/settings` y `/sala-de-espera` no se ven afectadas por el prefijo corto.
+    expect(run('http://demo.localhost:3001/settings', { host: 'demo.localhost:3001' }).headers.get('x-robots-tag')).toBeNull();
+  });
+
   it('DX-443: la copia del PDF firmado por enlace sale sin Referer, sin caché y sin indexar', () => {
     const res = run('http://demo.localhost:3001/copia/abc', { host: 'demo.localhost:3001' });
     expect(res.headers.get('referrer-policy')).toBe('no-referrer');
