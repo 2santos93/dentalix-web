@@ -65,7 +65,7 @@ async function newClinic(request: APIRequestContext, tag: string): Promise<Clini
   // Abierta los siete días: el día buscado puede caer en fin de semana.
   const schedule = await request.put(`${API_URL}/locations/schedule`, {
     headers: session.headers,
-    data: { ranges: [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, startTime: '08:00', endTime: '18:00' })) },
+    data: { ranges: [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, startMinute: 8 * 60, endMinute: 18 * 60 })) },
   });
   expect(schedule.ok(), await schedule.text()).toBeTruthy();
   await addStaffViaApi(request, session, {
@@ -77,6 +77,7 @@ async function newClinic(request: APIRequestContext, tag: string): Promise<Clini
   const { id: typeId } = await apiPost<{ id: string }>(request, session, '/appointment-types', {
     name: 'Control familiar',
     durationMinutes: 30,
+    color: '#7C3AED',
   });
   const lastName = `Rojas${suffix}`.slice(0, 30);
   const patient = (firstName: string, birthDate: string, surname = lastName) =>
