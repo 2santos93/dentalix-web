@@ -1095,6 +1095,22 @@ export function appointmentSeriesDetail(metadata: AuditMetadata, clock: SedeCloc
 }
 
 /**
+ * DX-563: cita agendada junto a las de su familia: «Cita agendada con su
+ * familia · 3 citas». La de partida, que ya existía, dice que se le unieron
+ * las demás. null si el evento no es de un bloque familiar.
+ */
+export function familyBlockDetail(metadata: AuditMetadata): string | null {
+  const what =
+    metadata.reason === 'APPOINTMENT_FAMILY_BLOCK_CREATED'
+      ? 'Cita agendada con su familia'
+      : metadata.reason === 'APPOINTMENT_FAMILY_BLOCK_JOINED'
+        ? 'Se agendaron más citas de su familia junto a esta'
+        : null;
+  if (!what) return null;
+  return metadata.familyBlock ? `${what} · ${metadata.familyBlock.appointments} citas` : what;
+}
+
+/**
  * DX-319: el nº de registro sanitario de una sede y si sale en los documentos,
  * antes y después («Nº de registro sanitario: sin nº → «NRS-7» · En los
  * documentos: no → sí»). Solo lo que cambió. null si el evento no lo trae.

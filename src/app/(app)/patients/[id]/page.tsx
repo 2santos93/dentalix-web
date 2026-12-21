@@ -609,6 +609,7 @@ function PatientDetailView() {
               key={`responsibles-${patientId}`}
               token={accessToken}
               patientId={patientId}
+              patientName={fullName(patient)}
             />
             {/* DX-153: pagador, plan y n.º de afiliado. Lo gestionan los 4
                 roles; la cabecera se refresca vía `onChanged`. */}

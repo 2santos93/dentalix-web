@@ -2669,6 +2669,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/appointments/family-block/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FamilyBlockController_members"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/appointments/family-block": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FamilyBlockController_search"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/appointments/family-block/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FamilyBlockController_confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/appointments/series/preview": {
         parameters: {
             query?: never;
@@ -12819,6 +12867,11 @@ export interface components {
             dates?: string[];
             intervalWeeks?: number;
         };
+        AuditFamilyBlockDto: {
+            /** Format: uuid */
+            familyBlockId: string;
+            appointments: number;
+        };
         AuditHealthRegistrationSideDto: {
             number: string | null;
             /** @description Si el nº sale en los documentos de la sede. */
@@ -12982,6 +13035,8 @@ export interface components {
             cancellation?: components["schemas"]["AuditCancellationDto"];
             /** @description DX-562: serie de citas en UN evento (`reason` APPOINTMENT_SERIES_CREATED, APPOINTMENT_SERIES_CANCELLED o APPOINTMENT_SERIES_MOVED; `resourceId` = la primera cita tocada): la serie, sus citas y, al crear o mover, sus inicios. Al cancelar, `cancellation` es la de la primera cita cancelada (la de menos aviso). */
             appointmentSeries?: components["schemas"]["AuditAppointmentSeriesDto"];
+            /** @description DX-563: cita agendada con las de su familia (`reason` APPOINTMENT_FAMILY_BLOCK_CREATED, o APPOINTMENT_FAMILY_BLOCK_JOINED en la cita que ya existía): el bloque y cuántas citas. Un evento por cita y paciente; sin datos de los demás. */
+            familyBlock?: components["schemas"]["AuditFamilyBlockDto"];
             /** @description DX-319: nº de registro sanitario de una sede y si sale en los documentos, antes y después (dato público de la sede, nunca de un paciente). */
             healthRegistration?: components["schemas"]["AuditHealthRegistrationChangeDto"];
             /** @description DX-359: accesos de un miembro antes y después (rol, sedes, nº de registro profesional, especialidad): solo lo que cambió, o un lado en un alta (invitación, aceptación, registro). Nunca el nombre, el email ni nada de la contraseña. */
@@ -17647,6 +17702,371 @@ export interface components {
             /** @description Anulación del registro; null si sigue vigente */
             void: components["schemas"]["ToothRecordVoidDto"] | null;
         };
+        FamilyMemberNextAppointmentDto: {
+            /** Format: uuid */
+            appointmentId: string;
+            /** Format: date-time */
+            start: string;
+            /** Format: uuid */
+            locationId: string;
+            locationName: string;
+            /** @example America/Caracas */
+            timeZone: string;
+            /** Format: uuid */
+            familyBlockId: string | null;
+        };
+        FamilyMemberOverdueRecallDto: {
+            /** Format: uuid */
+            recallId: string;
+            /** @example Limpieza semestral */
+            recallTypeName: string;
+            /**
+             * @description Día en que venció.
+             * @example 2027-01-10
+             */
+            dueAt: string;
+            /**
+             * Format: uuid
+             * @description Tipo de cita con el que se agenda ese recall.
+             */
+            appointmentTypeId: string | null;
+        };
+        FamilyMemberDto: {
+            /** Format: uuid */
+            patientId: string;
+            firstName: string;
+            lastName: string;
+            /** @description Su próxima cita pendiente en una sede permitida al usuario (DX-089). */
+            nextAppointment: components["schemas"]["FamilyMemberNextAppointmentDto"] | null;
+            /** @description Su recall vencido más antiguo, solo si no tiene ninguna cita futura. */
+            overdueRecall: components["schemas"]["FamilyMemberOverdueRecallDto"] | null;
+        };
+        FamilyBlockMemberInputDto: {
+            /** Format: uuid */
+            patientId: string;
+            /**
+             * Format: uuid
+             * @description Tipo de cita activo: fija la duración de esa cita.
+             */
+            appointmentTypeId: string;
+        };
+        SearchFamilyBlockDto: {
+            /**
+             * Format: uuid
+             * @description Cita de partida («Agendar también a…» desde una cita): pendiente y futura. Su paciente cuenta como uno del bloque y no va en `members`; el resto se agenda en su sede y su mismo día.
+             */
+            anchorAppointmentId?: string;
+            /** @description Un paciente por cita, sin repetir y todos del mismo grupo familiar (responsable y pacientes a cargo). De 2 a 6 en total, contando el de `anchorAppointmentId`. */
+            members: components["schemas"]["FamilyBlockMemberInputDto"][];
+            /** @description Profesionales posibles. Con uno solo no hay huecos en paralelo. */
+            providerIds: string[];
+            /** @description Sillones posibles, de la sede y activos. Si viene, cada cita sale con un sillón libre; si no, no se miran. */
+            chairIds?: string[];
+            /**
+             * @description Primer día (zona de la sede), incluido.
+             * @example 2027-02-15
+             */
+            from: string;
+            /**
+             * @description Último día, incluido. Como mucho 31 días desde `from`.
+             * @example 2027-02-28
+             */
+            to: string;
+        };
+        ChairSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example Sillón 1 */
+            name: string;
+            /** @description false = el sillón se desactivó después: se muestra «(inactivo)». */
+            active: boolean;
+        };
+        FamilyBlockSlotDto: {
+            /** Format: uuid */
+            patientId: string;
+            /** Format: uuid */
+            providerId: string;
+            /** @description El sillón libre; null si no se pidió `chairIds`. */
+            chair: components["schemas"]["ChairSummaryDto"] | null;
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+        };
+        FamilyBlockOptionDto: {
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+            /** @description Pegado a la cita de partida (justo antes, justo después o a la vez). */
+            adjacent: boolean;
+            slots: components["schemas"]["FamilyBlockSlotDto"][];
+        };
+        OpeningHolidayDto: {
+            /**
+             * @description Día civil de la sede.
+             * @example 2027-01-01
+             */
+            date: string;
+            /** @example Año Nuevo */
+            name: string;
+        };
+        FamilyBlockOpeningsDto: {
+            /** @example America/Caracas */
+            timeZone: string;
+            /** @description Una cita detrás de otra con el mismo profesional. */
+            consecutive: components["schemas"]["FamilyBlockOptionDto"][];
+            /** @description Todas a la vez, cada una con un profesional distinto. */
+            parallel: components["schemas"]["FamilyBlockOptionDto"][];
+            /** @description Había más de 60 opciones: acota el rango. */
+            truncated: boolean;
+            /** @description La sede no tiene horario y se usó el de alta (DX-533). */
+            defaultHours: boolean;
+            /** @description Festivos de la sede en el rango (DX-316): no dan huecos. */
+            holidays: components["schemas"]["OpeningHolidayDto"][];
+        };
+        ConfirmFamilyBlockMemberDto: {
+            /** Format: uuid */
+            patientId: string;
+            /**
+             * Format: uuid
+             * @description Tipo de cita activo: fija la duración de esa cita.
+             */
+            appointmentTypeId: string;
+            /** Format: uuid */
+            providerId: string;
+            /** Format: uuid */
+            chairId?: string;
+            /** Format: date-time */
+            start: string;
+            reason?: string;
+        };
+        ConfirmFamilyBlockDto: {
+            /**
+             * Format: uuid
+             * @description Cita de partida («Agendar también a…» desde una cita): pendiente y futura. Su paciente cuenta como uno del bloque y no va en `members`; el resto se agenda en su sede y su mismo día.
+             */
+            anchorAppointmentId?: string;
+            /** @description Un paciente por cita, sin repetir y todos del mismo grupo familiar (responsable y pacientes a cargo). De 2 a 6 en total, contando el de `anchorAppointmentId`. Todas el mismo día civil de la sede. */
+            members: components["schemas"]["ConfirmFamilyBlockMemberDto"][];
+        };
+        AppointmentTypeSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            durationMinutes: number;
+            color: string;
+            /** @description DX-564: el tipo tiene indicaciones previas en algún idioma. El texto está en `GET /appointment-types` (`preVisitInstructions`). */
+            hasPreVisitInstructions: boolean;
+        };
+        /**
+         * @description DX-437: franja en la que el paciente quiere adelantar la cita (solo con wantsEarlier). null = cualquiera / lo marcó el personal.
+         * @enum {string}
+         */
+        EarlierWindow: "MORNING" | "AFTERNOON" | "ANY";
+        /**
+         * @description DX-279: quién canceló — PATIENT_LINK (enlace del paciente), STAFF_FOR_PATIENT (el personal por el paciente) o CLINIC (la clínica; nunca tardía).
+         * @enum {string}
+         */
+        CancellationByKind: "PATIENT_LINK" | "STAFF_FOR_PATIENT" | "CLINIC";
+        /**
+         * @description DX-279: motivo del catálogo cerrado.
+         * @enum {string}
+         */
+        CancellationReasonCode: "ILLNESS" | "FORGOT" | "COST" | "TRANSPORT" | "WORK" | "CLINIC_RESCHEDULE" | "OTHER";
+        /**
+         * @description DX-470: señales de triaje de recepción (dolor, inflamación, infección, fiebre, sangrado, traumatismo). Datos de salud: no salen en la agenda (GET /appointments), ni en vistas públicas ni recordatorios.
+         * @enum {string}
+         */
+        TriageFlag: "PAIN" | "SWELLING" | "INFECTION" | "FEVER" | "BLEEDING" | "TRAUMA";
+        /**
+         * @description DX-016: STAFF = la agendó el personal; ONLINE = reserva online del paciente (marca «Online» en la agenda).
+         * @enum {string}
+         */
+        AppointmentOrigin: "STAFF" | "ONLINE";
+        AppointmentSeriesRefDto: {
+            /** Format: uuid */
+            id: string;
+            /** @description Posición de la cita en la serie (1..n, por fecha al crearla). */
+            index: number;
+            /** @description Citas que se crearon con la serie. */
+            total: number | null;
+        };
+        /** @enum {string} */
+        AppointmentWarningCode: "SCHEDULE_BLOCK" | "PROVIDER_OFF_SCHEDULE";
+        FamilyBlockAppointmentDto: {
+            planItemIds: string[];
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            tenantId: string;
+            /**
+             * Format: uuid
+             * @description Sede donde ocurre la cita.
+             */
+            locationId: string;
+            /** Format: uuid */
+            patientId: string;
+            /** @description Patient's first name, joined so a client can label the appointment without fetching the patient list. Null when the join is unavailable. */
+            patientFirstName: string | null;
+            patientLastName: string | null;
+            /** Format: uuid */
+            providerId: string;
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+            /** @enum {string} */
+            status: "SCHEDULED" | "CONFIRMED" | "COMPLETED" | "CANCELLED" | "NO_SHOW" | "ARRIVED" | "IN_CHAIR" | "READY_FOR_CHECKOUT";
+            reason: string | null;
+            notes: string | null;
+            /** Format: uuid */
+            createdById: string | null;
+            /** Format: uuid */
+            appointmentTypeId: string | null;
+            /** @description DX-121: tipo embebido (nombre, duración, color #RRGGBB). Se mantiene aunque el tipo se desactive o retire después. */
+            appointmentType: components["schemas"]["AppointmentTypeSummaryDto"] | null;
+            /**
+             * Format: date-time
+             * @description Cuándo se generó el enlace de confirmación vigente (DX-005). null si nunca se envió o si la cita se reagendó / cambió de estado después.
+             */
+            confirmationSentAt: string | null;
+            /**
+             * Format: date-time
+             * @description El paciente pidió que lo llamen desde el enlace de confirmación (la cita sigue SCHEDULED).
+             */
+            callbackRequestedAt: string | null;
+            /**
+             * Format: date-time
+             * @description DX-126: el paciente respondió al recordatorio de WhatsApp con texto libre («Respondió por WhatsApp»). Se limpia con `callbackRequestedAt`.
+             */
+            whatsappReplyAt: string | null;
+            /** @description DX-126: lo que escribió el paciente (hasta 1000 caracteres), para contestarle por wa.me. */
+            whatsappReplyText: string | null;
+            /** @description DX-210: «Adelantar si hay hueco». Se apaga al moverla a un hueco libre. */
+            wantsEarlier: boolean;
+            /** @description DX-437: franja en la que el paciente quiere adelantar la cita (solo con wantsEarlier). null = cualquiera / lo marcó el personal. */
+            earlierWindow: components["schemas"]["EarlierWindow"] | null;
+            /**
+             * Format: date-time
+             * @description DX-437: cuándo pidió EL PACIENTE adelantar la cita desde el enlace de confirmación. null = lo marcó el personal o no está marcada.
+             */
+            earlierRequestedAt: string | null;
+            /**
+             * Format: date-time
+             * @description DX-200: cuándo recepción marcó «Llegó» (reloj del servidor). null en las citas antiguas o si se deshizo la llegada.
+             */
+            arrivedAt: string | null;
+            /**
+             * Format: date-time
+             * @description DX-200: cuándo pasó al sillón.
+             */
+            seatedAt: string | null;
+            /**
+             * Format: date-time
+             * @description DX-200: cuándo quedó listo para cobrar.
+             */
+            readyForCheckoutAt: string | null;
+            /**
+             * Format: date-time
+             * @description DX-279: cuándo se canceló (reloj del servidor). Solo en CANCELLED; null en las canceladas antiguas.
+             */
+            cancelledAt: string | null;
+            /** @description DX-279: quién canceló — PATIENT_LINK (enlace del paciente), STAFF_FOR_PATIENT (el personal por el paciente) o CLINIC (la clínica; nunca tardía). */
+            cancelledByKind: components["schemas"]["CancellationByKind"] | null;
+            /** @description DX-279: motivo del catálogo cerrado. */
+            cancelReasonCode: components["schemas"]["CancellationReasonCode"] | null;
+            /** @description DX-279: detalle opcional del motivo (≤ 500). No sale en GET /appointments (como las notas). */
+            cancelReasonText: string | null;
+            /** @description DX-279: minutos de aviso entre la cancelación y el inicio (0 si ya había empezado). */
+            noticeMinutes: number | null;
+            /** @description DX-279: con menos aviso que el que pedía la política vigente de la sede. */
+            lateCancellation: boolean | null;
+            /**
+             * Format: date-time
+             * @description DX-279: cuándo se marcó la inasistencia (solo en NO_SHOW).
+             */
+            noShowMarkedAt: string | null;
+            /**
+             * Format: uuid
+             * @description DX-279: versión de la política comunicada al paciente (la rellena DX-291; hoy null).
+             */
+            policyVersionId: string | null;
+            /** @description DX-470: señales de triaje de recepción (dolor, inflamación, infección, fiebre, sangrado, traumatismo). Datos de salud: no salen en la agenda (GET /appointments), ni en vistas públicas ni recordatorios. */
+            triageFlags: components["schemas"]["TriageFlag"][];
+            /** @description DX-470: nota de triaje (≤ 200). Mismo alcance que `triageFlags`. */
+            triageNote: string | null;
+            /** @description DX-470: nació en «Atender sin cita». */
+            walkIn: boolean;
+            /** @description DX-016: STAFF = la agendó el personal; ONLINE = reserva online del paciente (marca «Online» en la agenda). */
+            origin: components["schemas"]["AppointmentOrigin"];
+            /** @description DX-470: sobrecupo anotado (sin hueco reservado libre). No ocupa el hueco del profesional: otra cita puede solaparse con ella. */
+            overbooked: boolean;
+            /**
+             * Format: uuid
+             * @description DX-211: sillón de la cita; null = sin sillón.
+             */
+            chairId: string | null;
+            /** @description DX-211: el sillón embebido (nombre y si sigue activo), aunque se haya desactivado después. */
+            chair: components["schemas"]["ChairSummaryDto"] | null;
+            /** @description DX-562: la serie («cada N semanas») que creó la cita, con su posición y el total. Ausente si no es de una serie. Mover o cancelar la cita suelta (`PATCH /appointments/:id`) no la saca de la serie; «esta y las siguientes» van por `/appointments/series/:id/…`. */
+            series?: components["schemas"]["AppointmentSeriesRefDto"];
+            /**
+             * Format: uuid
+             * @description DX-563: bloque familiar con el que se agendó, compartido por las citas de los demás miembros. Ausente si no es de un bloque. Mover o cancelar esta cita no toca las otras.
+             */
+            familyBlockId?: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** @description Avisos que no impiden la cita, como al agendarla suelta. */
+            warnings: string[];
+            warningCodes: components["schemas"]["AppointmentWarningCode"][];
+        };
+        CreatedFamilyBlockDto: {
+            /** Format: uuid */
+            familyBlockId: string;
+            /** @description Las citas creadas, en el orden de `members`. */
+            appointments: components["schemas"]["FamilyBlockAppointmentDto"][];
+        };
+        /**
+         * @description Los de una cita suelta (ver `SeriesConflictCode`) o BLOCK_OVERLAP: choca con otra cita del mismo bloque.
+         * @enum {string}
+         */
+        FamilyBlockConflictCode: "PAST" | "BUSINESS_HOURS" | "LOCATION_HOLIDAY" | "PROVIDER_OFF_SCHEDULE" | "SCHEDULE_BLOCKED" | "RESERVED_SLOT" | "PROVIDER_OVERLAP" | "PATIENT_OVERLAP" | "CHAIR_OVERLAP" | "BLOCK_OVERLAP";
+        SeriesHolidayDto: {
+            /** @example 2027-02-08 */
+            date: string;
+            /** @example Carnaval */
+            name: string;
+        };
+        FamilyBlockConflictReasonDto: {
+            /** @description Los de una cita suelta (ver `SeriesConflictCode`) o BLOCK_OVERLAP: choca con otra cita del mismo bloque. */
+            code: components["schemas"]["FamilyBlockConflictCode"];
+            message: string;
+            holiday?: components["schemas"]["SeriesHolidayDto"];
+        };
+        FamilyBlockConflictItemDto: {
+            /** Format: uuid */
+            patientId: string;
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+            reasons: components["schemas"]["FamilyBlockConflictReasonDto"][];
+        };
+        FamilyBlockConflictDto: {
+            /** @example 409 */
+            statusCode: number;
+            /** @example Conflict */
+            error: string;
+            /** @enum {string} */
+            code?: "APPOINTMENT_FAMILY_BLOCK_CONFLICT" | "APPOINTMENT_FAMILY_BLOCK_STALE";
+            message: string;
+            /** @description Las citas que no caben, con todas sus razones. Vacío: hubo un interbloqueo; reintentar. */
+            conflicts?: components["schemas"]["FamilyBlockConflictItemDto"][];
+        };
         PreviewAppointmentSeriesDto: {
             /** Format: uuid */
             patientId: string;
@@ -17701,12 +18121,6 @@ export interface components {
          * @enum {string}
          */
         SeriesConflictCode: "PAST" | "BUSINESS_HOURS" | "LOCATION_HOLIDAY" | "PROVIDER_OFF_SCHEDULE" | "SCHEDULE_BLOCKED" | "RESERVED_SLOT" | "PROVIDER_OVERLAP" | "PATIENT_OVERLAP" | "CHAIR_OVERLAP" | "SERIES_OVERLAP";
-        SeriesHolidayDto: {
-            /** @example 2027-02-08 */
-            date: string;
-            /** @example Carnaval */
-            name: string;
-        };
         SeriesConflictReasonDto: {
             /** @description PAST (ya pasó), BUSINESS_HOURS (fuera del horario de la sede), LOCATION_HOLIDAY (festivo de la sede), PROVIDER_OFF_SCHEDULE (fuera del horario del profesional en modo estricto), SCHEDULE_BLOCKED (bloqueo que no deja agendar), RESERVED_SLOT (hueco reservado para otros tipos), PROVIDER_OVERLAP / PATIENT_OVERLAP / CHAIR_OVERLAP (otra cita del profesional, del paciente o en el sillón), SERIES_OVERLAP (choca con otra fecha de la misma serie). */
             code: components["schemas"]["SeriesConflictCode"];
@@ -17714,8 +18128,6 @@ export interface components {
             message: string;
             holiday?: components["schemas"]["SeriesHolidayDto"];
         };
-        /** @enum {string} */
-        AppointmentWarningCode: "SCHEDULE_BLOCK" | "PROVIDER_OFF_SCHEDULE";
         SeriesPreviewOccurrenceDto: {
             /** @description Posición en la serie (al crear: 1..n de la propuesta). */
             index: number;
@@ -17800,56 +18212,6 @@ export interface components {
              * @default true
              */
             notifyPatient: boolean;
-        };
-        AppointmentTypeSummaryDto: {
-            /** Format: uuid */
-            id: string;
-            name: string;
-            durationMinutes: number;
-            color: string;
-            /** @description DX-564: el tipo tiene indicaciones previas en algún idioma. El texto está en `GET /appointment-types` (`preVisitInstructions`). */
-            hasPreVisitInstructions: boolean;
-        };
-        /**
-         * @description DX-437: franja en la que el paciente quiere adelantar la cita (solo con wantsEarlier). null = cualquiera / lo marcó el personal.
-         * @enum {string}
-         */
-        EarlierWindow: "MORNING" | "AFTERNOON" | "ANY";
-        /**
-         * @description DX-279: quién canceló — PATIENT_LINK (enlace del paciente), STAFF_FOR_PATIENT (el personal por el paciente) o CLINIC (la clínica; nunca tardía).
-         * @enum {string}
-         */
-        CancellationByKind: "PATIENT_LINK" | "STAFF_FOR_PATIENT" | "CLINIC";
-        /**
-         * @description DX-279: motivo del catálogo cerrado.
-         * @enum {string}
-         */
-        CancellationReasonCode: "ILLNESS" | "FORGOT" | "COST" | "TRANSPORT" | "WORK" | "CLINIC_RESCHEDULE" | "OTHER";
-        /**
-         * @description DX-470: señales de triaje de recepción (dolor, inflamación, infección, fiebre, sangrado, traumatismo). Datos de salud: no salen en la agenda (GET /appointments), ni en vistas públicas ni recordatorios.
-         * @enum {string}
-         */
-        TriageFlag: "PAIN" | "SWELLING" | "INFECTION" | "FEVER" | "BLEEDING" | "TRAUMA";
-        /**
-         * @description DX-016: STAFF = la agendó el personal; ONLINE = reserva online del paciente (marca «Online» en la agenda).
-         * @enum {string}
-         */
-        AppointmentOrigin: "STAFF" | "ONLINE";
-        ChairSummaryDto: {
-            /** Format: uuid */
-            id: string;
-            /** @example Sillón 1 */
-            name: string;
-            /** @description false = el sillón se desactivó después: se muestra «(inactivo)». */
-            active: boolean;
-        };
-        AppointmentSeriesRefDto: {
-            /** Format: uuid */
-            id: string;
-            /** @description Posición de la cita en la serie (1..n, por fecha al crearla). */
-            index: number;
-            /** @description Citas que se crearon con la serie. */
-            total: number | null;
         };
         AppointmentDto: {
             planItemIds: string[];
@@ -17968,6 +18330,11 @@ export interface components {
             chair: components["schemas"]["ChairSummaryDto"] | null;
             /** @description DX-562: la serie («cada N semanas») que creó la cita, con su posición y el total. Ausente si no es de una serie. Mover o cancelar la cita suelta (`PATCH /appointments/:id`) no la saca de la serie; «esta y las siguientes» van por `/appointments/series/:id/…`. */
             series?: components["schemas"]["AppointmentSeriesRefDto"];
+            /**
+             * Format: uuid
+             * @description DX-563: bloque familiar con el que se agendó, compartido por las citas de los demás miembros. Ausente si no es de un bloque. Mover o cancelar esta cita no toca las otras.
+             */
+            familyBlockId?: string;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -18302,6 +18669,11 @@ export interface components {
             chair: components["schemas"]["ChairSummaryDto"] | null;
             /** @description DX-562: la serie («cada N semanas») que creó la cita, con su posición y el total. Ausente si no es de una serie. Mover o cancelar la cita suelta (`PATCH /appointments/:id`) no la saca de la serie; «esta y las siguientes» van por `/appointments/series/:id/…`. */
             series?: components["schemas"]["AppointmentSeriesRefDto"];
+            /**
+             * Format: uuid
+             * @description DX-563: bloque familiar con el que se agendó, compartido por las citas de los demás miembros. Ausente si no es de un bloque. Mover o cancelar esta cita no toca las otras.
+             */
+            familyBlockId?: string;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -18453,6 +18825,11 @@ export interface components {
             chair: components["schemas"]["ChairSummaryDto"] | null;
             /** @description DX-562: la serie («cada N semanas») que creó la cita, con su posición y el total. Ausente si no es de una serie. Mover o cancelar la cita suelta (`PATCH /appointments/:id`) no la saca de la serie; «esta y las siguientes» van por `/appointments/series/:id/…`. */
             series?: components["schemas"]["AppointmentSeriesRefDto"];
+            /**
+             * Format: uuid
+             * @description DX-563: bloque familiar con el que se agendó, compartido por las citas de los demás miembros. Ausente si no es de un bloque. Mover o cancelar esta cita no toca las otras.
+             */
+            familyBlockId?: string;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -18621,6 +18998,11 @@ export interface components {
             chair: components["schemas"]["ChairSummaryDto"] | null;
             /** @description DX-562: la serie («cada N semanas») que creó la cita, con su posición y el total. Ausente si no es de una serie. Mover o cancelar la cita suelta (`PATCH /appointments/:id`) no la saca de la serie; «esta y las siguientes» van por `/appointments/series/:id/…`. */
             series?: components["schemas"]["AppointmentSeriesRefDto"];
+            /**
+             * Format: uuid
+             * @description DX-563: bloque familiar con el que se agendó, compartido por las citas de los demás miembros. Ausente si no es de un bloque. Mover o cancelar esta cita no toca las otras.
+             */
+            familyBlockId?: string;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -18658,15 +19040,6 @@ export interface components {
             chair?: components["schemas"]["ChairSummaryDto"];
             /** @description DX-471: el hueco empieza en un reservado sin liberar (solo con `includeReserved`). Agendarlo pide `overrideReason`. */
             reserved?: boolean;
-        };
-        OpeningHolidayDto: {
-            /**
-             * @description Día civil de la sede.
-             * @example 2027-01-01
-             */
-            date: string;
-            /** @example Año Nuevo */
-            name: string;
         };
         OpeningsDto: {
             /** @example UTC */
@@ -21356,7 +21729,7 @@ export interface components {
              * @example paciente
              * @enum {string}
              */
-            name: "paciente" | "clinica" | "sede" | "direccion" | "fecha" | "hora" | "profesional" | "enlace" | "caduca" | "cantidad" | "responsable" | "documento" | "fechas";
+            name: "paciente" | "clinica" | "sede" | "direccion" | "fecha" | "hora" | "profesional" | "enlace" | "caduca" | "cantidad" | "responsable" | "documento" | "fechas" | "citas";
             description: string;
             /**
              * @description Valor de la vista previa.
@@ -21401,7 +21774,7 @@ export interface components {
             channel: "EMAIL" | "WHATSAPP";
             variables: components["schemas"]["MessageVariableDto"][];
             /** @description Variables que el texto tiene que llevar (fuera de corchetes). */
-            required: ("paciente" | "clinica" | "sede" | "direccion" | "fecha" | "hora" | "profesional" | "enlace" | "caduca" | "cantidad" | "responsable" | "documento" | "fechas")[];
+            required: ("paciente" | "clinica" | "sede" | "direccion" | "fecha" | "hora" | "profesional" | "enlace" | "caduca" | "cantidad" | "responsable" | "documento" | "fechas" | "citas")[];
             /**
              * @description null en WhatsApp.
              * @example 150
@@ -21417,7 +21790,7 @@ export interface components {
              * @example appointment-reminder-guardian
              * @enum {string}
              */
-            key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "appointment-confirmation-guardian" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested" | "satisfaction-survey" | "satisfaction-survey-guardian";
+            key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-reminder-family" | "appointment-confirmation" | "appointment-confirmation-guardian" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested" | "satisfaction-survey" | "satisfaction-survey-guardian";
             /** @example Recordatorio de cita (responsable de un menor) */
             title: string;
             description: string;
@@ -21425,7 +21798,7 @@ export interface components {
         };
         MessageDto: {
             /** @enum {string} */
-            key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "appointment-confirmation-guardian" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested" | "satisfaction-survey" | "satisfaction-survey-guardian";
+            key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-reminder-family" | "appointment-confirmation" | "appointment-confirmation-guardian" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested" | "satisfaction-survey" | "satisfaction-survey-guardian";
             /** @example Recordatorio de cita */
             title: string;
             /**
@@ -21475,7 +21848,7 @@ export interface components {
             /** @description El texto guardado; null = «Por defecto». */
             custom: components["schemas"]["MessageCustomDto"] | null;
             /** @enum {string} */
-            key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "appointment-confirmation-guardian" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested" | "satisfaction-survey" | "satisfaction-survey-guardian";
+            key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-reminder-family" | "appointment-confirmation" | "appointment-confirmation-guardian" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested" | "satisfaction-survey" | "satisfaction-survey-guardian";
             /** @enum {string} */
             channel: "EMAIL" | "WHATSAPP";
         };
@@ -44622,6 +44995,155 @@ export interface operations {
             };
         };
     };
+    FamilyBlockController_members: {
+        parameters: {
+            query: {
+                patientId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description «Agendar también a…»: los demás miembros vivos del grupo familiar del paciente (sus responsables con ficha y los pacientes a cargo), con su próxima cita o su recall vencido. Vacío si no tiene. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FamilyMemberDto"][];
+                };
+            };
+            /** @description Paciente de otra clínica */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FamilyBlockController_search: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SearchFamilyBlockDto"];
+            };
+        };
+        responses: {
+            /** @description Huecos del mismo día para toda la familia, con el motor de «Buscar hueco»: seguidos con un profesional, o a la vez con varios. No escribe nada. Sede: la de la cita de partida o la de X-Location-Id. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FamilyBlockOpeningsDto"];
+                };
+            };
+            /** @description Datos inválidos, menos de 2 o más de 6 citas, un paciente repetido, alguno fuera del grupo familiar o un tipo de cita desactivado */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sede no permitida al usuario */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Cita de partida, paciente, profesional o sillón de otra clínica */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description La cita de partida no está pendiente */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Demasiadas solicitudes. La cabecera Retry-After indica los segundos de espera. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FamilyBlockController_confirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmFamilyBlockDto"];
+            };
+        };
+        responses: {
+            /** @description Crea las citas en UNA transacción, con las reglas de agendar cada una suelta: todas o ninguna, con el mismo `familyBlockId` (también la cita de partida). Después son independientes: cancelar o mover una no toca las demás. Un `audit_event` por cita (`APPOINTMENT_FAMILY_BLOCK_CREATED`, y `APPOINTMENT_FAMILY_BLOCK_JOINED` en la de partida). */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedFamilyBlockDto"];
+                };
+            };
+            /** @description Datos inválidos, menos de 2 o más de 6 citas, un paciente repetido, alguno fuera del grupo familiar o un tipo de cita desactivado, o citas en días distintos */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sede no permitida al usuario */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Cita de partida, paciente, profesional o sillón de otra clínica */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `APPOINTMENT_FAMILY_BLOCK_CONFLICT` con las citas que no caben, `APPOINTMENT_FAMILY_BLOCK_STALE` si la cita de partida cambió mientras tanto, o sin código si no está pendiente. No se creó nada. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FamilyBlockConflictDto"];
+                };
+            };
+            /** @description Demasiadas solicitudes. La cabecera Retry-After indica los segundos de espera. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     AppointmentSeriesController_preview: {
         parameters: {
             query?: never;
@@ -49486,7 +50008,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "appointment-confirmation-guardian" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested" | "satisfaction-survey" | "satisfaction-survey-guardian";
+                key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-reminder-family" | "appointment-confirmation" | "appointment-confirmation-guardian" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested" | "satisfaction-survey" | "satisfaction-survey-guardian";
                 channel: "EMAIL" | "WHATSAPP";
                 language: "es" | "en";
             };
@@ -49534,7 +50056,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "appointment-confirmation-guardian" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested" | "satisfaction-survey" | "satisfaction-survey-guardian";
+                key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-reminder-family" | "appointment-confirmation" | "appointment-confirmation-guardian" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested" | "satisfaction-survey" | "satisfaction-survey-guardian";
                 channel: "EMAIL" | "WHATSAPP";
                 language: "es" | "en";
             };
@@ -49578,7 +50100,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "appointment-confirmation-guardian" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested" | "satisfaction-survey" | "satisfaction-survey-guardian";
+                key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-reminder-family" | "appointment-confirmation" | "appointment-confirmation-guardian" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested" | "satisfaction-survey" | "satisfaction-survey-guardian";
                 channel: "EMAIL" | "WHATSAPP";
                 language: "es" | "en";
             };
@@ -49626,7 +50148,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "appointment-confirmation-guardian" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested" | "satisfaction-survey" | "satisfaction-survey-guardian";
+                key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-reminder-family" | "appointment-confirmation" | "appointment-confirmation-guardian" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested" | "satisfaction-survey" | "satisfaction-survey-guardian";
                 channel: "EMAIL" | "WHATSAPP";
                 language: "es" | "en";
             };

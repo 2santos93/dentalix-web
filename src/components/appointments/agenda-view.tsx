@@ -44,6 +44,15 @@ const AppointmentPackagesAction = dynamic(
     import('@/components/sterilization/appointment-packages-action').then((m) => m.AppointmentPackagesAction),
   { ssr: false },
 );
+// DX-563: «Agendar también a…», igual: el botón y su diálogo llegan al usarlos.
+const AppointmentFamilyAction = dynamic(
+  () => import('@/components/appointments/appointment-family-action').then((m) => m.AppointmentFamilyAction),
+  { ssr: false },
+);
+const FamilyBlockDialog = dynamic(
+  () => import('@/components/appointments/family-block-dialog').then((m) => m.FamilyBlockDialog),
+  { ssr: false },
+);
 import type { ClinicLocation } from '@/lib/locations/locations-api';
 import { getTokenRole, getTokenUserId } from '@/lib/auth/token-role';
 import { canUseSterilization } from '@/lib/sterilization/sterilization-api';
@@ -605,6 +614,8 @@ function AgendaScreen({ token, clock }: AgendaViewProps & { clock: AgendaClock }
   const [detailAppointment, setDetailAppointment] = useState<Appointment | null>(null);
   // DX-170: la cita cuya evolución se está registrando (modal abierto).
   const [evolutionFor, setEvolutionFor] = useState<Appointment | null>(null);
+  // DX-563: la cita desde la que se agenda al resto de la familia.
+  const [familyFor, setFamilyFor] = useState<Appointment | null>(null);
 
   // Provider filter defaults to '' = "Todos los profesionales" (the month
   // calendar shows the whole clinic; `listAppointments` omits `providerId`
@@ -972,6 +983,7 @@ function AgendaScreen({ token, clock }: AgendaViewProps & { clock: AgendaClock }
     showForm ||
     detailAppointment !== null ||
     evolutionFor !== null ||
+    familyFor !== null ||
     movingAppointment !== null ||
     moveCollision !== null ||
     chairProviderOffer !== null ||
@@ -2344,6 +2356,19 @@ function AgendaScreen({ token, clock }: AgendaViewProps & { clock: AgendaClock }
                 {canRegisterEvolution(role, liveDetailAppointment, today, timeZone) && canWriteOrtho(role) ? (
                   <AppointmentOrthoAction key={`ortho-${liveDetailAppointment.id}`} token={token} appointment={liveDetailAppointment} />
                 ) : null}
+                {/* DX-563: citas del resto de la familia el mismo día (los cuatro roles). */}
+                {(liveDetailAppointment.status === 'SCHEDULED' || liveDetailAppointment.status === 'CONFIRMED') &&
+                new Date(liveDetailAppointment.start).getTime() > Date.now() ? (
+                  <AppointmentFamilyAction
+                    key={`family-${liveDetailAppointment.id}`}
+                    token={token}
+                    patientId={liveDetailAppointment.patientId}
+                    onOpen={() => {
+                      setFamilyFor(liveDetailAppointment);
+                      setDetailAppointment(null);
+                    }}
+                  />
+                ) : null}
                 <AppointmentCertificateAction key={`cert-${liveDetailAppointment.id}`} token={token} appointment={liveDetailAppointment} />
                 {/* DX-572: orden de estudios o referencia desde la cita (DENTIST y ADMIN). */}
                 <AppointmentExternalOrderAction key={`order-${liveDetailAppointment.id}`} token={token} appointment={liveDetailAppointment} />
@@ -2555,6 +2580,23 @@ function AgendaScreen({ token, clock }: AgendaViewProps & { clock: AgendaClock }
             providerName: staffName(evolutionFor.providerId),
           }}
           onCreated={() => toast.success(copy.evolutionSaved(patientLabel(evolutionFor)))}
+        />
+      ) : null}
+
+      {familyFor ? (
+        <FamilyBlockDialog
+          key={familyFor.id}
+          token={token}
+          patient={{ id: familyFor.patientId, name: patientLabel(familyFor) }}
+          anchor={familyFor}
+          onOpenChange={(open) => {
+            if (!open) setFamilyFor(null);
+          }}
+          onCreated={() => {
+            setFamilyFor(null);
+            void refreshAppointmentsInPlace();
+          }}
+          onStale={() => void refreshAppointmentsInPlace()}
         />
       ) : null}
 
