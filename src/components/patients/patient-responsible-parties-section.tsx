@@ -3,7 +3,7 @@ import dynamic from 'next/dynamic';
 import * as React from 'react';
 import { useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
-import { UserPlus, Users } from 'lucide-react';
+import { CalendarPlus, UserPlus, Users } from 'lucide-react';
 import { apiErrorMessage } from '@/lib/api/error-message';
 import { displayPhone } from '@/lib/phone/display-phone';
 import {
@@ -30,11 +30,17 @@ const ResponsiblePartyDialog = dynamic(
   () => import('./responsible-party-dialog').then((m) => m.ResponsiblePartyDialog),
   { ssr: false },
 );
+// DX-563: igual, al abrirlo.
+const FamilyBlockDialog = dynamic(
+  () => import('@/components/appointments/family-block-dialog').then((m) => m.FamilyBlockDialog),
+  { ssr: false },
+);
 
 // Copy as constants (i18n-ready) — es first, matches the rest of the app.
 export const responsiblesCopy = {
   heading: 'Responsable y familia',
   add: 'Añadir responsable',
+  scheduleFamily: 'Agendar también a…',
   loading: 'Cargando responsables',
   loadError: 'No pudimos cargar los responsables del paciente.',
   emptyTitle: 'Sin responsable registrado',
@@ -80,6 +86,8 @@ function FamilyChip({ id, name, detail }: { id: string; name: string; detail: st
 interface PatientResponsiblePartiesSectionProps {
   token: string;
   patientId: string;
+  /** DX-563: para «Agendar también a…» (el paciente sale en la lista). */
+  patientName: string;
 }
 
 /**
@@ -92,12 +100,14 @@ interface PatientResponsiblePartiesSectionProps {
 export function PatientResponsiblePartiesSection({
   token,
   patientId,
+  patientName,
 }: PatientResponsiblePartiesSectionProps) {
   const ids = useId();
   const [data, setData] = useState<PatientResponsibles | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [dialog, setDialog] = useState<{ party: ResponsibleParty | null } | null>(null);
+  const [scheduling, setScheduling] = useState(false);
   const [removing, setRemoving] = useState<ResponsibleParty | null>(null);
   const [removeBusy, setRemoveBusy] = useState(false);
   const [removeError, setRemoveError] = useState<string | null>(null);
@@ -237,6 +247,19 @@ export function PatientResponsiblePartiesSection({
           </ul>
         )}
 
+        {/* DX-563: solo con familia que sea paciente (un contacto sin ficha no se agenda). */}
+        {familyPatients.length > 0 || data.responsibleFor.length > 0 ? (
+          <Button
+            type="button"
+            variant="secondary"
+            className="w-full sm:w-auto sm:self-start"
+            onClick={() => setScheduling(true)}
+          >
+            <CalendarPlus aria-hidden />
+            {copy.scheduleFamily}
+          </Button>
+        ) : null}
+
         {recipient.kind === 'RESPONSIBLE' ? (
           <p className="break-words text-sm text-muted">
             {copy.noticesTo(recipient.name, recipient.email)}
@@ -326,6 +349,15 @@ export function PatientResponsiblePartiesSection({
             setNotice(copy.saved);
             reload();
           }}
+        />
+      ) : null}
+
+      {scheduling ? (
+        <FamilyBlockDialog
+          token={token}
+          patient={{ id: patientId, name: patientName }}
+          onOpenChange={setScheduling}
+          onCreated={() => setScheduling(false)}
         />
       ) : null}
 

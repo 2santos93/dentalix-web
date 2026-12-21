@@ -15,6 +15,7 @@ import { wallDayRange, wallWeekRange } from '@/lib/time/wall-clock';
 import { caracasSede, utcSede } from '@/lib/test/sede-clock';
 import { createAppointment, getAppointment, listAppointments, updateAppointment } from '@/lib/appointments/appointments-api';
 import { getScheduledProduction } from '@/lib/reports/scheduled-production-api';
+import { listFamilyMembers } from '@/lib/appointments/family-block-api';
 import { listStaff } from '@/lib/appointments/staff-api';
 import { listPatients } from '@/lib/patients/patients-api';
 import { createConfirmationLink } from '@/lib/appointments/confirmations-api';
@@ -88,6 +89,11 @@ jest.mock('../../lib/tasks/tasks-api', () => ({
 jest.mock('../../lib/appointments/appointment-series-api', () => ({
   ...jest.requireActual('../../lib/appointments/appointment-series-api'),
   cancelAppointmentSeries: jest.fn(),
+}));
+// DX-563: por defecto, un paciente sin familia (el diálogo tiene sus pruebas).
+jest.mock('../../lib/appointments/family-block-api', () => ({
+  ...jest.requireActual('../../lib/appointments/family-block-api'),
+  listFamilyMembers: jest.fn().mockResolvedValue([]),
 }));
 const mockedCancelSeries = jest.mocked(cancelAppointmentSeries);
 jest.mock('../../lib/reports/scheduled-production-api', () => ({
@@ -1762,6 +1768,54 @@ describe('AgendaView', () => {
     it('RECEPTION no ve el botón', async () => {
       await openDetail(tokenFor('RECEPTION'));
       expect(screen.queryByRole('button', { name: 'Registrar evolución' })).toBeNull();
+    });
+  });
+  // DX-563: el botón cierra el panel y abre el diálogo con la cita de partida.
+  describe('«Agendar también a…» (DX-563)', () => {
+    const mockedFamily = jest.mocked(listFamilyMembers);
+    const son = { patientId: 'pat-9', firstName: 'Tomás', lastName: 'López', nextAppointment: null, overdueRecall: null };
+    const future = appointment({
+      id: 'apt-f',
+      patientFirstName: 'María',
+      patientLastName: 'López',
+      start: `${FUTURE_DATE}T09:00:00.000Z`,
+      end: `${FUTURE_DATE}T09:30:00.000Z`,
+    });
+
+    beforeEach(() => mockedFamily.mockReset().mockResolvedValue([]));
+
+    async function openDetail(apt: ReturnType<typeof appointment>) {
+      mockedListStaff.mockResolvedValue(staff);
+      mockedListAppointments.mockResolvedValue([apt]);
+      const user = userEvent.setup();
+      await renderAgenda(<AgendaView token="tok" />);
+      await goToDate(user, apt.start.slice(0, 10));
+      await user.click(screen.getByRole('button', { name: /^semana$/i }));
+      await screen.findByLabelText(/agenda de la semana/i);
+      await user.click(await screen.findByTestId('week-grid-appointment'));
+      await screen.findByLabelText(/^estado$/i);
+      return user;
+    }
+
+    it('con familia, abre el diálogo sobre la agenda con la cita de partida', async () => {
+      mockedFamily.mockResolvedValue([son]);
+      const user = await openDetail(future);
+      await user.click(await screen.findByRole('button', { name: 'Agendar también a…' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Agendar también a…' });
+      expect(await within(dialog).findByText(/familia de María López .*09:00–09:30/)).toBeInTheDocument();
+      expect(screen.queryByLabelText(/^estado$/i)).toBeNull();
+      expect(mockedFamily).toHaveBeenCalledWith('tok', 'pat-1');
+    });
+
+    it('sin familia no hay botón', async () => {
+      await openDetail(future);
+      await waitFor(() => expect(mockedFamily).toHaveBeenCalled());
+      expect(screen.queryByRole('button', { name: 'Agendar también a…' })).toBeNull();
+    });
+
+    it('en una cita cancelada ni se pregunta por la familia', async () => {
+      await openDetail({ ...future, status: 'CANCELLED' as never });
+      expect(mockedFamily).not.toHaveBeenCalled();
     });
   });
   // DX-295: el selector de estado del detalle no cambia la cita al moverse con
