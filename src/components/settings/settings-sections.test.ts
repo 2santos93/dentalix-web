@@ -30,10 +30,10 @@ describe('Índice de Ajustes (DX-282)', () => {
     ]);
   });
 
-  it('ADMIN ve las 50 pantallas de ajustes (Mi perfil incluido), cada una una sola vez', () => {
+  it('ADMIN ve las 51 pantallas de ajustes (Mi perfil incluido), cada una una sola vez', () => {
     const hrefs = hrefsFor('ADMIN');
-    expect(hrefs).toHaveLength(50);
-    expect(new Set(hrefs).size).toBe(50);
+    expect(hrefs).toHaveLength(51);
+    expect(new Set(hrefs).size).toBe(51);
   });
 
   it('DX-066: «Periodontograma» (umbrales) solo para ADMIN', () => {
