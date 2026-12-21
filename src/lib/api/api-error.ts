@@ -36,6 +36,9 @@ export interface CandidateRef {
 /** DX-562: una fecha del 409 `APPOINTMENT_SERIES_CONFLICT` (índice, inicio y razones). */
 export type SeriesConflictRef = components['schemas']['SeriesConflictItemDto'];
 
+/** DX-563: una cita del 409 `APPOINTMENT_FAMILY_BLOCK_CONFLICT` (paciente, hora y razones). */
+export type FamilyBlockConflictRef = components['schemas']['FamilyBlockConflictItemDto'];
+
 /** Las citas que nombra un 409 `SCHEDULE_AFFECTS_APPOINTMENTS` (DX-267). */
 export type AffectedAppointmentsRef = components['schemas']['ScheduleAffectedAppointmentsDto'];
 
@@ -124,6 +127,11 @@ export class ApiError extends Error {
    * crear o mover una serie (vacío si fue una carrera sin fecha concreta).
    */
   public readonly seriesConflicts: readonly SeriesConflictRef[] | null;
+  /**
+   * DX-563: las citas que no caben en el 409 `APPOINTMENT_FAMILY_BLOCK_CONFLICT`
+   * (vacío si se cruzó otra escritura: basta con repetir).
+   */
+  public readonly familyBlockConflicts: readonly FamilyBlockConflictRef[] | null;
   /** DX-562: las citas que cambiaron a la vez en el 409 `APPOINTMENT_SERIES_STALE`. */
   public readonly appointmentIds: readonly string[] | null;
   /** DX-465: los recalls que no existen en el 404 del registro de intentos en lote. */
@@ -158,6 +166,7 @@ export class ApiError extends Error {
       existingRecord?: ExistingRecordRef | null;
       candidates?: readonly CandidateRef[] | null;
       seriesConflicts?: readonly SeriesConflictRef[] | null;
+      familyBlockConflicts?: readonly FamilyBlockConflictRef[] | null;
       appointmentIds?: readonly string[] | null;
       recallIds?: readonly string[] | null;
       requestId?: string | null;
@@ -184,6 +193,7 @@ export class ApiError extends Error {
     this.existingRecord = details.existingRecord ?? null;
     this.candidates = details.candidates ?? null;
     this.seriesConflicts = details.seriesConflicts ?? null;
+    this.familyBlockConflicts = details.familyBlockConflicts ?? null;
     this.appointmentIds = details.appointmentIds ?? null;
     this.recallIds = details.recallIds ?? null;
     this.requestId = details.requestId ?? null;

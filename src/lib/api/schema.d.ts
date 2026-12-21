@@ -2669,6 +2669,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/appointments/family-block/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FamilyBlockController_members"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/appointments/family-block": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FamilyBlockController_search"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/appointments/family-block/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FamilyBlockController_confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/appointments/series/preview": {
         parameters: {
             query?: never;
@@ -10987,6 +11035,259 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sterilization/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Frecuencia mínima del indicador biológico
+         * @description Días (1–30, 7 de fábrica) que una sede puede pasar sin un biológico NEGATIVO antes del aviso del libro.
+         */
+        get: operations["SterilizationController_getSettings"];
+        /**
+         * Cambiar la frecuencia mínima del indicador biológico (ADMIN)
+         * @description Deja un `audit_event` UPDATE CLINIC_SETTINGS (STERILIZATION_SETTINGS, antes y después).
+         */
+        put: operations["SterilizationController_updateSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sterilization/sterilizers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Autoclaves de las sedes
+         * @description Por sede y número (A1, A2…). Solo los activos salvo `includeInactive`.
+         */
+        get: operations["SterilizationController_listSterilizers"];
+        put?: never;
+        /**
+         * Nuevo autoclave (ADMIN)
+         * @description Toma el siguiente número de la sede (A<n>, fijo). `nextLoadNumber` continúa la numeración del papel. Deja un `audit_event` CREATE STERILIZER (STERILIZER_CREATED).
+         */
+        post: operations["SterilizationController_createSterilizer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sterilization/sterilizers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Editar, desactivar o reactivar un autoclave (ADMIN)
+         * @description La sede y el número no cambian. `nextLoadNumber` solo sube. Deja un `audit_event` UPDATE STERILIZER (STERILIZER_UPDATED / _DEACTIVATED / _REACTIVATED, antes y después).
+         */
+        patch: operations["SterilizationController_updateSterilizer"];
+        trace?: never;
+    };
+    "/api/v1/sterilization/loads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Libro de esterilización
+         * @description Cargas de la sede (o de las sedes del usuario), lo último primero, con filtros por día del ciclo (zona de la sede), autoclave y estado. `biWarnings`: el aviso de frecuencia del biológico por sede. Sin datos de pacientes (sin auditoría de lectura).
+         */
+        get: operations["SterilizationController_listLoads"];
+        put?: never;
+        /**
+         * Registrar una carga
+         * @description Numera sola (siguiente del autoclave, sin carreras). Nace en QUARANTINE; con parámetros físicos o indicador químico FAIL queda REJECTED con el motivo. Vencimiento por defecto: día del ciclo + 30. Deja un `audit_event` CREATE STERILIZATION_LOAD (STERILIZATION_LOAD_CREATED).
+         */
+        post: operations["SterilizationController_createLoad"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sterilization/loads/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Exportar el libro (CSV o PDF) para una inspección
+         * @description Una sede (`locationId` o la sede activa) y un rango de días (como mucho 400), en orden cronológico, con TODOS los campos de cada carga. CSV: UTF-8 con BOM, celdas protegidas contra fórmulas. PDF: A4 apaisado con el formato regional de la sede y el aviso de frecuencia. Deja un `audit_event` EXPORT STERILIZATION_LOAD (STERILIZATION_LOG_EXPORTED).
+         */
+        get: operations["SterilizationController_exportLoads"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sterilization/loads/by-code/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Buscar una carga por el código de su etiqueta
+         * @description Código escrito o escaneado (`S1-A1-125`, sin distinguir mayúsculas). Solo en las sedes que ve la petición (la activa o las permitidas): un código de otra sede o de otra clínica es 404, como uno que no existe.
+         */
+        get: operations["SterilizationController_byCode"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sterilization/loads/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Una carga del libro */
+        get: operations["SterilizationController_getLoad"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sterilization/loads/{id}/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Liberar una carga
+         * @description Solo en QUARANTINE, con físico y químico OK y, con implantables, con biológico NEGATIVE. Deja un `audit_event` UPDATE STERILIZATION_LOAD (STERILIZATION_LOAD_RELEASED).
+         */
+        post: operations["SterilizationController_release"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sterilization/loads/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rechazar una carga en cuarentena
+         * @description Con motivo. Deja un `audit_event` UPDATE STERILIZATION_LOAD (STERILIZATION_LOAD_REJECTED).
+         */
+        post: operations["SterilizationController_reject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sterilization/loads/{id}/biological-result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Anotar (o corregir) la lectura del indicador biológico
+         * @description También en una carga liberada o rechazada: es un evento nuevo, no una edición. POSITIVE rechaza la carga (también la liberada). Corregir una lectura exige `correctionReason`. Deja un `audit_event` UPDATE STERILIZATION_LOAD (STERILIZATION_BI_RECORDED o STERILIZATION_BI_CORRECTED, con el antes y el después).
+         */
+        post: operations["SterilizationController_biologicalResult"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sterilization/loads/{id}/affected": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Afectados por un biológico positivo (ADMIN)
+         * @description Citas y pacientes con paquetes de esta carga y de las del mismo autoclave desde el último biológico NEGATIVO hasta el siguiente (sin él, hasta hoy). Incluye pacientes archivados. Cada lectura deja un `audit_event` VIEW STERILIZATION_LOAD (STERILIZATION_AFFECTED_LIST) por paciente.
+         */
+        get: operations["SterilizationController_affected"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sterilization/uses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Paquetes usados en una cita o en un paciente
+         * @description Para «Paquetes usados» de la cita y la ficha («Paquete de la carga 125 (dd/mm, liberada)»): nº y fecha de la carga y su estado ACTUAL. `appointmentId` o `patientId`. Deja un `audit_event` VIEW STERILIZATION_LOAD (STERILIZATION_PACKAGES_VIEWED, con el paciente).
+         */
+        get: operations["SterilizationController_listUses"];
+        put?: never;
+        /**
+         * Anotar un paquete usado en una cita
+         * @description Por el código de la etiqueta (escrito o escaneado), de una carga LIBERADA y sin vencer de la sede de la cita. Queda en la historia clínica de la visita (no se edita ni se borra). Deja un `audit_event` CREATE STERILIZATION_LOAD (STERILIZATION_PACKAGE_USED, con el paciente).
+         */
+        post: operations["SterilizationController_registerUse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/patient-sources": {
         parameters: {
             query?: never;
@@ -12405,7 +12706,7 @@ export interface components {
         /** @enum {string} */
         AuditAction: "VIEW" | "CREATE" | "UPDATE" | "DELETE" | "SIGN" | "VOID" | "LOGIN" | "LOGIN_FAILED" | "PASSWORD_RESET" | "EXPORT" | "PRINT" | "SEND" | "PASSWORD_CHANGE";
         /** @enum {string} */
-        AuditResourceType: "SESSION" | "PATIENT" | "MEDICAL_HISTORY" | "CLINICAL_ENTRY" | "ODONTOGRAM" | "PERIO_EXAM" | "CONSENT" | "DATA_CONSENT" | "PRESCRIPTION" | "TREATMENT_PLAN" | "TREATMENT_PLAN_ITEM" | "PAYMENT" | "PAYMENT_PLAN" | "ACCOUNT_STATEMENT" | "CLINICAL_ENTRY_ADDENDUM" | "APPOINTMENT" | "SCHEDULE_BLOCK" | "WAITLIST_ENTRY" | "STAFF_MEMBER" | "PAYMENT_RECEIPT" | "PAYMENT_RECEIPT_SUMMARY" | "CLINICAL_NOTE_TEMPLATE" | "PATIENT_IMPLANT" | "TENANT_DOMAIN" | "COLLECTION_NOTE" | "PAYMENT_PROMISE" | "DISCOUNT_POLICY" | "WAITLIST_OFFER" | "CASH_SESSION" | "DENTAL_CATALOG_ITEM" | "LOCATION" | "POSTOP_TEMPLATE" | "POSTOP_DELIVERY" | "PATIENT_DOCUMENT" | "MEDICAL_HISTORY_SUBMISSION" | "AGREEMENT" | "PRICE_LIST" | "PROVIDER_SCHEDULE" | "PATIENT_IMPORT_BATCH" | "EXPENSE" | "CANCELLATION_POLICY" | "PAYMENT_ALLOCATION" | "CLINIC_SETTINGS" | "LOCATION_CALENDAR" | "EXCHANGE_RATE" | "STAFF_INVITATION" | "CLINIC" | "PAYMENT_METHOD" | "ANESTHETIC_PRODUCT" | "ANESTHESIA_ADMINISTRATION" | "SEDATION_RECORD" | "CLOSING_QUEUE_DISMISSAL" | "SIGNATURE_REQUEST" | "PATIENT_CREDIT" | "LOCATION_SCHEDULE" | "REMINDER_SETTINGS" | "PRIVACY_POLICY" | "APPOINTMENT_TYPE" | "PAYER" | "CONSENT_TEMPLATE" | "PRESCRIPTION_TEMPLATE" | "INVENTORY_ITEM" | "INVENTORY_MOVEMENT" | "INVENTORY_SUPPLIER" | "CHAIR" | "EQUIPMENT" | "EQUIPMENT_MAINTENANCE" | "PATIENT_RECALL" | "RECALL_CONTACT" | "RECALL_TYPE" | "PATIENT_CERTIFICATE" | "PAYMENT_LINK" | "PAYMENT_REPORT" | "TREATMENT_PLAN_TEMPLATE" | "EXTERNAL_ORDER" | "EXTERNAL_ORDER_TEMPLATE" | "ORTHO_CASE" | "ORTHO_VISIT" | "DENTAL_LAB" | "DENTAL_LAB_ORDER" | "COMMISSION_SETTLEMENT" | "POST_OP_CHECK" | "PATIENT_ACCESS_LINK" | "ONLINE_BOOKING" | "LEAD" | "BANK_ACCOUNT" | "BANK_STATEMENT_IMPORT" | "BANK_RECONCILIATION_MATCH" | "WAITING_ROOM_SCREEN" | "CLINIC_EXPORT" | "STAFF_TASK";
+        AuditResourceType: "SESSION" | "PATIENT" | "MEDICAL_HISTORY" | "CLINICAL_ENTRY" | "ODONTOGRAM" | "PERIO_EXAM" | "CONSENT" | "DATA_CONSENT" | "PRESCRIPTION" | "TREATMENT_PLAN" | "TREATMENT_PLAN_ITEM" | "PAYMENT" | "PAYMENT_PLAN" | "ACCOUNT_STATEMENT" | "CLINICAL_ENTRY_ADDENDUM" | "APPOINTMENT" | "SCHEDULE_BLOCK" | "WAITLIST_ENTRY" | "STAFF_MEMBER" | "PAYMENT_RECEIPT" | "PAYMENT_RECEIPT_SUMMARY" | "CLINICAL_NOTE_TEMPLATE" | "PATIENT_IMPLANT" | "TENANT_DOMAIN" | "COLLECTION_NOTE" | "PAYMENT_PROMISE" | "DISCOUNT_POLICY" | "WAITLIST_OFFER" | "CASH_SESSION" | "DENTAL_CATALOG_ITEM" | "LOCATION" | "POSTOP_TEMPLATE" | "POSTOP_DELIVERY" | "PATIENT_DOCUMENT" | "MEDICAL_HISTORY_SUBMISSION" | "AGREEMENT" | "PRICE_LIST" | "PROVIDER_SCHEDULE" | "PATIENT_IMPORT_BATCH" | "EXPENSE" | "CANCELLATION_POLICY" | "PAYMENT_ALLOCATION" | "CLINIC_SETTINGS" | "LOCATION_CALENDAR" | "EXCHANGE_RATE" | "STAFF_INVITATION" | "CLINIC" | "PAYMENT_METHOD" | "ANESTHETIC_PRODUCT" | "ANESTHESIA_ADMINISTRATION" | "SEDATION_RECORD" | "CLOSING_QUEUE_DISMISSAL" | "SIGNATURE_REQUEST" | "PATIENT_CREDIT" | "LOCATION_SCHEDULE" | "REMINDER_SETTINGS" | "PRIVACY_POLICY" | "APPOINTMENT_TYPE" | "PAYER" | "CONSENT_TEMPLATE" | "PRESCRIPTION_TEMPLATE" | "INVENTORY_ITEM" | "INVENTORY_MOVEMENT" | "INVENTORY_SUPPLIER" | "CHAIR" | "EQUIPMENT" | "EQUIPMENT_MAINTENANCE" | "PATIENT_RECALL" | "RECALL_CONTACT" | "RECALL_TYPE" | "PATIENT_CERTIFICATE" | "PAYMENT_LINK" | "PAYMENT_REPORT" | "TREATMENT_PLAN_TEMPLATE" | "EXTERNAL_ORDER" | "EXTERNAL_ORDER_TEMPLATE" | "ORTHO_CASE" | "ORTHO_VISIT" | "DENTAL_LAB" | "DENTAL_LAB_ORDER" | "COMMISSION_SETTLEMENT" | "POST_OP_CHECK" | "PATIENT_ACCESS_LINK" | "ONLINE_BOOKING" | "LEAD" | "BANK_ACCOUNT" | "BANK_STATEMENT_IMPORT" | "BANK_RECONCILIATION_MATCH" | "WAITING_ROOM_SCREEN" | "CLINIC_EXPORT" | "STAFF_TASK" | "STERILIZER" | "STERILIZATION_LOAD";
         /**
          * @description Rol con el que actuó (del token). `null` en un login fallido.
          * @enum {string}
@@ -12565,6 +12866,11 @@ export interface components {
             /** @description Al crear o mover: el inicio de cada cita, en el orden de `appointmentIds`. */
             dates?: string[];
             intervalWeeks?: number;
+        };
+        AuditFamilyBlockDto: {
+            /** Format: uuid */
+            familyBlockId: string;
+            appointments: number;
         };
         AuditHealthRegistrationSideDto: {
             number: string | null;
@@ -12729,6 +13035,8 @@ export interface components {
             cancellation?: components["schemas"]["AuditCancellationDto"];
             /** @description DX-562: serie de citas en UN evento (`reason` APPOINTMENT_SERIES_CREATED, APPOINTMENT_SERIES_CANCELLED o APPOINTMENT_SERIES_MOVED; `resourceId` = la primera cita tocada): la serie, sus citas y, al crear o mover, sus inicios. Al cancelar, `cancellation` es la de la primera cita cancelada (la de menos aviso). */
             appointmentSeries?: components["schemas"]["AuditAppointmentSeriesDto"];
+            /** @description DX-563: cita agendada con las de su familia (`reason` APPOINTMENT_FAMILY_BLOCK_CREATED, o APPOINTMENT_FAMILY_BLOCK_JOINED en la cita que ya existía): el bloque y cuántas citas. Un evento por cita y paciente; sin datos de los demás. */
+            familyBlock?: components["schemas"]["AuditFamilyBlockDto"];
             /** @description DX-319: nº de registro sanitario de una sede y si sale en los documentos, antes y después (dato público de la sede, nunca de un paciente). */
             healthRegistration?: components["schemas"]["AuditHealthRegistrationChangeDto"];
             /** @description DX-359: accesos de un miembro antes y después (rol, sedes, nº de registro profesional, especialidad): solo lo que cambió, o un lado en un alta (invitación, aceptación, registro). Nunca el nombre, el email ni nada de la contraseña. */
@@ -17394,6 +17702,371 @@ export interface components {
             /** @description Anulación del registro; null si sigue vigente */
             void: components["schemas"]["ToothRecordVoidDto"] | null;
         };
+        FamilyMemberNextAppointmentDto: {
+            /** Format: uuid */
+            appointmentId: string;
+            /** Format: date-time */
+            start: string;
+            /** Format: uuid */
+            locationId: string;
+            locationName: string;
+            /** @example America/Caracas */
+            timeZone: string;
+            /** Format: uuid */
+            familyBlockId: string | null;
+        };
+        FamilyMemberOverdueRecallDto: {
+            /** Format: uuid */
+            recallId: string;
+            /** @example Limpieza semestral */
+            recallTypeName: string;
+            /**
+             * @description Día en que venció.
+             * @example 2027-01-10
+             */
+            dueAt: string;
+            /**
+             * Format: uuid
+             * @description Tipo de cita con el que se agenda ese recall.
+             */
+            appointmentTypeId: string | null;
+        };
+        FamilyMemberDto: {
+            /** Format: uuid */
+            patientId: string;
+            firstName: string;
+            lastName: string;
+            /** @description Su próxima cita pendiente en una sede permitida al usuario (DX-089). */
+            nextAppointment: components["schemas"]["FamilyMemberNextAppointmentDto"] | null;
+            /** @description Su recall vencido más antiguo, solo si no tiene ninguna cita futura. */
+            overdueRecall: components["schemas"]["FamilyMemberOverdueRecallDto"] | null;
+        };
+        FamilyBlockMemberInputDto: {
+            /** Format: uuid */
+            patientId: string;
+            /**
+             * Format: uuid
+             * @description Tipo de cita activo: fija la duración de esa cita.
+             */
+            appointmentTypeId: string;
+        };
+        SearchFamilyBlockDto: {
+            /**
+             * Format: uuid
+             * @description Cita de partida («Agendar también a…» desde una cita): pendiente y futura. Su paciente cuenta como uno del bloque y no va en `members`; el resto se agenda en su sede y su mismo día.
+             */
+            anchorAppointmentId?: string;
+            /** @description Un paciente por cita, sin repetir y todos del mismo grupo familiar (responsable y pacientes a cargo). De 2 a 6 en total, contando el de `anchorAppointmentId`. */
+            members: components["schemas"]["FamilyBlockMemberInputDto"][];
+            /** @description Profesionales posibles. Con uno solo no hay huecos en paralelo. */
+            providerIds: string[];
+            /** @description Sillones posibles, de la sede y activos. Si viene, cada cita sale con un sillón libre; si no, no se miran. */
+            chairIds?: string[];
+            /**
+             * @description Primer día (zona de la sede), incluido.
+             * @example 2027-02-15
+             */
+            from: string;
+            /**
+             * @description Último día, incluido. Como mucho 31 días desde `from`.
+             * @example 2027-02-28
+             */
+            to: string;
+        };
+        ChairSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example Sillón 1 */
+            name: string;
+            /** @description false = el sillón se desactivó después: se muestra «(inactivo)». */
+            active: boolean;
+        };
+        FamilyBlockSlotDto: {
+            /** Format: uuid */
+            patientId: string;
+            /** Format: uuid */
+            providerId: string;
+            /** @description El sillón libre; null si no se pidió `chairIds`. */
+            chair: components["schemas"]["ChairSummaryDto"] | null;
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+        };
+        FamilyBlockOptionDto: {
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+            /** @description Pegado a la cita de partida (justo antes, justo después o a la vez). */
+            adjacent: boolean;
+            slots: components["schemas"]["FamilyBlockSlotDto"][];
+        };
+        OpeningHolidayDto: {
+            /**
+             * @description Día civil de la sede.
+             * @example 2027-01-01
+             */
+            date: string;
+            /** @example Año Nuevo */
+            name: string;
+        };
+        FamilyBlockOpeningsDto: {
+            /** @example America/Caracas */
+            timeZone: string;
+            /** @description Una cita detrás de otra con el mismo profesional. */
+            consecutive: components["schemas"]["FamilyBlockOptionDto"][];
+            /** @description Todas a la vez, cada una con un profesional distinto. */
+            parallel: components["schemas"]["FamilyBlockOptionDto"][];
+            /** @description Había más de 60 opciones: acota el rango. */
+            truncated: boolean;
+            /** @description La sede no tiene horario y se usó el de alta (DX-533). */
+            defaultHours: boolean;
+            /** @description Festivos de la sede en el rango (DX-316): no dan huecos. */
+            holidays: components["schemas"]["OpeningHolidayDto"][];
+        };
+        ConfirmFamilyBlockMemberDto: {
+            /** Format: uuid */
+            patientId: string;
+            /**
+             * Format: uuid
+             * @description Tipo de cita activo: fija la duración de esa cita.
+             */
+            appointmentTypeId: string;
+            /** Format: uuid */
+            providerId: string;
+            /** Format: uuid */
+            chairId?: string;
+            /** Format: date-time */
+            start: string;
+            reason?: string;
+        };
+        ConfirmFamilyBlockDto: {
+            /**
+             * Format: uuid
+             * @description Cita de partida («Agendar también a…» desde una cita): pendiente y futura. Su paciente cuenta como uno del bloque y no va en `members`; el resto se agenda en su sede y su mismo día.
+             */
+            anchorAppointmentId?: string;
+            /** @description Un paciente por cita, sin repetir y todos del mismo grupo familiar (responsable y pacientes a cargo). De 2 a 6 en total, contando el de `anchorAppointmentId`. Todas el mismo día civil de la sede. */
+            members: components["schemas"]["ConfirmFamilyBlockMemberDto"][];
+        };
+        AppointmentTypeSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            durationMinutes: number;
+            color: string;
+            /** @description DX-564: el tipo tiene indicaciones previas en algún idioma. El texto está en `GET /appointment-types` (`preVisitInstructions`). */
+            hasPreVisitInstructions: boolean;
+        };
+        /**
+         * @description DX-437: franja en la que el paciente quiere adelantar la cita (solo con wantsEarlier). null = cualquiera / lo marcó el personal.
+         * @enum {string}
+         */
+        EarlierWindow: "MORNING" | "AFTERNOON" | "ANY";
+        /**
+         * @description DX-279: quién canceló — PATIENT_LINK (enlace del paciente), STAFF_FOR_PATIENT (el personal por el paciente) o CLINIC (la clínica; nunca tardía).
+         * @enum {string}
+         */
+        CancellationByKind: "PATIENT_LINK" | "STAFF_FOR_PATIENT" | "CLINIC";
+        /**
+         * @description DX-279: motivo del catálogo cerrado.
+         * @enum {string}
+         */
+        CancellationReasonCode: "ILLNESS" | "FORGOT" | "COST" | "TRANSPORT" | "WORK" | "CLINIC_RESCHEDULE" | "OTHER";
+        /**
+         * @description DX-470: señales de triaje de recepción (dolor, inflamación, infección, fiebre, sangrado, traumatismo). Datos de salud: no salen en la agenda (GET /appointments), ni en vistas públicas ni recordatorios.
+         * @enum {string}
+         */
+        TriageFlag: "PAIN" | "SWELLING" | "INFECTION" | "FEVER" | "BLEEDING" | "TRAUMA";
+        /**
+         * @description DX-016: STAFF = la agendó el personal; ONLINE = reserva online del paciente (marca «Online» en la agenda).
+         * @enum {string}
+         */
+        AppointmentOrigin: "STAFF" | "ONLINE";
+        AppointmentSeriesRefDto: {
+            /** Format: uuid */
+            id: string;
+            /** @description Posición de la cita en la serie (1..n, por fecha al crearla). */
+            index: number;
+            /** @description Citas que se crearon con la serie. */
+            total: number | null;
+        };
+        /** @enum {string} */
+        AppointmentWarningCode: "SCHEDULE_BLOCK" | "PROVIDER_OFF_SCHEDULE";
+        FamilyBlockAppointmentDto: {
+            planItemIds: string[];
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            tenantId: string;
+            /**
+             * Format: uuid
+             * @description Sede donde ocurre la cita.
+             */
+            locationId: string;
+            /** Format: uuid */
+            patientId: string;
+            /** @description Patient's first name, joined so a client can label the appointment without fetching the patient list. Null when the join is unavailable. */
+            patientFirstName: string | null;
+            patientLastName: string | null;
+            /** Format: uuid */
+            providerId: string;
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+            /** @enum {string} */
+            status: "SCHEDULED" | "CONFIRMED" | "COMPLETED" | "CANCELLED" | "NO_SHOW" | "ARRIVED" | "IN_CHAIR" | "READY_FOR_CHECKOUT";
+            reason: string | null;
+            notes: string | null;
+            /** Format: uuid */
+            createdById: string | null;
+            /** Format: uuid */
+            appointmentTypeId: string | null;
+            /** @description DX-121: tipo embebido (nombre, duración, color #RRGGBB). Se mantiene aunque el tipo se desactive o retire después. */
+            appointmentType: components["schemas"]["AppointmentTypeSummaryDto"] | null;
+            /**
+             * Format: date-time
+             * @description Cuándo se generó el enlace de confirmación vigente (DX-005). null si nunca se envió o si la cita se reagendó / cambió de estado después.
+             */
+            confirmationSentAt: string | null;
+            /**
+             * Format: date-time
+             * @description El paciente pidió que lo llamen desde el enlace de confirmación (la cita sigue SCHEDULED).
+             */
+            callbackRequestedAt: string | null;
+            /**
+             * Format: date-time
+             * @description DX-126: el paciente respondió al recordatorio de WhatsApp con texto libre («Respondió por WhatsApp»). Se limpia con `callbackRequestedAt`.
+             */
+            whatsappReplyAt: string | null;
+            /** @description DX-126: lo que escribió el paciente (hasta 1000 caracteres), para contestarle por wa.me. */
+            whatsappReplyText: string | null;
+            /** @description DX-210: «Adelantar si hay hueco». Se apaga al moverla a un hueco libre. */
+            wantsEarlier: boolean;
+            /** @description DX-437: franja en la que el paciente quiere adelantar la cita (solo con wantsEarlier). null = cualquiera / lo marcó el personal. */
+            earlierWindow: components["schemas"]["EarlierWindow"] | null;
+            /**
+             * Format: date-time
+             * @description DX-437: cuándo pidió EL PACIENTE adelantar la cita desde el enlace de confirmación. null = lo marcó el personal o no está marcada.
+             */
+            earlierRequestedAt: string | null;
+            /**
+             * Format: date-time
+             * @description DX-200: cuándo recepción marcó «Llegó» (reloj del servidor). null en las citas antiguas o si se deshizo la llegada.
+             */
+            arrivedAt: string | null;
+            /**
+             * Format: date-time
+             * @description DX-200: cuándo pasó al sillón.
+             */
+            seatedAt: string | null;
+            /**
+             * Format: date-time
+             * @description DX-200: cuándo quedó listo para cobrar.
+             */
+            readyForCheckoutAt: string | null;
+            /**
+             * Format: date-time
+             * @description DX-279: cuándo se canceló (reloj del servidor). Solo en CANCELLED; null en las canceladas antiguas.
+             */
+            cancelledAt: string | null;
+            /** @description DX-279: quién canceló — PATIENT_LINK (enlace del paciente), STAFF_FOR_PATIENT (el personal por el paciente) o CLINIC (la clínica; nunca tardía). */
+            cancelledByKind: components["schemas"]["CancellationByKind"] | null;
+            /** @description DX-279: motivo del catálogo cerrado. */
+            cancelReasonCode: components["schemas"]["CancellationReasonCode"] | null;
+            /** @description DX-279: detalle opcional del motivo (≤ 500). No sale en GET /appointments (como las notas). */
+            cancelReasonText: string | null;
+            /** @description DX-279: minutos de aviso entre la cancelación y el inicio (0 si ya había empezado). */
+            noticeMinutes: number | null;
+            /** @description DX-279: con menos aviso que el que pedía la política vigente de la sede. */
+            lateCancellation: boolean | null;
+            /**
+             * Format: date-time
+             * @description DX-279: cuándo se marcó la inasistencia (solo en NO_SHOW).
+             */
+            noShowMarkedAt: string | null;
+            /**
+             * Format: uuid
+             * @description DX-279: versión de la política comunicada al paciente (la rellena DX-291; hoy null).
+             */
+            policyVersionId: string | null;
+            /** @description DX-470: señales de triaje de recepción (dolor, inflamación, infección, fiebre, sangrado, traumatismo). Datos de salud: no salen en la agenda (GET /appointments), ni en vistas públicas ni recordatorios. */
+            triageFlags: components["schemas"]["TriageFlag"][];
+            /** @description DX-470: nota de triaje (≤ 200). Mismo alcance que `triageFlags`. */
+            triageNote: string | null;
+            /** @description DX-470: nació en «Atender sin cita». */
+            walkIn: boolean;
+            /** @description DX-016: STAFF = la agendó el personal; ONLINE = reserva online del paciente (marca «Online» en la agenda). */
+            origin: components["schemas"]["AppointmentOrigin"];
+            /** @description DX-470: sobrecupo anotado (sin hueco reservado libre). No ocupa el hueco del profesional: otra cita puede solaparse con ella. */
+            overbooked: boolean;
+            /**
+             * Format: uuid
+             * @description DX-211: sillón de la cita; null = sin sillón.
+             */
+            chairId: string | null;
+            /** @description DX-211: el sillón embebido (nombre y si sigue activo), aunque se haya desactivado después. */
+            chair: components["schemas"]["ChairSummaryDto"] | null;
+            /** @description DX-562: la serie («cada N semanas») que creó la cita, con su posición y el total. Ausente si no es de una serie. Mover o cancelar la cita suelta (`PATCH /appointments/:id`) no la saca de la serie; «esta y las siguientes» van por `/appointments/series/:id/…`. */
+            series?: components["schemas"]["AppointmentSeriesRefDto"];
+            /**
+             * Format: uuid
+             * @description DX-563: bloque familiar con el que se agendó, compartido por las citas de los demás miembros. Ausente si no es de un bloque. Mover o cancelar esta cita no toca las otras.
+             */
+            familyBlockId?: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** @description Avisos que no impiden la cita, como al agendarla suelta. */
+            warnings: string[];
+            warningCodes: components["schemas"]["AppointmentWarningCode"][];
+        };
+        CreatedFamilyBlockDto: {
+            /** Format: uuid */
+            familyBlockId: string;
+            /** @description Las citas creadas, en el orden de `members`. */
+            appointments: components["schemas"]["FamilyBlockAppointmentDto"][];
+        };
+        /**
+         * @description Los de una cita suelta (ver `SeriesConflictCode`) o BLOCK_OVERLAP: choca con otra cita del mismo bloque.
+         * @enum {string}
+         */
+        FamilyBlockConflictCode: "PAST" | "BUSINESS_HOURS" | "LOCATION_HOLIDAY" | "PROVIDER_OFF_SCHEDULE" | "SCHEDULE_BLOCKED" | "RESERVED_SLOT" | "PROVIDER_OVERLAP" | "PATIENT_OVERLAP" | "CHAIR_OVERLAP" | "BLOCK_OVERLAP";
+        SeriesHolidayDto: {
+            /** @example 2027-02-08 */
+            date: string;
+            /** @example Carnaval */
+            name: string;
+        };
+        FamilyBlockConflictReasonDto: {
+            /** @description Los de una cita suelta (ver `SeriesConflictCode`) o BLOCK_OVERLAP: choca con otra cita del mismo bloque. */
+            code: components["schemas"]["FamilyBlockConflictCode"];
+            message: string;
+            holiday?: components["schemas"]["SeriesHolidayDto"];
+        };
+        FamilyBlockConflictItemDto: {
+            /** Format: uuid */
+            patientId: string;
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+            reasons: components["schemas"]["FamilyBlockConflictReasonDto"][];
+        };
+        FamilyBlockConflictDto: {
+            /** @example 409 */
+            statusCode: number;
+            /** @example Conflict */
+            error: string;
+            /** @enum {string} */
+            code?: "APPOINTMENT_FAMILY_BLOCK_CONFLICT" | "APPOINTMENT_FAMILY_BLOCK_STALE";
+            message: string;
+            /** @description Las citas que no caben, con todas sus razones. Vacío: hubo un interbloqueo; reintentar. */
+            conflicts?: components["schemas"]["FamilyBlockConflictItemDto"][];
+        };
         PreviewAppointmentSeriesDto: {
             /** Format: uuid */
             patientId: string;
@@ -17448,12 +18121,6 @@ export interface components {
          * @enum {string}
          */
         SeriesConflictCode: "PAST" | "BUSINESS_HOURS" | "LOCATION_HOLIDAY" | "PROVIDER_OFF_SCHEDULE" | "SCHEDULE_BLOCKED" | "RESERVED_SLOT" | "PROVIDER_OVERLAP" | "PATIENT_OVERLAP" | "CHAIR_OVERLAP" | "SERIES_OVERLAP";
-        SeriesHolidayDto: {
-            /** @example 2027-02-08 */
-            date: string;
-            /** @example Carnaval */
-            name: string;
-        };
         SeriesConflictReasonDto: {
             /** @description PAST (ya pasó), BUSINESS_HOURS (fuera del horario de la sede), LOCATION_HOLIDAY (festivo de la sede), PROVIDER_OFF_SCHEDULE (fuera del horario del profesional en modo estricto), SCHEDULE_BLOCKED (bloqueo que no deja agendar), RESERVED_SLOT (hueco reservado para otros tipos), PROVIDER_OVERLAP / PATIENT_OVERLAP / CHAIR_OVERLAP (otra cita del profesional, del paciente o en el sillón), SERIES_OVERLAP (choca con otra fecha de la misma serie). */
             code: components["schemas"]["SeriesConflictCode"];
@@ -17461,8 +18128,6 @@ export interface components {
             message: string;
             holiday?: components["schemas"]["SeriesHolidayDto"];
         };
-        /** @enum {string} */
-        AppointmentWarningCode: "SCHEDULE_BLOCK" | "PROVIDER_OFF_SCHEDULE";
         SeriesPreviewOccurrenceDto: {
             /** @description Posición en la serie (al crear: 1..n de la propuesta). */
             index: number;
@@ -17547,56 +18212,6 @@ export interface components {
              * @default true
              */
             notifyPatient: boolean;
-        };
-        AppointmentTypeSummaryDto: {
-            /** Format: uuid */
-            id: string;
-            name: string;
-            durationMinutes: number;
-            color: string;
-            /** @description DX-564: el tipo tiene indicaciones previas en algún idioma. El texto está en `GET /appointment-types` (`preVisitInstructions`). */
-            hasPreVisitInstructions: boolean;
-        };
-        /**
-         * @description DX-437: franja en la que el paciente quiere adelantar la cita (solo con wantsEarlier). null = cualquiera / lo marcó el personal.
-         * @enum {string}
-         */
-        EarlierWindow: "MORNING" | "AFTERNOON" | "ANY";
-        /**
-         * @description DX-279: quién canceló — PATIENT_LINK (enlace del paciente), STAFF_FOR_PATIENT (el personal por el paciente) o CLINIC (la clínica; nunca tardía).
-         * @enum {string}
-         */
-        CancellationByKind: "PATIENT_LINK" | "STAFF_FOR_PATIENT" | "CLINIC";
-        /**
-         * @description DX-279: motivo del catálogo cerrado.
-         * @enum {string}
-         */
-        CancellationReasonCode: "ILLNESS" | "FORGOT" | "COST" | "TRANSPORT" | "WORK" | "CLINIC_RESCHEDULE" | "OTHER";
-        /**
-         * @description DX-470: señales de triaje de recepción (dolor, inflamación, infección, fiebre, sangrado, traumatismo). Datos de salud: no salen en la agenda (GET /appointments), ni en vistas públicas ni recordatorios.
-         * @enum {string}
-         */
-        TriageFlag: "PAIN" | "SWELLING" | "INFECTION" | "FEVER" | "BLEEDING" | "TRAUMA";
-        /**
-         * @description DX-016: STAFF = la agendó el personal; ONLINE = reserva online del paciente (marca «Online» en la agenda).
-         * @enum {string}
-         */
-        AppointmentOrigin: "STAFF" | "ONLINE";
-        ChairSummaryDto: {
-            /** Format: uuid */
-            id: string;
-            /** @example Sillón 1 */
-            name: string;
-            /** @description false = el sillón se desactivó después: se muestra «(inactivo)». */
-            active: boolean;
-        };
-        AppointmentSeriesRefDto: {
-            /** Format: uuid */
-            id: string;
-            /** @description Posición de la cita en la serie (1..n, por fecha al crearla). */
-            index: number;
-            /** @description Citas que se crearon con la serie. */
-            total: number | null;
         };
         AppointmentDto: {
             planItemIds: string[];
@@ -17715,6 +18330,11 @@ export interface components {
             chair: components["schemas"]["ChairSummaryDto"] | null;
             /** @description DX-562: la serie («cada N semanas») que creó la cita, con su posición y el total. Ausente si no es de una serie. Mover o cancelar la cita suelta (`PATCH /appointments/:id`) no la saca de la serie; «esta y las siguientes» van por `/appointments/series/:id/…`. */
             series?: components["schemas"]["AppointmentSeriesRefDto"];
+            /**
+             * Format: uuid
+             * @description DX-563: bloque familiar con el que se agendó, compartido por las citas de los demás miembros. Ausente si no es de un bloque. Mover o cancelar esta cita no toca las otras.
+             */
+            familyBlockId?: string;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -18049,6 +18669,11 @@ export interface components {
             chair: components["schemas"]["ChairSummaryDto"] | null;
             /** @description DX-562: la serie («cada N semanas») que creó la cita, con su posición y el total. Ausente si no es de una serie. Mover o cancelar la cita suelta (`PATCH /appointments/:id`) no la saca de la serie; «esta y las siguientes» van por `/appointments/series/:id/…`. */
             series?: components["schemas"]["AppointmentSeriesRefDto"];
+            /**
+             * Format: uuid
+             * @description DX-563: bloque familiar con el que se agendó, compartido por las citas de los demás miembros. Ausente si no es de un bloque. Mover o cancelar esta cita no toca las otras.
+             */
+            familyBlockId?: string;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -18200,6 +18825,11 @@ export interface components {
             chair: components["schemas"]["ChairSummaryDto"] | null;
             /** @description DX-562: la serie («cada N semanas») que creó la cita, con su posición y el total. Ausente si no es de una serie. Mover o cancelar la cita suelta (`PATCH /appointments/:id`) no la saca de la serie; «esta y las siguientes» van por `/appointments/series/:id/…`. */
             series?: components["schemas"]["AppointmentSeriesRefDto"];
+            /**
+             * Format: uuid
+             * @description DX-563: bloque familiar con el que se agendó, compartido por las citas de los demás miembros. Ausente si no es de un bloque. Mover o cancelar esta cita no toca las otras.
+             */
+            familyBlockId?: string;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -18368,6 +18998,11 @@ export interface components {
             chair: components["schemas"]["ChairSummaryDto"] | null;
             /** @description DX-562: la serie («cada N semanas») que creó la cita, con su posición y el total. Ausente si no es de una serie. Mover o cancelar la cita suelta (`PATCH /appointments/:id`) no la saca de la serie; «esta y las siguientes» van por `/appointments/series/:id/…`. */
             series?: components["schemas"]["AppointmentSeriesRefDto"];
+            /**
+             * Format: uuid
+             * @description DX-563: bloque familiar con el que se agendó, compartido por las citas de los demás miembros. Ausente si no es de un bloque. Mover o cancelar esta cita no toca las otras.
+             */
+            familyBlockId?: string;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -18405,15 +19040,6 @@ export interface components {
             chair?: components["schemas"]["ChairSummaryDto"];
             /** @description DX-471: el hueco empieza en un reservado sin liberar (solo con `includeReserved`). Agendarlo pide `overrideReason`. */
             reserved?: boolean;
-        };
-        OpeningHolidayDto: {
-            /**
-             * @description Día civil de la sede.
-             * @example 2027-01-01
-             */
-            date: string;
-            /** @example Año Nuevo */
-            name: string;
         };
         OpeningsDto: {
             /** @example UTC */
@@ -21103,7 +21729,7 @@ export interface components {
              * @example paciente
              * @enum {string}
              */
-            name: "paciente" | "clinica" | "sede" | "direccion" | "fecha" | "hora" | "profesional" | "enlace" | "caduca" | "cantidad" | "responsable" | "documento" | "fechas";
+            name: "paciente" | "clinica" | "sede" | "direccion" | "fecha" | "hora" | "profesional" | "enlace" | "caduca" | "cantidad" | "responsable" | "documento" | "fechas" | "citas";
             description: string;
             /**
              * @description Valor de la vista previa.
@@ -21148,7 +21774,7 @@ export interface components {
             channel: "EMAIL" | "WHATSAPP";
             variables: components["schemas"]["MessageVariableDto"][];
             /** @description Variables que el texto tiene que llevar (fuera de corchetes). */
-            required: ("paciente" | "clinica" | "sede" | "direccion" | "fecha" | "hora" | "profesional" | "enlace" | "caduca" | "cantidad" | "responsable" | "documento" | "fechas")[];
+            required: ("paciente" | "clinica" | "sede" | "direccion" | "fecha" | "hora" | "profesional" | "enlace" | "caduca" | "cantidad" | "responsable" | "documento" | "fechas" | "citas")[];
             /**
              * @description null en WhatsApp.
              * @example 150
@@ -21164,7 +21790,7 @@ export interface components {
              * @example appointment-reminder-guardian
              * @enum {string}
              */
-            key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "appointment-confirmation-guardian" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested" | "satisfaction-survey" | "satisfaction-survey-guardian";
+            key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-reminder-family" | "appointment-confirmation" | "appointment-confirmation-guardian" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested" | "satisfaction-survey" | "satisfaction-survey-guardian";
             /** @example Recordatorio de cita (responsable de un menor) */
             title: string;
             description: string;
@@ -21172,7 +21798,7 @@ export interface components {
         };
         MessageDto: {
             /** @enum {string} */
-            key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "appointment-confirmation-guardian" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested" | "satisfaction-survey" | "satisfaction-survey-guardian";
+            key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-reminder-family" | "appointment-confirmation" | "appointment-confirmation-guardian" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested" | "satisfaction-survey" | "satisfaction-survey-guardian";
             /** @example Recordatorio de cita */
             title: string;
             /**
@@ -21222,7 +21848,7 @@ export interface components {
             /** @description El texto guardado; null = «Por defecto». */
             custom: components["schemas"]["MessageCustomDto"] | null;
             /** @enum {string} */
-            key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "appointment-confirmation-guardian" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested" | "satisfaction-survey" | "satisfaction-survey-guardian";
+            key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-reminder-family" | "appointment-confirmation" | "appointment-confirmation-guardian" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested" | "satisfaction-survey" | "satisfaction-survey-guardian";
             /** @enum {string} */
             channel: "EMAIL" | "WHATSAPP";
         };
@@ -34976,6 +35602,317 @@ export interface components {
             /** @description Es un encargo interno, no historia clínica: sin diagnósticos ni datos de salud. */
             body: string;
         };
+        SterilizationSettingsDto: {
+            /** @description Días como máximo sin un indicador biológico NEGATIVO en una sede antes del aviso del libro (7 de fábrica). */
+            biologicalIndicatorMaxDays: number;
+        };
+        UpdateSterilizationSettingsDto: {
+            biologicalIndicatorMaxDays: number;
+        };
+        SterilizerDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            locationId: string;
+            locationName: string;
+            /**
+             * @description Código del autoclave en la sede.
+             * @example A1
+             */
+            code: string;
+            /**
+             * @description Comienzo del código de sus cargas (S<sede>-A<autoclave>).
+             * @example S1-A1
+             */
+            codePrefix: string;
+            /** @description Nº del autoclave en la sede (1–999, fijo). */
+            number: number;
+            name: string;
+            brand: string | null;
+            model: string | null;
+            serialNumber: string | null;
+            active: boolean;
+            /** @description Número que llevará la próxima carga. */
+            nextLoadNumber: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        CreateSterilizerDto: {
+            /**
+             * Format: uuid
+             * @description Sede del autoclave (403 si no es de las del usuario); sin ella, la sede activa o la primera permitida. No cambia después.
+             */
+            locationId?: string;
+            /** @example Autoclave 1 */
+            name: string;
+            brand?: string | null;
+            model?: string | null;
+            serialNumber?: string | null;
+            /** @description Número de la próxima carga (al pasar de la planilla de papel: el autoclave ya iba por la 125). Sin él, 1. */
+            nextLoadNumber?: number;
+        };
+        UpdateSterilizerDto: {
+            name?: string;
+            brand?: string | null;
+            model?: string | null;
+            serialNumber?: string | null;
+            /** @description false = desactivado (no registra cargas nuevas; el libro lo conserva). true = reactivado. */
+            active?: boolean;
+            /** @description Número de la próxima carga: solo sube (no se reutiliza un número). */
+            nextLoadNumber?: number;
+        };
+        /** @enum {string} */
+        SterilizationLoadStatus: "QUARANTINE" | "RELEASED" | "REJECTED";
+        /** @enum {string} */
+        SterilizationCheckResult: "OK" | "FAIL";
+        /** @enum {string} */
+        SterilizationBiResult: "NOT_RUN" | "PENDING" | "NEGATIVE" | "POSITIVE";
+        LoadReleaseBlockerDto: {
+            /** @example LOAD_IMPLANTS_NEED_NEGATIVE_BI */
+            code: string;
+            message: string;
+        };
+        LoadDto: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description Código de la etiqueta (S<sede>-A<autoclave>-<nº de carga>).
+             * @example S1-A1-125
+             */
+            code: string;
+            /** Format: uuid */
+            locationId: string;
+            locationName: string;
+            /**
+             * @description Zona IANA de la sede.
+             * @example America/Caracas
+             */
+            timeZone: string;
+            /** Format: uuid */
+            sterilizerId: string;
+            sterilizerName: string;
+            /** @example A1 */
+            sterilizerCode: string;
+            /** @description Correlativo por autoclave. */
+            loadNumber: number;
+            /** Format: date-time */
+            startedAt: string;
+            program: string;
+            durationMinutes: number;
+            temperatureC: number;
+            pressureBar: number | null;
+            physicalResult: components["schemas"]["SterilizationCheckResult"];
+            chemicalResult: components["schemas"]["SterilizationCheckResult"];
+            biologicalResult: components["schemas"]["SterilizationBiResult"];
+            /** Format: date-time */
+            biologicalResultAt: string | null;
+            biologicalResultByName: string | null;
+            containsImplants: boolean;
+            packageCount: number;
+            contents: string;
+            /**
+             * @description Vencimiento del paquete (AAAA-MM-DD).
+             * @example 2027-03-21
+             */
+            expiresOn: string;
+            /** @description Hoy (en la sede) es posterior al vencimiento. */
+            expired: boolean;
+            status: components["schemas"]["SterilizationLoadStatus"];
+            /** Format: date-time */
+            decidedAt: string | null;
+            decidedByName: string | null;
+            rejectionReason: string | null;
+            /**
+             * Format: uuid
+             * @description Responsable: quien la registró.
+             */
+            createdById: string;
+            createdByName: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** @description Paquetes de la carga anotados en citas. */
+            usesCount: number;
+            /** @description En cuarentena y ya se puede liberar. */
+            releasable: boolean;
+            /** @description En cuarentena sin poder liberarse: por qué (código y mensaje). */
+            releaseBlocker: components["schemas"]["LoadReleaseBlockerDto"] | null;
+        };
+        BiWarningDto: {
+            /** Format: uuid */
+            locationId: string;
+            locationName: string;
+            /** @description La sede pasó más de `maxDays` días sin un biológico NEGATIVO (o, sin ninguno, desde su primera carga). */
+            overdue: boolean;
+            /** Format: date-time */
+            lastNegativeAt: string | null;
+            daysWithoutNegative: number | null;
+            maxDays: number;
+        };
+        LoadListDto: {
+            /** @description Lo último primero. */
+            items: components["schemas"]["LoadDto"][];
+            total: number;
+            page: number;
+            pageSize: number;
+            /** @description Una por sede consultada con autoclaves activos. */
+            biWarnings: components["schemas"]["BiWarningDto"][];
+        };
+        CreateLoadDto: {
+            /**
+             * Format: uuid
+             * @description Autoclave (activo) de la carga.
+             */
+            sterilizerId: string;
+            /**
+             * Format: date-time
+             * @description Inicio del ciclo (ISO 8601 con zona). No en el futuro.
+             */
+            startedAt: string;
+            /** @example 134 °C · 4 min (envuelto) */
+            program: string;
+            /** @description Tiempo de esterilización (min, un decimal). */
+            durationMinutes: number;
+            /** @description Temperatura (°C, un decimal). */
+            temperatureC: number;
+            /** @description Presión (bar, dos decimales). Opcional. */
+            pressureBar?: number | null;
+            /** @description Parámetros físicos del ciclo (los del registro del equipo). FAIL deja la carga REJECTED. */
+            physicalResult: components["schemas"]["SterilizationCheckResult"];
+            /** @description Indicador químico. FAIL deja la carga REJECTED. */
+            chemicalResult: components["schemas"]["SterilizationCheckResult"];
+            /**
+             * @description Indicador biológico: NOT_RUN (no va en esta carga) o PENDING (en incubación). Sin él, NOT_RUN. La lectura va después (POST …/biological-result).
+             * @enum {string}
+             */
+            biologicalResult?: "NOT_RUN" | "PENDING";
+            /** @description Lleva implantables (no se libera sin biológico NEGATIVE). Sin él, false. */
+            containsImplants?: boolean;
+            packageCount: number;
+            /** @description Contenido de los paquetes. El libro no lleva datos de pacientes: solo instrumental y materiales. */
+            contents: string;
+            /**
+             * @description Vencimiento del paquete (AAAA-MM-DD): desde el día del ciclo hasta un año. Sin él, el día del ciclo + 30 días.
+             * @example 2027-03-21
+             */
+            expiresOn?: string | null;
+        };
+        RejectLoadDto: {
+            /** @description El libro no lleva datos de pacientes: solo instrumental y materiales. */
+            reason: string;
+        };
+        BiologicalResultDto: {
+            /**
+             * @description Lectura del indicador biológico.
+             * @enum {string}
+             */
+            result: "NEGATIVE" | "POSITIVE";
+            /** @description Obligatorio si ya había lectura (corrección). Queda en el evento de auditoría. */
+            correctionReason?: string | null;
+        };
+        AffectedWindowDto: {
+            /** @description Último biológico NEGATIVO anterior (excluido); null = desde la primera carga. */
+            afterLoadNumber: number | null;
+            /** @description Siguiente biológico NEGATIVO (excluido); null = hasta hoy. */
+            beforeLoadNumber: number | null;
+        };
+        AffectedUseDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            loadId: string;
+            /** @example S1-A1-125 */
+            code: string;
+            /** @example 125 */
+            loadNumber: number;
+            /**
+             * Format: date-time
+             * @description Inicio del ciclo de la carga.
+             */
+            loadStartedAt: string;
+            /** @description Estado ACTUAL de la carga (un biológico positivo posterior la rechaza). */
+            loadStatus: components["schemas"]["SterilizationLoadStatus"];
+            loadBiologicalResult: components["schemas"]["SterilizationBiResult"];
+            sterilizerName: string;
+            /** @example America/Caracas */
+            timeZone: string;
+            packageDescription: string | null;
+            /** Format: uuid */
+            appointmentId: string;
+            /** Format: date-time */
+            appointmentStart: string;
+            /** Format: uuid */
+            patientId: string;
+            /** Format: uuid */
+            createdById: string;
+            createdByName: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            patientName: string;
+            /** @description Paciente archivado o fusionado: hay que localizarlo igual. */
+            patientArchived: boolean;
+            patientPhone: string | null;
+        };
+        AffectedDto: {
+            load: components["schemas"]["LoadDto"];
+            window: components["schemas"]["AffectedWindowDto"];
+            patientsCount: number;
+            appointmentsCount: number;
+            /** @description Por la fecha de la cita. */
+            items: components["schemas"]["AffectedUseDto"][];
+        };
+        RegisterPackageUseDto: {
+            /**
+             * Format: uuid
+             * @description La cita (fija el paciente y la sede).
+             */
+            appointmentId: string;
+            /**
+             * @description Código de la etiqueta, escrito o escaneado. De la sede de la cita (otra sede u otra clínica: 404).
+             * @example S1-A1-125
+             */
+            code: string;
+            /** @example Kit de exodoncia */
+            packageDescription?: string | null;
+        };
+        PackageUseDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            loadId: string;
+            /** @example S1-A1-125 */
+            code: string;
+            /** @example 125 */
+            loadNumber: number;
+            /**
+             * Format: date-time
+             * @description Inicio del ciclo de la carga.
+             */
+            loadStartedAt: string;
+            /** @description Estado ACTUAL de la carga (un biológico positivo posterior la rechaza). */
+            loadStatus: components["schemas"]["SterilizationLoadStatus"];
+            loadBiologicalResult: components["schemas"]["SterilizationBiResult"];
+            sterilizerName: string;
+            /** @example America/Caracas */
+            timeZone: string;
+            packageDescription: string | null;
+            /** Format: uuid */
+            appointmentId: string;
+            /** Format: date-time */
+            appointmentStart: string;
+            /** Format: uuid */
+            patientId: string;
+            /** Format: uuid */
+            createdById: string;
+            createdByName: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        PackageUseListDto: {
+            /** @description Por la cita más reciente primero. */
+            items: components["schemas"]["PackageUseDto"][];
+        };
         PatientSourceDto: {
             /** Format: uuid */
             id: string;
@@ -44058,6 +44995,155 @@ export interface operations {
             };
         };
     };
+    FamilyBlockController_members: {
+        parameters: {
+            query: {
+                patientId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description «Agendar también a…»: los demás miembros vivos del grupo familiar del paciente (sus responsables con ficha y los pacientes a cargo), con su próxima cita o su recall vencido. Vacío si no tiene. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FamilyMemberDto"][];
+                };
+            };
+            /** @description Paciente de otra clínica */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FamilyBlockController_search: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SearchFamilyBlockDto"];
+            };
+        };
+        responses: {
+            /** @description Huecos del mismo día para toda la familia, con el motor de «Buscar hueco»: seguidos con un profesional, o a la vez con varios. No escribe nada. Sede: la de la cita de partida o la de X-Location-Id. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FamilyBlockOpeningsDto"];
+                };
+            };
+            /** @description Datos inválidos, menos de 2 o más de 6 citas, un paciente repetido, alguno fuera del grupo familiar o un tipo de cita desactivado */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sede no permitida al usuario */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Cita de partida, paciente, profesional o sillón de otra clínica */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description La cita de partida no está pendiente */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Demasiadas solicitudes. La cabecera Retry-After indica los segundos de espera. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FamilyBlockController_confirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmFamilyBlockDto"];
+            };
+        };
+        responses: {
+            /** @description Crea las citas en UNA transacción, con las reglas de agendar cada una suelta: todas o ninguna, con el mismo `familyBlockId` (también la cita de partida). Después son independientes: cancelar o mover una no toca las demás. Un `audit_event` por cita (`APPOINTMENT_FAMILY_BLOCK_CREATED`, y `APPOINTMENT_FAMILY_BLOCK_JOINED` en la de partida). */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedFamilyBlockDto"];
+                };
+            };
+            /** @description Datos inválidos, menos de 2 o más de 6 citas, un paciente repetido, alguno fuera del grupo familiar o un tipo de cita desactivado, o citas en días distintos */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sede no permitida al usuario */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Cita de partida, paciente, profesional o sillón de otra clínica */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `APPOINTMENT_FAMILY_BLOCK_CONFLICT` con las citas que no caben, `APPOINTMENT_FAMILY_BLOCK_STALE` si la cita de partida cambió mientras tanto, o sin código si no está pendiente. No se creó nada. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FamilyBlockConflictDto"];
+                };
+            };
+            /** @description Demasiadas solicitudes. La cabecera Retry-After indica los segundos de espera. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     AppointmentSeriesController_preview: {
         parameters: {
             query?: never;
@@ -48922,7 +50008,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "appointment-confirmation-guardian" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested" | "satisfaction-survey" | "satisfaction-survey-guardian";
+                key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-reminder-family" | "appointment-confirmation" | "appointment-confirmation-guardian" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested" | "satisfaction-survey" | "satisfaction-survey-guardian";
                 channel: "EMAIL" | "WHATSAPP";
                 language: "es" | "en";
             };
@@ -48970,7 +50056,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "appointment-confirmation-guardian" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested" | "satisfaction-survey" | "satisfaction-survey-guardian";
+                key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-reminder-family" | "appointment-confirmation" | "appointment-confirmation-guardian" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested" | "satisfaction-survey" | "satisfaction-survey-guardian";
                 channel: "EMAIL" | "WHATSAPP";
                 language: "es" | "en";
             };
@@ -49014,7 +50100,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "appointment-confirmation-guardian" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested" | "satisfaction-survey" | "satisfaction-survey-guardian";
+                key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-reminder-family" | "appointment-confirmation" | "appointment-confirmation-guardian" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested" | "satisfaction-survey" | "satisfaction-survey-guardian";
                 channel: "EMAIL" | "WHATSAPP";
                 language: "es" | "en";
             };
@@ -49062,7 +50148,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-confirmation" | "appointment-confirmation-guardian" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested" | "satisfaction-survey" | "satisfaction-survey-guardian";
+                key: "appointment-reminder" | "appointment-reminder-guardian" | "appointment-reminder-family" | "appointment-confirmation" | "appointment-confirmation-guardian" | "slot-offer" | "slot-offer-reply" | "quote-follow-up" | "quote-follow-up-guardian" | "appointment-series" | "appointment-series-guardian" | "signature-request" | "signature-request-guardian" | "payment-link" | "payment-report-rejected" | "post-op-instructions" | "post-op-instructions-guardian" | "signed-consent-copy" | "signed-consent-copy-guardian" | "external-order-copy" | "external-order-copy-guardian" | "online-booking-received-booked" | "online-booking-received-accepted" | "online-booking-received-requested" | "satisfaction-survey" | "satisfaction-survey-guardian";
                 channel: "EMAIL" | "WHATSAPP";
                 language: "es" | "en";
             };
@@ -66710,6 +67796,702 @@ export interface operations {
                 content?: never;
             };
             /** @description La tarea ya está abierta. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SterilizationController_getSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SterilizationSettingsDto"];
+                };
+            };
+            /** @description El libro de esterilización es del personal clínico. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SterilizationController_updateSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSterilizationSettingsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SterilizationSettingsDto"];
+                };
+            };
+            /** @description La frecuencia mínima del indicador biológico es de 1 a 30 días. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Solo administración gestiona los autoclaves, la frecuencia del indicador biológico y la lista de afectados. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SterilizationController_listSterilizers: {
+        parameters: {
+            query?: {
+                /** @description Solo esta sede (403 si no es de las del usuario). Sin ella, la sede activa (X-Location-Id) o todas las que ve el usuario. */
+                locationId?: string;
+                /** @description También los desactivados (sin él, solo los activos). */
+                includeInactive?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SterilizerDto"][];
+                };
+            };
+            /** @description Rol sin acceso o sede fuera de las del usuario (DX-089, code LOCATION_NOT_ALLOWED) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SterilizationController_createSterilizer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSterilizerDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SterilizerDto"];
+                };
+            };
+            /** @description Nombre vacío o largo, textos con saltos de línea o número inválido */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Solo administración gestiona los autoclaves, la frecuencia del indicador biológico y la lista de afectados. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Una sede admite como mucho 999 autoclaves. (code STERILIZER_LIMIT) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SterilizationController_updateSterilizer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSterilizerDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SterilizerDto"];
+                };
+            };
+            /** @description Nada que cambiar o valores inválidos */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Solo administración gestiona los autoclaves, la frecuencia del indicador biológico y la lista de afectados. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El autoclave no existe en esta clínica. (code STERILIZER_NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SterilizationController_listLoads: {
+        parameters: {
+            query?: {
+                /** @description Solo esta sede (403 si no es de las del usuario). Sin ella, la sede activa (X-Location-Id) o todas las que ve el usuario. */
+                locationId?: string;
+                /** @description Solo este autoclave. */
+                sterilizerId?: string;
+                status?: components["schemas"]["SterilizationLoadStatus"];
+                /** @description Desde el día (AAAA-MM-DD, en la zona de la sede de la carga). */
+                from?: string;
+                /** @description Hasta el día (incluido). */
+                to?: string;
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoadListDto"];
+                };
+            };
+            /** @description Filtros, fechas o paginación inválidos */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Rol sin acceso o sede fuera de las del usuario (DX-089, code LOCATION_NOT_ALLOWED) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SterilizationController_createLoad: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateLoadDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoadDto"];
+                };
+            };
+            /** @description Campos inválidos, hora en el futuro o vencimiento fuera de rango */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Rol sin acceso o sede fuera de las del usuario (DX-089, code LOCATION_NOT_ALLOWED) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El autoclave no existe en esta clínica. (code STERILIZER_NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El autoclave está desactivado: reactívalo para registrar cargas. (code STERILIZER_INACTIVE) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SterilizationController_exportLoads: {
+        parameters: {
+            query: {
+                /** @description CSV (todas las columnas) o PDF imprimible. */
+                format: "csv" | "pdf";
+                /** @description Desde el día (AAAA-MM-DD, zona de la sede). */
+                from: string;
+                /** @description Hasta el día (incluido; como mucho 400 días). */
+                to: string;
+                /** @description Sede del libro (403 si no es de las del usuario). Sin ella, la sede activa (X-Location-Id); sin ninguna, 400. */
+                locationId?: string;
+                /** @description Solo este autoclave. */
+                sterilizerId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El fichero (attachment). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                    "application/pdf": string;
+                };
+            };
+            /** @description Formato o fechas inválidos, sin sede (code LOCATION_REQUIRED) o más de 5000 cargas */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Rol sin acceso o sede fuera de las del usuario (DX-089, code LOCATION_NOT_ALLOWED) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PDF: la sede no tiene formato regional y reloj (LOCATION_LOCALE_REQUIRED) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SterilizationController_byCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoadDto"];
+                };
+            };
+            /** @description El código no es válido: debe tener la forma S1-A1-125 (sede, autoclave y número de carga). (code STERILIZATION_CODE_INVALID) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El libro de esterilización es del personal clínico. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No hay ninguna carga con ese código en esta sede. Revisa la etiqueta. (code LOAD_NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SterilizationController_getLoad: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoadDto"];
+                };
+            };
+            /** @description Rol sin acceso o sede fuera de las del usuario (DX-089, code LOCATION_NOT_ALLOWED) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description La carga no existe en esta clínica. (code LOAD_NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SterilizationController_release: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoadDto"];
+                };
+            };
+            /** @description Rol sin acceso o sede fuera de las del usuario (DX-089, code LOCATION_NOT_ALLOWED) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description La carga no existe en esta clínica. (code LOAD_NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description LOAD_ALREADY_DECIDED, LOAD_PHYSICAL_FAILED, LOAD_CHEMICAL_FAILED, LOAD_BI_POSITIVE o LOAD_IMPLANTS_NEED_NEGATIVE_BI (con su mensaje) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SterilizationController_reject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectLoadDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoadDto"];
+                };
+            };
+            /** @description Escribe el motivo del rechazo (hasta 500 caracteres). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Rol sin acceso o sede fuera de las del usuario (DX-089, code LOCATION_NOT_ALLOWED) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description La carga no existe en esta clínica. (code LOAD_NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description La carga ya está liberada o rechazada: no se edita. Si el indicador biológico cambia, regístralo como nuevo resultado. (code LOAD_ALREADY_DECIDED) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SterilizationController_biologicalResult: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BiologicalResultDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoadDto"];
+                };
+            };
+            /** @description El indicador biológico ya tenía resultado: escribe el motivo de la corrección. (code LOAD_BI_CORRECTION_REASON_REQUIRED) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Rol sin acceso o sede fuera de las del usuario (DX-089, code LOCATION_NOT_ALLOWED) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description La carga no existe en esta clínica. (code LOAD_NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Ese resultado del indicador biológico ya está registrado. (code LOAD_BI_ALREADY_RECORDED) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SterilizationController_affected: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AffectedDto"];
+                };
+            };
+            /** @description Solo administración gestiona los autoclaves, la frecuencia del indicador biológico y la lista de afectados. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description La carga no existe en esta clínica. (code LOAD_NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description La lista de afectados solo existe para una carga con indicador biológico positivo. (code LOAD_BI_NOT_POSITIVE) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SterilizationController_listUses: {
+        parameters: {
+            query?: {
+                /** @description Los de esta cita. */
+                appointmentId?: string;
+                /** @description Los de este paciente (todas sus citas). */
+                patientId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PackageUseListDto"];
+                };
+            };
+            /** @description Sin cita ni paciente */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El libro de esterilización es del personal clínico. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Cita o paciente no encontrados en esta clínica */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SterilizationController_registerUse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterPackageUseDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PackageUseDto"];
+                };
+            };
+            /** @description El código no es válido: debe tener la forma S1-A1-125 (sede, autoclave y número de carga). (code STERILIZATION_CODE_INVALID) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Rol sin acceso o sede fuera de las del usuario (DX-089, code LOCATION_NOT_ALLOWED) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description La cita no existe (APPOINTMENT_NOT_FOUND) o el código no es de una carga de la sede de la cita (LOAD_NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description LOAD_IN_QUARANTINE, LOAD_REJECTED, LOAD_EXPIRED o APPOINTMENT_NOT_USABLE (cita cancelada o no asistida) */
             409: {
                 headers: {
                     [name: string]: unknown;
