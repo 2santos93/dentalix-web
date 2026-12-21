@@ -693,21 +693,14 @@ function FamilyBlockForm({
       </form>
 
       {bookError ? (
-        <div
-          role="alert"
-          className="rounded-lg border border-danger/30 bg-danger-subtle px-3 py-2 text-sm text-danger-text"
-        >
-          <p className="font-medium">{bookError.message}</p>
-          {bookError.conflicts.length > 0 ? (
-            <ul className="mt-1 list-disc pl-5">
-              {bookError.conflicts.map((c) => (
-                <li key={`${c.patientId}-${c.start}`}>
-                  {`${nameOf(c.patientId)}, ${sedeTimeRange(c.start, c.end, clock)}: ${c.reasons.map((r) => r.message).join(' ')}`}
-                </li>
-              ))}
-            </ul>
-          ) : null}
-        </div>
+        <InlineError variant="summary">
+          {bookError.message}
+          {bookError.conflicts.map((c) => (
+            <span key={`${c.patientId}-${c.start}`} className="mt-1 block font-normal">
+              {`${nameOf(c.patientId)}, ${sedeTimeRange(c.start, c.end, clock)}: ${c.reasons.map((r) => r.message).join(' ')}`}
+            </span>
+          ))}
+        </InlineError>
       ) : null}
       {searchError ? <InlineError variant="summary">{searchError}</InlineError> : null}
       <p role="status" className="sr-only">
