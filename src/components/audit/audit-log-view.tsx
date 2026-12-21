@@ -60,6 +60,7 @@ import {
   dentalLabDetail,
   postOpCheckDetail,
   staffTaskDetail,
+  sterilizationDetail,
   patientAccessDetail,
 } from '@/lib/audit/audit-labels';
 import { configChangeItems, type ConfigChangeItem } from '@/lib/audit/config-change';
@@ -625,6 +626,7 @@ function eventDetail(
     dentalLabDetail(event.metadata) ??
     postOpCheckDetail(event.metadata) ??
     staffTaskDetail(event.metadata) ??
+    sterilizationDetail(event.metadata) ??
     patientAccessDetail(event.metadata) ??
     acquisitionDetail(event.metadata)
   );

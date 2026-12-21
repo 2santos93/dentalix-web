@@ -17,6 +17,11 @@ import { canReadExternalOrders } from '@/lib/external-orders/external-orders-api
 import { canReadLabOrders } from '@/lib/lab-orders/lab-orders-roles';
 import { canViewCommissions } from '@/lib/commissions/commissions-api';
 import { canReviewOnlineRequests } from '@/lib/online-booking/online-booking-api';
+import {
+  STERILIZATION_HREF,
+  STERILIZATION_SETTINGS_HREF,
+  canUseSterilization,
+} from '@/lib/sterilization/sterilization-api';
 
 /**
  * DX-208 (TST-023): lo que la web ENSEÑA a cada rol coincide con lo que la API
@@ -169,6 +174,12 @@ const PALETTE_CONTRACT: Record<string, Contract & { visible: (role: ClinicRole) 
   '/patients/duplicados': { ...g('GET /patient-duplicates'), visible: canManageDuplicates },
   '/ordenes-sin-resultado': { ...g('GET /external-orders/pending'), visible: canReadExternalOrders },
   '/laboratorio': { ...g('GET /lab-orders'), visible: canReadLabOrders },
+  // DX-192: Inventario › Esterilización (el libro y sus autoclaves para el filtro y «Nueva carga»).
+  [STERILIZATION_HREF]: {
+    gate: ['GET /sterilization/loads'],
+    alsoReads: ['GET /sterilization/sterilizers'],
+    visible: canUseSterilization,
+  },
   '/honorarios': { ...g('GET /commissions/settlements'), visible: canViewCommissions },
   '/caja/descuentos': { ...g('GET /reports/discounts'), visible: (role) => role === 'ADMIN' },
   '/solicitudes-online': {
@@ -199,6 +210,7 @@ const SETTINGS_CONTRACT: Record<string, Contract> = {
   '/settings/pantallas-de-sala': w('POST /waiting-room-screens', 'GET /waiting-room-screens'),
   '/settings/exportar-datos': w('POST /clinic-exports', 'GET /clinic-exports'),
   '/settings/equipos': w('POST /equipment', 'GET /equipment'),
+  [STERILIZATION_SETTINGS_HREF]: w('PUT /sterilization/settings', 'GET /sterilization/settings', 'GET /sterilization/sterilizers'),
   '/settings/ofertas-de-hueco': w('PUT /slot-offer-settings', 'GET /slot-offer-settings'),
   '/settings/reserva-online': w('PUT /online-booking/settings', 'GET /online-booking/settings'),
   '/settings/prospectos': w('PUT /leads/settings', 'GET /leads/settings'),

@@ -38,8 +38,15 @@ const AppointmentOrthoAction = dynamic(
   () => import('@/components/ortho/appointment-ortho-action').then((m) => m.AppointmentOrthoAction),
   { ssr: false },
 );
+// DX-192: «Paquetes usados» (personal clínico), en su propio trozo como el de ortodoncia.
+const AppointmentPackagesAction = dynamic(
+  () =>
+    import('@/components/sterilization/appointment-packages-action').then((m) => m.AppointmentPackagesAction),
+  { ssr: false },
+);
 import type { ClinicLocation } from '@/lib/locations/locations-api';
 import { getTokenRole, getTokenUserId } from '@/lib/auth/token-role';
+import { canUseSterilization } from '@/lib/sterilization/sterilization-api';
 import {
   blocksOwnAgendaOnly,
   canWriteScheduleBlocks,
@@ -2340,6 +2347,14 @@ function AgendaScreen({ token, clock }: AgendaViewProps & { clock: AgendaClock }
                 <AppointmentCertificateAction key={`cert-${liveDetailAppointment.id}`} token={token} appointment={liveDetailAppointment} />
                 {/* DX-572: orden de estudios o referencia desde la cita (DENTIST y ADMIN). */}
                 <AppointmentExternalOrderAction key={`order-${liveDetailAppointment.id}`} token={token} appointment={liveDetailAppointment} />
+                {/* DX-192: paquetes esterilizados usados en la cita (personal clínico; recepción no). */}
+                {canUseSterilization(role) ? (
+                  <AppointmentPackagesAction
+                    key={`packages-${liveDetailAppointment.id}`}
+                    token={token}
+                    appointment={liveDetailAppointment}
+                  />
+                ) : null}
                 {/* DX-201: tareas internas de la cita y «Nueva tarea» (los cuatro roles). */}
                 <AppointmentTasksAction
                   key={`tasks-${liveDetailAppointment.id}`}

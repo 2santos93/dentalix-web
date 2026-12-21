@@ -836,6 +836,33 @@
       ],
       "permissions": []
     },
+    "GET /sterilization/loads": {
+      "kind": "roles",
+      "roles": [
+        "ADMIN",
+        "DENTIST",
+        "ASSISTANT"
+      ],
+      "permissions": []
+    },
+    "GET /sterilization/settings": {
+      "kind": "roles",
+      "roles": [
+        "ADMIN",
+        "DENTIST",
+        "ASSISTANT"
+      ],
+      "permissions": []
+    },
+    "GET /sterilization/sterilizers": {
+      "kind": "roles",
+      "roles": [
+        "ADMIN",
+        "DENTIST",
+        "ASSISTANT"
+      ],
+      "permissions": []
+    },
     "GET /support-accesses": {
       "kind": "roles",
       "roles": [
@@ -1233,6 +1260,13 @@
       "permissions": []
     },
     "PUT /slot-offer-settings": {
+      "kind": "roles",
+      "roles": [
+        "ADMIN"
+      ],
+      "permissions": []
+    },
+    "PUT /sterilization/settings": {
       "kind": "roles",
       "roles": [
         "ADMIN"

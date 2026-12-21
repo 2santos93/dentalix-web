@@ -2,7 +2,7 @@
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import { hasUnsavedChanges, requestNavigation } from '@/components/settings/unsaved-changes';
-import { Cake, CalendarPlus, CalendarCheck2, ClipboardList, CornerDownLeft, ListTodo, Phone, PhoneCall, Search, UserPlus, UserRound, UsersRound, Factory, Percent, BadgePercent } from 'lucide-react';
+import { Cake, CalendarPlus, CalendarCheck2, ClipboardList, CornerDownLeft, ListTodo, Phone, PhoneCall, Search, UserPlus, UserRound, UsersRound, Factory, Percent, BadgePercent, ShieldCheck } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { listPatients, type Patient } from '@/lib/patients/patients-api';
 import { documentText, dtoDocTypeName } from '@/lib/patients/doc-type';
@@ -19,6 +19,7 @@ import { canReviewMajority, COMING_OF_AGE_HREF } from '@/lib/patients/majority-r
 import { canManageDuplicates, DUPLICATES_HREF } from '@/lib/patients/patient-merge-api';
 import { canReadExternalOrders, PENDING_EXTERNAL_ORDERS_HREF } from '@/lib/external-orders/external-orders-api';
 import { canReadLabOrders, LAB_ORDERS_HREF } from '@/lib/lab-orders/lab-orders-roles';
+import { canUseSterilization, STERILIZATION_HREF } from '@/lib/sterilization/sterilization-api';
 import { canViewCommissions, COMMISSIONS_HREF } from '@/lib/commissions/commissions-api';
 import { canReviewOnlineRequests, ONLINE_REQUESTS_HREF } from '@/lib/online-booking/online-booking-api';
 import { canSee, ALL_NAV_ITEMS } from './nav-config';
@@ -43,6 +44,9 @@ const copy = {
   duplicatesHint: 'Pacientes registrados dos veces: fusionar o descartar',
   pendingOrders: 'Órdenes sin resultado',
   pendingOrdersHint: 'Estudios y referencias emitidos que esperan su resultado',
+  // DX-192: el libro de esterilización (Inventario › Esterilización).
+  sterilization: 'Esterilización',
+  sterilizationHint: 'Libro del autoclave: cargas, indicador biológico, liberación y etiquetas',
   labOrders: 'Laboratorio dental',
   labOrdersHint: 'Trabajos de laboratorio: coronas y prótesis enviadas, atrasadas y recibidas',
   commissions: 'Honorarios',
@@ -264,6 +268,18 @@ export function CommandPalette({
         hint: copy.pendingOrdersHint,
         icon: ClipboardList,
         run: () => go(PENDING_EXTERNAL_ORDERS_HREF),
+      });
+    }
+    // DX-192: tampoco gasta entrada en la barra (presupuesto de 900 px); el
+    // personal clínico. Se llega también desde Inventario (quien lo ve).
+    if (q && canUseSterilization(role) && matches(copy.sterilization, copy.sterilizationHint)) {
+      result.push({
+        id: 'nav-sterilization',
+        group: 'goto',
+        label: copy.sterilization,
+        hint: copy.sterilizationHint,
+        icon: ShieldCheck,
+        run: () => go(STERILIZATION_HREF),
       });
     }
     // DX-017: tampoco gasta entrada en la barra (presupuesto de 900 px); los

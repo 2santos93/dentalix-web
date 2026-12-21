@@ -71,6 +71,7 @@ import {
   PatientLabOrdersTab,
   PatientImplantsTab,
   PatientPostOpDeliveries,
+  PatientPackageUses,
   PatientPrescriptionsTab,
   PatientTasksTab,
   PatientRetentionDialogs,
@@ -83,6 +84,7 @@ import {
 } from '@/components/patients/patient-lazy-tabs';
 import { orthoEnabled, useOrthoSettings } from '@/lib/ortho/ortho-settings';
 import { canWriteLabOrders } from '@/lib/lab-orders/lab-orders-roles';
+import { canUseSterilization } from '@/lib/sterilization/sterilization-api';
 
 // Copy as constants (i18n-ready) — es first, matches the rest of the copy
 // until next-intl wiring lands.
@@ -668,6 +670,10 @@ function PatientDetailView() {
                 <h2 className="t-title text-ink">{copy.postOpHeading}</h2>
                 <PatientPostOpDeliveries token={accessToken} patientId={patientId} />
               </section>
+              {/* DX-192: lo esterilizado que se usó en sus citas (recepción no lo lee). */}
+              {canUseSterilization(getTokenRole(accessToken)) ? (
+                <PatientPackageUses token={accessToken} patientId={patientId} />
+              ) : null}
               <MedicalHistoryPanel
                 token={accessToken}
                 patientId={patientId}
