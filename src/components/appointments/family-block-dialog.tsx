@@ -96,6 +96,7 @@ export const familyBlockCopy = {
   noResults: 'No hay huecos para todos',
   consecutive: 'Seguidas',
   consecutiveHint: 'Una cita detrás de otra con el mismo profesional.',
+  consecutiveHintAnchor: 'Ese mismo día, con un solo profesional: primero las más cercanas a la cita.',
   consecutiveEmpty: 'No hay huecos seguidos. Prueba con otro profesional u otras fechas.',
   consecutiveEmptyAnchor: 'No hay huecos seguidos ese día. Prueba con otro profesional.',
   parallel: 'A la vez',
@@ -393,7 +394,9 @@ function FamilyBlockForm({
   useEffect(() => {
     if (!found || !focusResultsRef.current) return;
     focusResultsRef.current = false;
-    resultsRef.current?.focus();
+    resultsRef.current?.focus({ preventScroll: true });
+    // En el teléfono los huecos quedan bajo el formulario (jsdom no tiene `scrollIntoView`).
+    resultsRef.current?.scrollIntoView?.({ block: 'start' });
   }, [found]);
 
   const min = anchor ? FAMILY_BLOCK_MIN - 1 : FAMILY_BLOCK_MIN;
@@ -497,6 +500,7 @@ function FamilyBlockForm({
     <OptionSection
       mode={mode}
       options={result[mode]}
+      hint={mode === 'parallel' ? copy.parallelHint : anchor ? copy.consecutiveHintAnchor : copy.consecutiveHint}
       empty={
         mode === 'consecutive'
           ? anchor
@@ -740,6 +744,7 @@ function parallelPossible(input: SearchFamilyBlockInput | undefined, anchor?: Fa
 function OptionSection({
   mode,
   options,
+  hint,
   empty,
   clock,
   nameOf,
@@ -750,6 +755,7 @@ function OptionSection({
 }: {
   mode: Mode;
   options: FamilyBlockOption[];
+  hint: string;
   empty: string;
   clock: AgendaClock;
   nameOf: (patientId: string) => string;
@@ -767,7 +773,7 @@ function OptionSection({
         <h4 id={headingId} className="text-sm font-medium text-ink">
           {copy[mode]}
         </h4>
-        <p className="text-xs text-muted">{mode === 'consecutive' ? copy.consecutiveHint : copy.parallelHint}</p>
+        <p className="text-xs text-muted">{hint}</p>
       </div>
       {options.length === 0 ? <p className="text-sm text-muted">{empty}</p> : null}
       {groupOpeningsByDay(shown, clock.timeZone).map((group) => (
