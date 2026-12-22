@@ -194,6 +194,7 @@ export const AUDIT_RESOURCE_LABELS: Record<AuditResourceType, string> = {
   // DX-192: libro de esterilización (autoclaves, cargas, biológico y paquetes usados en citas).
   STERILIZER: 'Autoclave',
   STERILIZATION_LOAD: 'Carga de esterilización',
+  PATIENT_PHOTO_SERIES: 'Serie fotográfica',
 };
 
 export const AUDIT_RESOURCE_OPTIONS = Object.keys(AUDIT_RESOURCE_LABELS) as AuditResourceType[];
@@ -445,6 +446,16 @@ const STAFF_TASK_REASONS: Record<string, string> = {
 /** DX-201: el paso de la tarea interna, o null si no es de ella. */
 export function staffTaskDetail(metadata: AuditMetadata): string | null {
   return (metadata.reason && STAFF_TASK_REASONS[metadata.reason]) ?? null;
+}
+
+const PHOTO_SERIES_REASONS: Record<string, string> = {
+  PHOTO_SERIES_LIST: 'Series fotográficas consultadas',
+  PHOTO_SLOT_SET: 'Foto puesta en una toma',
+};
+
+/** DX-444: qué pasó con una serie fotográfica, o null si no es de ella. */
+export function photoSeriesDetail(metadata: AuditMetadata): string | null {
+  return (metadata.reason && PHOTO_SERIES_REASONS[metadata.reason]) ?? null;
 }
 
 /**

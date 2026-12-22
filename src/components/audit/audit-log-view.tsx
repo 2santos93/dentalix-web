@@ -61,6 +61,7 @@ import {
   dentalLabDetail,
   postOpCheckDetail,
   staffTaskDetail,
+  photoSeriesDetail,
   sterilizationDetail,
   patientAccessDetail,
 } from '@/lib/audit/audit-labels';
@@ -629,6 +630,7 @@ function eventDetail(
     postOpCheckDetail(event.metadata) ??
     staffTaskDetail(event.metadata) ??
     sterilizationDetail(event.metadata) ??
+    photoSeriesDetail(event.metadata) ??
     patientAccessDetail(event.metadata) ??
     acquisitionDetail(event.metadata)
   );
