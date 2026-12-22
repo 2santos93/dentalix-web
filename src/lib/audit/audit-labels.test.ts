@@ -12,6 +12,7 @@ import {
   dentalLabDetail,
   postOpCheckDetail,
   staffTaskDetail,
+  photoSeriesDetail,
   sterilizationDetail,
   patientAccessDetail,
   acquisitionDetail,
@@ -1230,6 +1231,9 @@ describe('sterilizationDetail (DX-192)', () => {
     expect(sterilizationDetail({ reason: 'STERILIZER_DEACTIVATED' })).toBe('Autoclave desactivado');
     expect(sterilizationDetail({ reason: 'STAFF_TASK_DONE' })).toBeNull();
     expect(sterilizationDetail({})).toBeNull();
+    expect(AUDIT_RESOURCE_LABELS.PATIENT_PHOTO_SERIES).toBe('Serie fotográfica');
+    expect(photoSeriesDetail({ reason: 'PHOTO_SLOT_SET' })).toBe('Foto puesta en una toma');
+    expect(photoSeriesDetail({})).toBeNull();
     expect(AUDIT_RESOURCE_LABELS.STERILIZATION_LOAD).toBe('Carga de esterilización');
   });
 });

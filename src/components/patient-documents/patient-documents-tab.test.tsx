@@ -28,6 +28,11 @@ jest.mock('../../lib/patient-documents/patient-documents-api', () => ({
   getPatientDocumentUrl: jest.fn(),
   voidPatientDocument: jest.fn(),
 }));
+// DX-444: la sección de series tiene sus tests; aquí, una ficha sin series.
+jest.mock('../../lib/patient-photo-series/photo-series-api', () => ({
+  ...jest.requireActual('../../lib/patient-photo-series/photo-series-api'),
+  listPhotoSeries: jest.fn(() => Promise.resolve([])),
+}));
 jest.mock('../../lib/patient-documents/heic', () => ({
   ...jest.requireActual('../../lib/patient-documents/heic'),
   convertHeicToJpeg: jest.fn(),

@@ -39,6 +39,7 @@ import { DateField } from '@/components/ui/date-field';
 import { SectionHeader } from '@/components/ui/section-header';
 import { FormField } from '@/components/shared/form-field';
 import { cn } from '@/lib/utils';
+import { PhotoSeriesSection } from '@/components/patient-photo-series/photo-series-section';
 import { DocumentViewerDialog } from './document-viewer-dialog';
 import { ToothChipsInput } from './tooth-chips-input';
 import { VoidDocumentModal } from './void-document-modal';
@@ -78,6 +79,7 @@ const copy = {
   uploadError: 'No pudimos subir el archivo.',
   storageBusy: 'El almacén de archivos no responde o hay muchas subidas en curso. Inténtalo de nuevo en unos minutos.',
   fileFor: (name: string) => ` ${name}`,
+  listHeading: 'Todos los documentos',
   filtersLabel: 'Filtrar documentos',
   allCategories: 'Todas las categorías',
   tooth: 'Diente',
@@ -240,8 +242,14 @@ export function PatientDocumentsTab({
   /** El `AbortController` de cada subida en curso, para «Cancelar» (QA D2). */
   const uploadControllers = useRef(new Map<string, AbortController>());
 
-  const pending = queue.some((item) => item.status !== 'done');
-  const inFlight = queue.some((item) => item.status === 'uploading' || item.status === 'waiting');
+  // DX-444: las fotos que se suben desde una serie retienen el panel igual que la cola.
+  const [seriesPending, setSeriesPending] = useState(false);
+  /** Sube al anular un documento: una toma de una serie puede volver a faltar. */
+  const [seriesRefresh, setSeriesRefresh] = useState(0);
+
+  const pending = seriesPending || queue.some((item) => item.status !== 'done');
+  const inFlight =
+    seriesPending || queue.some((item) => item.status === 'uploading' || item.status === 'waiting');
 
   useEffect(() => {
     onPendingChange?.(pending);
@@ -333,6 +341,10 @@ export function PatientDocumentsTab({
     return (!category || doc.category === category) && (!tooth || doc.toothNumbers.includes(tooth));
   }
 
+  function addToList(doc: PatientDocument) {
+    if (matchesFilters(doc)) setDocs((prev) => [doc, ...prev.filter((d) => d.id !== doc.id)]);
+  }
+
   async function upload(item: QueueItem) {
     if (item.teethInvalid) return;
     const name = item.file.name;
@@ -362,7 +374,7 @@ export function PatientDocumentsTab({
       });
       updateItem(item.key, { status: 'done', progress: 1 });
       setAnnouncement(copy.announceDone(name));
-      if (matchesFilters(doc)) setDocs((prev) => [doc, ...prev.filter((d) => d.id !== doc.id)]);
+      addToList(doc);
     } catch (err) {
       if (controller.signal.aborted) {
         // «Cancelar» (QA D2): la fila vuelve a estar lista, sin error.
@@ -794,7 +806,17 @@ export function PatientDocumentsTab({
         </section>
       ) : null}
 
+      <PhotoSeriesSection
+        token={token}
+        patientId={patientId}
+        clock={clock}
+        refreshKey={seriesRefresh}
+        onDocumentUploaded={addToList}
+        onPendingChange={setSeriesPending}
+      />
+
       <div className="flex flex-col gap-3">
+        <h3 className="t-title text-ink">{copy.listHeading}</h3>
         {/* Sin documentos no hay nada que filtrar: los filtros salen con el primero. */}
         {docs.length > 0 || filtered ? (
           <div
@@ -880,7 +902,10 @@ export function PatientDocumentsTab({
           }}
           token={token}
           document={voiding}
-          onVoided={(updated) => setDocs((prev) => prev.map((d) => (d.id === updated.id ? updated : d)))}
+          onVoided={(updated) => {
+            setDocs((prev) => prev.map((d) => (d.id === updated.id ? updated : d)));
+            setSeriesRefresh((k) => k + 1);
+          }}
         />
       ) : null}
     </div>
