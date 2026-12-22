@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { ProfileView } from './profile-view';
 
 jest.mock('../../lib/me/me-api', () => ({
@@ -19,6 +19,19 @@ describe('ProfileView', () => {
   beforeEach(() => {
     (getMe as jest.Mock).mockResolvedValue(profile);
     (updateName as jest.Mock).mockResolvedValue({ ...profile, fullName: 'Ana G. Nueva' });
+  });
+
+  it('DX-589: mientras carga, ya están las secciones y las etiquetas del perfil (nada baja al llegar los datos)', async () => {
+    render(<ProfileView token="T" />);
+    const loading = screen.getByRole('status', { name: 'Cargando perfil…' });
+    for (const name of ['Tu cuenta', 'Nombre']) {
+      expect(within(loading).getByRole('heading', { name })).toBeInTheDocument();
+    }
+    for (const label of ['Correo electrónico', 'Clínica', 'Rol']) {
+      expect(within(loading).getByText(label)).toBeInTheDocument();
+    }
+    expect(await screen.findByDisplayValue('Ana Gómez')).toBeInTheDocument();
+    expect(loading).not.toBeInTheDocument();
   });
 
   it('shows name, email and clinic/role once loaded', async () => {

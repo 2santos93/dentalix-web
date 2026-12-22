@@ -81,3 +81,50 @@ test('cambiar la contraseña en /settings/profile cierra las otras sesiones y el
   await loginAs(page, origin, clinic.email, NEW_PASSWORD);
   await expect(page.getByRole('heading', { name: 'Pacientes' })).toBeVisible({ timeout: 15_000 });
 });
+
+// DX-589: «Seguridad» se pinta antes de que llegue `/me`. Si la carga ocupa
+// menos que el perfil, el botón baja bajo el puntero y el clic cae en vacío.
+for (const viewport of [
+  { width: 1280, height: 720 },
+  { width: 390, height: 844 },
+]) {
+  test(`${viewport.width}: «Cambiar contraseña» no se mueve cuando termina de cargar el perfil`, async ({
+    page,
+    playwright,
+  }) => {
+    await page.setViewportSize(viewport);
+    const suffix = randomUUID().slice(0, 8);
+    const email = `quieto.${suffix}@example.com`;
+    const api = await playwright.request.newContext();
+    const { origin } = await registerClinicViaApi(api, {
+      subdomain: `quieto-${suffix}`,
+      clinicName: `Clínica Quieta ${suffix}`,
+      fullName: 'Dueña Quieta',
+      email,
+      password: OLD_PASSWORD,
+    });
+    await api.dispose();
+    await loginAs(page, origin, email, OLD_PASSWORD);
+
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(/\/me$/, async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.goto(`${origin}/settings/profile`);
+    const loading = page.getByRole('status', { name: 'Cargando perfil…' });
+    const button = page.getByRole('button', { name: 'Cambiar contraseña' });
+    await expect(loading).toBeVisible({ timeout: 15_000 });
+    await expect(button).toBeVisible();
+    const before = (await button.boundingBox())!;
+    release();
+    await expect(page.getByLabel('Nombre completo')).toBeVisible({ timeout: 15_000 });
+    await expect(loading).toBeHidden();
+    const after = (await button.boundingBox())!;
+    // Menos de medio botón: el clic apuntado antes de cargar sigue acertando.
+    expect(Math.abs(after.y - before.y)).toBeLessThanOrEqual(8);
+  });
+}
