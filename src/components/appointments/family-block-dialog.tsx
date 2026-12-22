@@ -256,7 +256,12 @@ export function FamilyBlockDialog({
   const anchorClock = anchor && clockState.status === 'ready' ? clockState.clock : null;
   return (
     <Dialog open onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl" fullScreenOnMobile onCloseAutoFocus={onCloseAutoFocus}>
+      <DialogContent
+        // `anywhere` y no `break-words`: un nombre largo sin espacios desbordaba a 320 px.
+        className="max-w-2xl [overflow-wrap:anywhere]"
+        fullScreenOnMobile
+        onCloseAutoFocus={onCloseAutoFocus}
+      >
         <DialogHeader>
           <DialogTitle>{anchor ? copy.titleFromAppointment : copy.titleFromPatient}</DialogTitle>
           <DialogDescription>
@@ -537,7 +542,7 @@ function FamilyBlockForm({
               return (
                 <li key={c.id} data-testid="family-candidate" className="flex min-w-0 flex-col gap-2 px-3 py-2">
                   <Checkbox
-                    label={<span className="break-words">{c.name}</span>}
+                    label={<span className="[overflow-wrap:anywhere]">{c.name}</span>}
                     description={c.detail ?? undefined}
                     checked={on}
                     disabled={!on && chosen.length >= max}
@@ -551,7 +556,7 @@ function FamilyBlockForm({
                       htmlFor={fieldId}
                       label={copy.type(c.name)}
                       error={submitted && !typeIdOf(c) ? copy.typeRequired : null}
-                      className="pl-6 pointer-coarse:pl-7"
+                      className="min-w-0 pl-6 pointer-coarse:pl-7"
                     >
                       <NativeSelect
                         id={fieldId}
@@ -612,7 +617,7 @@ function FamilyBlockForm({
               return (
                 <Checkbox
                   key={p.userId}
-                  label={<span className="break-words">{p.fullName}</span>}
+                  label={<span className="[overflow-wrap:anywhere]">{p.fullName}</span>}
                   checked={on}
                   disabled={!on && providerIds.length >= FAMILY_BLOCK_MAX_PROVIDERS}
                   onChange={(e) => {
@@ -797,7 +802,7 @@ function OptionSection({
                     </span>
                     <ul className="flex flex-col gap-0.5 text-xs text-muted">
                       {option.slots.map((slot) => (
-                        <li key={slot.patientId} className="break-words tabular-nums">
+                        <li key={slot.patientId} className="[overflow-wrap:anywhere] tabular-nums">
                           {[
                             nameOf(slot.patientId),
                             sedeTimeRange(slot.start, slot.end, clock),

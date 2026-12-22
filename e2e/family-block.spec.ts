@@ -79,7 +79,9 @@ async function newClinic(request: APIRequestContext, tag: string): Promise<Clini
     durationMinutes: 30,
     color: '#7C3AED',
   });
-  const lastName = `Rojas${suffix}`.slice(0, 30);
+  // Un apellido ancho y sin espacios, siempre el mismo: con uno al azar, el
+  // desborde a 320 px salía unas veces sí y otras no.
+  const lastName = `Rojas${'W'.repeat(25)}`;
   const patient = (firstName: string, birthDate: string, surname = lastName) =>
     apiPost<{ id: string }>(request, session, '/patients', {
       firstName,
