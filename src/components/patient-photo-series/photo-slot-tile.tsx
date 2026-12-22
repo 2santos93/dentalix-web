@@ -26,7 +26,7 @@ const copy = {
   converting: 'Convirtiendo…',
   waiting: 'En espera…',
   linking: 'Guardando…',
-  uploading: (percent: number) => `Subiendo, ${percent} %`,
+  uploading: 'Subiendo…',
   progress: (label: string) => `Progreso de subida de ${label}`,
 };
 
@@ -121,7 +121,7 @@ function phaseText(upload: SlotUpload): string {
   if (upload.phase === 'converting') return copy.converting;
   if (upload.phase === 'waiting') return copy.waiting;
   if (upload.phase === 'linking') return copy.linking;
-  return copy.uploading(Math.round(upload.progress * 100));
+  return copy.uploading;
 }
 
 /**
@@ -154,7 +154,7 @@ export function PhotoSlotTile({
 
   let frame: React.ReactNode;
   if (upload && busy) {
-    const percent = upload.phase === 'linking' ? 100 : Math.round(upload.progress * 100);
+    const progress = upload.phase === 'linking' ? 1 : upload.progress;
     frame = (
       <div className="flex size-full flex-col items-center justify-center gap-2 px-3">
         <span className="text-center text-xs text-muted tabular-nums">{phaseText(upload)}</span>
@@ -162,13 +162,13 @@ export function PhotoSlotTile({
           role="progressbar"
           aria-label={copy.progress(slot.label)}
           aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={percent}
+          aria-valuemax={1}
+          aria-valuenow={progress}
           className="h-2 w-full overflow-hidden rounded-full bg-border-subtle"
         >
           <div
             className="h-full rounded-full bg-primary transition-[width] duration-200 motion-reduce:transition-none"
-            style={{ width: `${percent}%` }}
+            style={{ width: `${progress * 100}%` }}
           />
         </div>
       </div>
