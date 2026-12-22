@@ -1,6 +1,7 @@
 'use client';
 import * as React from 'react';
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Camera, ChevronDown, Plus } from 'lucide-react';
 import { ApiError } from '@/lib/api/api-error';
 import { apiErrorMessage } from '@/lib/api/error-message';
@@ -11,7 +12,6 @@ import { sedeToday } from '@/lib/locations/use-sede-time-zone';
 import { convertHeicToJpeg, HEIC_CONVERSION_ERROR, HeicConversionError, isHeicFile } from '@/lib/patient-documents/heic';
 import { createLimiter } from '@/lib/patient-documents/limit';
 import {
-  getPatientDocumentUrl,
   isImageDocument,
   uploadPatientDocument,
   validatePatientDocumentFile,
@@ -24,11 +24,11 @@ import {
   listPhotoSeries,
   mergeSlot,
   PHOTO_SERIES_TEMPLATE_LABELS,
+  previousSlotPhoto,
   type PhotoSeries,
   type PhotoSeriesSlot,
 } from '@/lib/patient-photo-series/photo-series-api';
 import { AsyncSection } from '@/components/shared/async-section';
-import { SignedFileViewerDialog } from '@/components/shared/signed-file-viewer-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { SectionHeader } from '@/components/ui/section-header';
@@ -36,6 +36,12 @@ import { StatusBadge } from '@/components/ui/status-badge';
 import { cn } from '@/lib/utils';
 import { NewPhotoSeriesModal, VoidPhotoSeriesModal } from './photo-series-modals';
 import { PhotoSlotTile, type SlotUpload } from './photo-slot-tile';
+
+// DX-008-bis: el visor de imágenes, solo al abrir una foto.
+const ImageViewerDialog = dynamic(
+  () => import('@/components/image-viewer/image-viewer-dialog').then((m) => m.ImageViewerDialog),
+  { ssr: false },
+);
 
 const copy = {
   heading: 'Series fotográficas',
@@ -243,10 +249,9 @@ export function PhotoSeriesSection({
   }
 
   const viewingDocumentId = viewing?.slot.photo?.documentId ?? null;
-  const loadViewingUrl = useCallback(
-    () => getPatientDocumentUrl(token, patientId, viewingDocumentId ?? '', 'inline'),
-    [token, patientId, viewingDocumentId],
-  );
+  const previous = viewing ? previousSlotPhoto(series ?? [], viewing.series, viewing.slot.position) : null;
+  const slotCaption = (s: PhotoSeries) =>
+    `${sedeCivilDate(s.takenOn, clock?.fmt ?? null)} · ${PHOTO_SERIES_TEMPLATE_LABELS[s.template]}`;
 
   const createButton = canWrite ? (
     <Button type="button" variant="secondary" disabled={!today} onClick={() => setCreating(true)}>
@@ -398,16 +403,21 @@ export function PhotoSeriesSection({
         />
       ) : null}
       {viewing && viewingDocumentId ? (
-        <SignedFileViewerDialog
+        <ImageViewerDialog
           key={viewingDocumentId}
           open
           onOpenChange={(next) => {
             if (!next) setViewing(null);
           }}
-          name={viewing.slot.label}
-          description={`${PHOTO_SERIES_TEMPLATE_LABELS[viewing.series.template]} · ${sedeCivilDate(viewing.series.takenOn, clock?.fmt ?? null)}`}
-          image
-          loadUrl={loadViewingUrl}
+          token={token}
+          patientId={patientId}
+          image={{ documentId: viewingDocumentId, title: viewing.slot.label, caption: slotCaption(viewing.series) }}
+          previous={
+            previous
+              ? { documentId: previous.documentId, title: viewing.slot.label, caption: slotCaption(previous.series) }
+              : null
+          }
+          fmt={clock?.fmt ?? null}
         />
       ) : null}
     </section>

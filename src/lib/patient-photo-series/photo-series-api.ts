@@ -56,6 +56,24 @@ export function mergeSlot(current: PhotoSeries, fresh: PhotoSeries, position: nu
   return { ...current, slots, completed: slots.filter(isSlotFilled).length };
 }
 
+/**
+ * La foto de la misma toma en la serie anterior con la misma plantilla, o null.
+ * `all` viene de la API: la más reciente primero.
+ */
+export function previousSlotPhoto(
+  all: PhotoSeries[],
+  current: PhotoSeries,
+  position: number,
+): { documentId: string; series: PhotoSeries } | null {
+  const older = all.slice(all.findIndex((s) => s.id === current.id) + 1);
+  for (const series of older) {
+    if (series.voidedAt !== null || series.template !== current.template) continue;
+    const slot = series.slots.find((s) => s.position === position);
+    if (slot?.photo?.inlineViewable && isSlotFilled(slot)) return { documentId: slot.photo.documentId, series };
+  }
+  return null;
+}
+
 function seriesPath(patientId: string, suffix = ''): string {
   return `/patients/${encodeURIComponent(patientId)}/photo-series${suffix}`;
 }

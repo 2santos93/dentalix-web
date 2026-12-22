@@ -9,6 +9,7 @@ import { makeDocument } from '@/lib/test/patient-documents';
 jest.mock('../../lib/patient-documents/patient-documents-api', () => ({
   ...jest.requireActual('../../lib/patient-documents/patient-documents-api'),
   getPatientDocumentUrl: jest.fn(),
+  listPatientDocuments: jest.fn(() => Promise.resolve([])),
 }));
 jest.mock('../../lib/hooks/use-media-query', () => ({ useMediaQuery: jest.fn() }));
 
@@ -17,7 +18,7 @@ const mockedWide = useMediaQuery as jest.MockedFunction<typeof useMediaQuery>;
 const URL_INLINE = 'http://localhost:3000/api/v1/files/signed?k=1';
 
 function renderViewer(doc = makeDocument()) {
-  return render(<DocumentViewerDialog open onOpenChange={jest.fn()} token="T" document={doc} />);
+  return render(<DocumentViewerDialog open onOpenChange={jest.fn()} token="T" document={doc} fmt={null} />);
 }
 
 describe('DocumentViewerDialog (DX-151)', () => {
@@ -26,12 +27,12 @@ describe('DocumentViewerDialog (DX-151)', () => {
     mockedWide.mockReset().mockReturnValue(true);
   });
 
-  it('imagen: <img> sin referrer y «Abrir en otra pestaña»', async () => {
+  it('imagen: <img> sin referrer en el visor con zoom (DX-008-bis)', async () => {
     renderViewer(makeDocument({ originalName: 'sonrisa.jpg', mimeType: 'image/jpeg', category: 'PHOTO' }));
     const img = await screen.findByRole('img', { name: 'sonrisa.jpg' });
     expect(img).toHaveAttribute('src', URL_INLINE);
     expect(img).toHaveAttribute('referrerpolicy', 'no-referrer');
-    expect(screen.getByRole('link', { name: /^Abrir en otra pestaña/ })).toHaveAttribute('href', URL_INLINE);
+    expect(screen.getByRole('button', { name: 'Acercar' })).toBeInTheDocument();
     expect(mockedUrl).toHaveBeenCalledWith('T', 'p1', 'doc-1', 'inline');
   });
 

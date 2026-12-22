@@ -891,6 +891,7 @@ export function PatientDocumentsTab({
           }}
           token={token}
           document={viewing}
+          fmt={fmt}
         />
       ) : null}
       {voiding ? (
