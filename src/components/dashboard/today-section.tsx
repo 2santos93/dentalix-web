@@ -204,7 +204,9 @@ function TodayBody({
       >
         {figures.map((f) => (
           <div key={f.key} className="flex min-w-0 flex-col gap-0.5 px-4 py-3 sm:px-5" title={f.hint}>
-            <dt className="t-overline truncate">{f.label}</dt>
+            <dt className="t-overline truncate" title={f.label}>
+              {f.label}
+            </dt>
             <dd className={cn('t-data text-xl font-semibold text-ink', f.tone)} data-testid={`today-${f.key}`}>
               {n(counts[f.key])}
             </dd>
@@ -277,11 +279,16 @@ function TodayRow({
       <div className="flex min-w-0 flex-col gap-1">
         <Link
           href={`/patients/${appointment.patientId}`}
+          title={name}
           className="w-fit max-w-full truncate text-sm font-medium text-ink after:absolute after:inset-0 hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-primary-text"
         >
           {name}
         </Link>
-        {showProvider && providerLabel ? <span className="truncate text-sm text-muted">{providerLabel}</span> : null}
+        {showProvider && providerLabel ? (
+          <span className="truncate text-sm text-muted" title={providerLabel}>
+            {providerLabel}
+          </span>
+        ) : null}
         {hasFlags ? (
           <span className="flex flex-wrap gap-1.5">
             {alertLines.length > 0 ? (

@@ -56,6 +56,40 @@ const ROLE_LABEL: Record<string, string> = {
   RECEPTION: 'Recepción',
 };
 
+/**
+ * DX-589: la carga ocupa lo mismo que el perfil ya cargado (mismas secciones,
+ * tarjetas y filas). «Seguridad» y «Sesiones» van debajo y se pintan antes: con
+ * un hueco más bajo, sus botones bajaban unos 300 px al llegar `/me` y el clic
+ * caía en vacío.
+ */
+function ProfileSkeleton() {
+  return (
+    <div role="status" aria-label={copy.loading} className="flex flex-col gap-10">
+      <SettingsSection title={copy.accountHeading} description={copy.accountHelp}>
+        <div className="flex flex-col gap-6 rounded-xl border border-border bg-surface p-4 sm:p-6">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+            <Skeleton className="size-16 rounded-full" />
+            <Skeleton className="h-10 w-32 rounded-lg pointer-coarse:h-11" />
+          </div>
+          <DescriptionList columns={2}>
+            {[copy.emailLabel, copy.clinicLabel, copy.roleLabel].map((label) => (
+              <DescriptionItem key={label} label={label}>
+                <Skeleton className="h-5 w-40 max-w-full" />
+              </DescriptionItem>
+            ))}
+          </DescriptionList>
+        </div>
+      </SettingsSection>
+      <SettingsSection title={copy.nameHeading} description={copy.nameHelp}>
+        <div className="flex flex-col gap-1.5 rounded-xl border border-border bg-surface p-4 sm:p-6">
+          <Skeleton className="h-5 w-32" />
+          <Skeleton className="h-10 w-full rounded-lg pointer-coarse:h-11 sm:max-w-sm" />
+        </div>
+      </SettingsSection>
+    </div>
+  );
+}
+
 interface ProfileViewProps {
   token: string;
 }
@@ -156,14 +190,7 @@ export function ProfileView({ token }: ProfileViewProps) {
     }
   }
 
-  if (loading) {
-    return (
-      <div role="status" aria-label={copy.loading} className="flex flex-col gap-4">
-        <Skeleton className="h-28 w-full rounded-xl" />
-        <Skeleton className="h-24 w-full rounded-xl" />
-      </div>
-    );
-  }
+  if (loading) return <ProfileSkeleton />;
   if (loadError || !profile) {
     return (
       <SectionError

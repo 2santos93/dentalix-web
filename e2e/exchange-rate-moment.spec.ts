@@ -152,9 +152,20 @@ test.describe('Tasa del momento (DX-586)', () => {
   test.describe.configure({ mode: 'serial' });
 
   test.beforeAll(async ({ request }) => {
+    // La clínica manual va primero y con fuente BCV un momento: su «Actualizar
+    // tasa» deja guardada la de hoy. La que guardó el worker al arrancar la API
+    // es la de ayer si el shard cruzó la medianoche de Caracas (DX-589). No se
+    // hace con la clínica BCV: su turno de 5 min lo gasta la primera prueba.
+    manual = await venezuelanClinic(request, 'man', async (session) => {
+      await apiPut(request, session, '/exchange/settings', { source: 'BCV' });
+      const { refresh } = await apiPost<{ refresh: { ok: boolean } }>(request, session, '/exchange/refresh', {});
+      expect(refresh.ok, 'el BCV falso no dio la tasa').toBe(true);
+      await apiPut(request, session, '/exchange/settings', { source: 'MANUAL' });
+      // La primera del día: rige desde el inicio del día.
+      await apiPost(request, session, '/exchange/manual-rates', { date: TODAY, currency: 'VES', rate: 36.5 });
+    });
     bcv = await venezuelanClinic(request, 'bcv', async (session) => {
       await apiPut(request, session, '/exchange/settings', { source: 'BCV' });
-      // La tasa del BCV falso la guarda el worker de la API al arrancar.
       await expect
         .poll(
           async () => {
@@ -166,11 +177,6 @@ test.describe('Tasa del momento (DX-586)', () => {
           { message: 'la API no tiene la tasa del BCV falso de hoy', timeout: 60_000 },
         )
         .toBe(TODAY);
-    });
-    manual = await venezuelanClinic(request, 'man', async (session) => {
-      await apiPut(request, session, '/exchange/settings', { source: 'MANUAL' });
-      // La primera del día: rige desde el inicio del día.
-      await apiPost(request, session, '/exchange/manual-rates', { date: TODAY, currency: 'VES', rate: 36.5 });
     });
   });
 
