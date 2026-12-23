@@ -2,8 +2,8 @@ import { render, screen } from '@testing-library/react';
 import { REPORT_TABS, ReportsTabs, reportTabsFor, resolveReportTab } from './reports-tabs';
 
 describe('pestañas de Reportes por rol (DX-423, DX-399, DX-558, DX-567, DX-304, DX-275)', () => {
-  it('ADMIN ve las dieciséis (DX-171: + «Satisfacción»); DENTIST «Producción por procedimiento», «Presupuestos», «Previsión», «Profesionales», «Inasistencias» y «Tiempos»; RECEPTION solo «Cobrado sin imputar»; el resto, la primera (su 403)', () => {
-    expect(reportTabsFor('ADMIN').map((t) => t.key)).toEqual(['comparar-sedes', 'rentabilidad', 'produccion', 'presupuestos', 'prevision', 'profesionales', 'inasistencias', 'tiempos', 'cartera', 'captacion', 'retencion', 'sin-imputar', 'retratamientos', 'huecos-recuperados', 'ocupacion-sillones', 'enlaces-paciente', 'satisfaccion']);
+  it('ADMIN ve todas (DX-391: + «Recall»); DENTIST «Producción por procedimiento», «Presupuestos», «Previsión», «Profesionales», «Inasistencias» y «Tiempos»; RECEPTION solo «Cobrado sin imputar»; el resto, la primera (su 403)', () => {
+    expect(reportTabsFor('ADMIN').map((t) => t.key)).toEqual(['comparar-sedes', 'rentabilidad', 'produccion', 'presupuestos', 'prevision', 'profesionales', 'inasistencias', 'tiempos', 'cartera', 'captacion', 'retencion', 'recall', 'sin-imputar', 'retratamientos', 'huecos-recuperados', 'ocupacion-sillones', 'enlaces-paciente', 'satisfaccion']);
     expect(reportTabsFor('DENTIST').map((t) => t.key)).toEqual(['produccion', 'presupuestos', 'prevision', 'profesionales', 'inasistencias', 'tiempos']);
     expect(reportTabsFor('RECEPTION').map((t) => t.key)).toEqual(['sin-imputar']);
     expect(reportTabsFor('ASSISTANT').map((t) => t.key)).toEqual(['comparar-sedes']);
@@ -72,6 +72,8 @@ describe('pestañas de Reportes por rol (DX-423, DX-399, DX-558, DX-567, DX-304,
     expect(resolveReportTab('tiempos', reportTabsFor('RECEPTION'))).toBe('sin-imputar');
     expect(resolveReportTab('tiempos', reportTabsFor('RECEPTION', ['FINANCIAL_REPORTS_VIEW']))).toBe('comparar-sedes');
     expect(resolveReportTab('tiempos', reportTabsFor('ASSISTANT'))).toBe('comparar-sedes');
+    expect(resolveReportTab('recall', reportTabsFor('ADMIN'))).toBe('recall');
+    expect(resolveReportTab('recall', reportTabsFor('RECEPTION', ['FINANCIAL_REPORTS_VIEW']))).toBe('comparar-sedes');
     expect(resolveReportTab('otra')).toBe(REPORT_TABS[0].key);
   });
 

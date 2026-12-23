@@ -645,6 +645,20 @@
       ],
       "permissions": []
     },
+    "GET /recall/funnel": {
+      "kind": "roles",
+      "roles": [
+        "ADMIN"
+      ],
+      "permissions": []
+    },
+    "GET /recall/funnel.csv": {
+      "kind": "roles",
+      "roles": [
+        "ADMIN"
+      ],
+      "permissions": []
+    },
     "GET /receivables/aging": {
       "kind": "roles",
       "roles": [

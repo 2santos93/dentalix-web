@@ -12436,7 +12436,7 @@ export interface paths {
         get?: never;
         /**
          * Reemplaza los intentos de recall de una sede
-         * @description Días de ocultación (1–90) y tope de intentos (1–10). Se aplican al instante en la lista (se evalúan al leer). Queda en la auditoría (RECALL_SETTINGS_UPDATED) con el antes y el después, en esa sede; guardar lo mismo no deja evento.
+         * @description Días de ocultación (1–90), tope de intentos (1–10) y, si se envía, la meta del embudo de recall (1–100 %; null la quita). Se aplican al instante en la lista (se evalúan al leer). Queda en la auditoría (RECALL_SETTINGS_UPDATED) con el antes y el después, en esa sede; guardar lo mismo no deja evento.
          */
         put: operations["RecallSettingsController_replace"];
         post?: never;
@@ -12499,6 +12499,46 @@ export interface paths {
          * @description Rigen para los pacientes cuya sede (la de su última visita o la del recall) es esta. Por email a quien prefiere email; a quien prefiere WhatsApp, una tarea para recepción en la lista de recall. Se detienen con una cita futura de ese tipo, un «Rechaza», el recall desactivado o en pausa y el paciente archivado. Una etapa que venció hace más de 7 días no sale. Queda en la auditoría (RECALL_NOTICE_SETTINGS_UPDATED) con el antes y el después.
          */
         put: operations["RecallNoticeSettingsController_replace"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recall/funnel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Embudo de recall: vencidos, contactados, reservados y atendidos
+         * @description De los controles que VENCIERON en el período (y ya llegaron en la sede del paciente), cuántos se contactaron, reservaron y vinieron, y la tasa de prerreserva. Cada vencimiento cuenta lo ocurrido entre el control que lo abrió y el siguiente. Contactado: un intento o un aviso automático. Reservado: una cita no cancelada del tipo enlazado al recall (cualquiera si no tiene). Atendido: esa cita, completada. Fuera: recalls inactivos o en pausa y pacientes archivados. Los controles hechos antes de esta versión no dejaron historia y no cuentan. Solo ADMIN; un miembro restringido (DX-089) solo ve sus sedes. Sin datos de pacientes.
+         */
+        get: operations["RecallFunnelController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recall/funnel.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Embudo de recall en CSV (mismos filtros, auditado)
+         * @description De los controles que VENCIERON en el período (y ya llegaron en la sede del paciente), cuántos se contactaron, reservaron y vinieron, y la tasa de prerreserva. Cada vencimiento cuenta lo ocurrido entre el control que lo abrió y el siguiente. Contactado: un intento o un aviso automático. Reservado: una cita no cancelada del tipo enlazado al recall (cualquiera si no tiene). Atendido: esa cita, completada. Fuera: recalls inactivos o en pausa y pacientes archivados. Los controles hechos antes de esta versión no dejaron historia y no cuentan. Solo ADMIN; un miembro restringido (DX-089) solo ve sus sedes. Sin datos de pacientes. Solo agregados: el total, una fila por tipo y una por profesional. UTF-8 con BOM; celdas protegidas contra fórmulas. Cada descarga queda en auditoría (EXPORT).
+         */
+        get: operations["RecallFunnelController_csv"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -37920,6 +37960,8 @@ export interface components {
              * @example 3
              */
             maxAttempts: number;
+            /** @description DX-391: meta del embudo de recall (% de vencidos con cita, 1–100); null = sin meta */
+            bookingGoalPercent: number | null;
             /**
              * Format: date-time
              * @description null = sin configurar (valores por defecto)
@@ -37937,6 +37979,11 @@ export interface components {
              * @example 3
              */
             maxAttempts: number;
+            /**
+             * @description DX-391: meta del embudo, % de los vencidos con cita. Sin enviarla se conserva la que haya; null la quita.
+             * @example 70
+             */
+            bookingGoalPercent?: number | null;
         };
         RecallPhoneReviewClearedDto: {
             /** Format: uuid */
@@ -38020,6 +38067,101 @@ export interface components {
              * @example 19
              */
             sendUntilHour: number;
+        };
+        RecallFunnelMetricsDto: {
+            /** @description Controles que vencieron en el período */
+            due: number;
+            /** @description Con al menos un intento de contacto o un aviso automático en el ciclo */
+            contacted: number;
+            /** @description Con una cita no cancelada en el ciclo */
+            booked: number;
+            /** @description De los reservados, los que no consta que se contactaran (pidieron cita solos o la dejaron agendada) */
+            bookedWithoutContact: number;
+            /** @description Con una cita atendida en el ciclo */
+            attended: number;
+            /** @description Con la cita creada antes del día del vencimiento */
+            prebooked: number;
+            /** @description Contactados ÷ vencidos, de 0 a 1; null sin vencidos */
+            contactRate: number | null;
+            /** @description Reservados ÷ vencidos, de 0 a 1; null sin vencidos */
+            bookingRate: number | null;
+            /** @description Atendidos ÷ vencidos, de 0 a 1; null sin vencidos */
+            attendanceRate: number | null;
+            /** @description Tasa de prerreserva: reservados antes de vencer ÷ vencidos, de 0 a 1; null sin vencidos */
+            prebookingRate: number | null;
+        };
+        RecallFunnelByTypeDto: {
+            /** @description Controles que vencieron en el período */
+            due: number;
+            /** @description Con al menos un intento de contacto o un aviso automático en el ciclo */
+            contacted: number;
+            /** @description Con una cita no cancelada en el ciclo */
+            booked: number;
+            /** @description De los reservados, los que no consta que se contactaran (pidieron cita solos o la dejaron agendada) */
+            bookedWithoutContact: number;
+            /** @description Con una cita atendida en el ciclo */
+            attended: number;
+            /** @description Con la cita creada antes del día del vencimiento */
+            prebooked: number;
+            /** @description Contactados ÷ vencidos, de 0 a 1; null sin vencidos */
+            contactRate: number | null;
+            /** @description Reservados ÷ vencidos, de 0 a 1; null sin vencidos */
+            bookingRate: number | null;
+            /** @description Atendidos ÷ vencidos, de 0 a 1; null sin vencidos */
+            attendanceRate: number | null;
+            /** @description Tasa de prerreserva: reservados antes de vencer ÷ vencidos, de 0 a 1; null sin vencidos */
+            prebookingRate: number | null;
+            /** Format: uuid */
+            recallTypeId: string;
+            /** @example Limpieza */
+            recallTypeName: string;
+        };
+        RecallFunnelByProviderDto: {
+            /** @description Controles que vencieron en el período */
+            due: number;
+            /** @description Con al menos un intento de contacto o un aviso automático en el ciclo */
+            contacted: number;
+            /** @description Con una cita no cancelada en el ciclo */
+            booked: number;
+            /** @description De los reservados, los que no consta que se contactaran (pidieron cita solos o la dejaron agendada) */
+            bookedWithoutContact: number;
+            /** @description Con una cita atendida en el ciclo */
+            attended: number;
+            /** @description Con la cita creada antes del día del vencimiento */
+            prebooked: number;
+            /** @description Contactados ÷ vencidos, de 0 a 1; null sin vencidos */
+            contactRate: number | null;
+            /** @description Reservados ÷ vencidos, de 0 a 1; null sin vencidos */
+            bookingRate: number | null;
+            /** @description Atendidos ÷ vencidos, de 0 a 1; null sin vencidos */
+            attendanceRate: number | null;
+            /** @description Tasa de prerreserva: reservados antes de vencer ÷ vencidos, de 0 a 1; null sin vencidos */
+            prebookingRate: number | null;
+            /**
+             * Format: uuid
+             * @description null = el paciente no tenía ninguna visita atendida antes
+             */
+            providerId: string | null;
+            providerName: string | null;
+        };
+        RecallFunnelReportDto: {
+            /** @example 2026-10-01 */
+            from: string;
+            /** @example 2026-10-31 */
+            to: string;
+            /** Format: uuid */
+            locationId: string | null;
+            /** Format: uuid */
+            recallTypeId: string | null;
+            /** Format: uuid */
+            providerId: string | null;
+            /** @description El usuario solo ve algunas sedes: los totales son de ellas */
+            restrictedToLocations: boolean;
+            /** @description Meta de reservados (% de los vencidos, 1–100) de la sede o la que comparten todas las del informe; null sin meta o con metas distintas */
+            bookingGoalPercent: number | null;
+            totals: components["schemas"]["RecallFunnelMetricsDto"];
+            byType: components["schemas"]["RecallFunnelByTypeDto"][];
+            byProvider: components["schemas"]["RecallFunnelByProviderDto"][];
         };
         /** @enum {string} */
         WorkQueueKey: "STAFF_TASKS" | "CLOSING_QUEUE" | "PAYMENT_REPORTS" | "ANAMNESIS_REVIEW" | "POST_OP_CHECKS" | "LEADS_UNCONTACTED" | "QUOTE_FOLLOW_UP" | "ACCEPTED_UNSCHEDULED" | "WAITLIST" | "RECALL" | "RECEIVABLES" | "LOW_STOCK";
@@ -72075,7 +72217,7 @@ export interface operations {
                     "application/json": components["schemas"]["LocationRecallSettingsDto"];
                 };
             };
-            /** @description Días de 1 a 90 o tope de 1 a 10 (mensaje en español); identificador de sede no válido */
+            /** @description Días de 1 a 90, tope de 1 a 10 o meta de 1 a 100 (mensaje en español); identificador de sede no válido */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -72205,6 +72347,95 @@ export interface operations {
             };
             /** @description LOCATION_TIMEZONE_REQUIRED: la sede no tiene zona horaria (no hay franja) */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RecallFunnelController_get: {
+        parameters: {
+            query: {
+                /** @description Primer día (AAAA-MM-DD) del VENCIMIENTO del recall. Como mucho 366 días; las dos fechas entre 2000-01-01 y 2100-12-31. */
+                from: string;
+                /** @description Último día (inclusive). Los que aún no vencen en la sede del paciente no cuentan. */
+                to: string;
+                /** @description Solo esta sede (403 si no es de las del usuario o no es de la clínica: la misma respuesta). Sin él, todas las que ve. */
+                locationId?: string;
+                /** @description Solo este tipo de recall. Uno de otra clínica da un informe vacío. */
+                typeId?: string;
+                /** @description Solo los pacientes cuya última visita antes del ciclo fue con este profesional (usuario). Uno de otra clínica da un informe vacío. */
+                providerId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecallFunnelReportDto"];
+                };
+            };
+            /** @description Período inválido o de más de 366 días */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Solo la administración ve el embudo de recall. / sede fuera de las del usuario */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RecallFunnelController_csv: {
+        parameters: {
+            query: {
+                /** @description Primer día (AAAA-MM-DD) del VENCIMIENTO del recall. Como mucho 366 días; las dos fechas entre 2000-01-01 y 2100-12-31. */
+                from: string;
+                /** @description Último día (inclusive). Los que aún no vencen en la sede del paciente no cuentan. */
+                to: string;
+                /** @description Solo esta sede (403 si no es de las del usuario o no es de la clínica: la misma respuesta). Sin él, todas las que ve. */
+                locationId?: string;
+                /** @description Solo este tipo de recall. Uno de otra clínica da un informe vacío. */
+                typeId?: string;
+                /** @description Solo los pacientes cuya última visita antes del ciclo fue con este profesional (usuario). Uno de otra clínica da un informe vacío. */
+                providerId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Fichero CSV */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            /** @description Período inválido o de más de 366 días */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Solo la administración ve el embudo de recall. / sede fuera de las del usuario */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

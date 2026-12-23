@@ -28,6 +28,8 @@ import { getOnlinePendingCount } from '@/lib/online-booking/online-booking-api';
 import { getTokenRole } from '@/lib/auth/token-role';
 import { getMaintenanceDue } from '@/lib/equipment/equipment-api';
 import { maintenanceDueFixture } from '@/lib/test/equipment';
+import { getRecallFunnel } from '@/lib/recall/recall-funnel-api';
+import { recallFunnelFixture } from '@/lib/test/recall-funnel';
 
 // jest.mock no reescribe alias: rutas relativas (convención del repo).
 jest.mock('../../lib/dashboard/dashboard-api', () => ({ getDashboard: jest.fn() }));
@@ -44,6 +46,11 @@ jest.mock('../../lib/work-queues/work-queues-api', () => ({
 jest.mock('../../lib/equipment/equipment-api', () => ({
   ...jest.requireActual('../../lib/equipment/equipment-api'),
   getMaintenanceDue: jest.fn(),
+}));
+// DX-391: el embudo de recall del mes (solo ADMIN).
+jest.mock('../../lib/recall/recall-funnel-api', () => ({
+  ...jest.requireActual('../../lib/recall/recall-funnel-api'),
+  getRecallFunnel: jest.fn(),
 }));
 jest.mock('../../lib/cash-sessions/cash-sessions-api', () => ({ getCurrentCashSession: jest.fn() }));
 // DX-016: las solicitudes de la reserva online por revisar (fuera de /work-queues).
@@ -81,6 +88,7 @@ const m = {
   workQueues: jest.mocked(getWorkQueuesSummary),
   equipmentDue: jest.mocked(getMaintenanceDue),
   onlineCount: jest.mocked(getOnlinePendingCount),
+  recallFunnel: jest.mocked(getRecallFunnel),
 };
 
 /** Lo que devuelve la API por rol (WORK_QUEUE_ROLES): la API reparte, la web pinta. */
@@ -325,6 +333,7 @@ beforeEach(() => {
   m.workQueues.mockImplementation(async (token, keys) => queuesFor(token, keys));
   m.onlineCount.mockResolvedValue(1);
   m.receivables.mockResolvedValue(receivables);
+  m.recallFunnel.mockResolvedValue(recallFunnelFixture());
   m.equipmentDue.mockResolvedValue({
     generatedAt: FROZEN_NOW.toISOString(),
     items: [maintenanceDueFixture({ id: 'eq-1', name: 'Unidad dental Sillón 1', chairName: 'Sillón 1' })],
@@ -554,6 +563,34 @@ describe('Inicio · ADMIN', () => {
     expect(within(table).getByText('Sede Norte')).toBeInTheDocument();
   });
 
+  it('Recall del mes (DX-391): el mes entero de la sede activa, su meta y el enlace al embudo', async () => {
+    setActiveSede('loc-2');
+    render(<DashboardView token={tokenForRole('ADMIN')} />);
+    const section = await screen.findByRole('region', { name: 'Recall del mes' });
+    expect(await within(section).findByTestId('recall-funnel-due')).toHaveTextContent('Vencidos10');
+    expect(within(section).getByTestId('recall-funnel-goal')).toHaveTextContent(/70\s?%\. Falta 1 reserva\./);
+    expect(m.recallFunnel).toHaveBeenCalledWith(expect.any(String), {
+      from: '2026-08-01',
+      to: '2026-08-31',
+      locationId: 'loc-2',
+    });
+    expect(within(section).getByRole('link', { name: 'Ver el embudo' })).toHaveAttribute(
+      'href',
+      '/reportes?tab=recall&sede=loc-2',
+    );
+  });
+
+  it('Recall del mes: sin vencidos lo dice; si falla, «Reintentar» vuelve a pedir', async () => {
+    m.recallFunnel
+      .mockRejectedValueOnce(new Error('boom'))
+      .mockResolvedValue(recallFunnelFixture({ totals: { ...recallFunnelFixture().totals, due: 0 } }));
+    render(<DashboardView token={tokenForRole('ADMIN')} />);
+    const section = await screen.findByRole('region', { name: 'Recall del mes' });
+    expect(await within(section).findByText('No pudimos cargar el recall del mes.')).toBeInTheDocument();
+    await userEvent.click(within(section).getByRole('button', { name: 'Reintentar' }));
+    expect(await within(section).findByText('Ningún control ha vencido este mes.')).toBeInTheDocument();
+  });
+
   it('Cartera por antigüedad: los cinco tramos por moneda y lo vencido', async () => {
     render(<DashboardView token={tokenForRole('ADMIN')} />);
     const aging = await screen.findByTestId('aging-VES');
@@ -719,6 +756,7 @@ describe('Inicio · RECEPTION', () => {
     expect(m.inventory).not.toHaveBeenCalled();
     expect(m.equipmentDue).not.toHaveBeenCalled();
     expect(screen.queryByRole('region', { name: 'Mantenimientos de equipos' })).not.toBeInTheDocument();
+    expect(m.recallFunnel).not.toHaveBeenCalled();
   });
 });
 

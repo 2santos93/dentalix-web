@@ -119,6 +119,7 @@ const NAV_CONTRACT: Record<string, Contract> = {
     'GET /reports/timing',
     'GET /reports/acquisition',
     'GET /reports/retention',
+    'GET /recall/funnel',
     'GET /reports/unallocated-payments',
     'GET /reports/redos',
     'GET /reports/recovered-slots',
@@ -148,6 +149,7 @@ const REPORT_TABS_CONTRACT: Record<string, Contract> = {
   },
   captacion: g('GET /reports/acquisition'),
   retencion: g('GET /reports/retention'),
+  recall: { gate: ['GET /recall/funnel'], alsoReads: ['GET /recall/funnel.csv', 'GET /recall-types'] },
   'sin-imputar': g('GET /reports/unallocated-payments'),
   retratamientos: g('GET /reports/redos'),
   'huecos-recuperados': g('GET /reports/recovered-slots'),
@@ -294,6 +296,7 @@ const INICIO_CONTRACT: Record<InicioBlock, Contract> = {
     gate: ['GET /receivables/aging/summary'],
     narrowerOnPurpose: 'La cartera en detalle es la mirada de gestión; recepción ve la fila de pendientes.',
   },
+  recallFunnel: g('GET /recall/funnel'),
   equipmentMaintenance: g('GET /equipment/maintenance-due'),
   myProduction: {
     gate: ['GET /reports/production-by-procedure'],
