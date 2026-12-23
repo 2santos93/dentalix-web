@@ -941,6 +941,9 @@ export function patientFlowDetail(metadata: AuditMetadata): string | null {
 const PLAN_ITEM_ATTRIBUTION_REASONS: Record<string, string> = {
   PLAN_ITEM_ATTRIBUTION_CORRECTED: 'Corrección de quién lo realizó',
   PLAN_ITEM_DONE_REVERTED: 'Se quitó «Realizado»',
+  // DX-217: el motivo clínico no viaja en el evento.
+  REDO: 'Retratamiento registrado',
+  REDO_COURTESY: 'Retratamiento sin cobro fuera de garantía',
 };
 
 /**

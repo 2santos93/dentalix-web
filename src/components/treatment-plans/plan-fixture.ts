@@ -53,6 +53,9 @@ export const ITEM_WITHOUT_DISCOUNT = {
   completedAt: null,
   // SEC-050: no es el ítem de un cargo por inasistencia.
   cancellationFeeAppointmentId: null,
+  // DX-217: no repite otro tratamiento.
+  redoOfItemId: null,
+  redoWaivedAmount: null,
 } as const;
 
 /**

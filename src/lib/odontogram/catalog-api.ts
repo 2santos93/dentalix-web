@@ -40,6 +40,10 @@ export interface DentalCatalogItem {
   postOpCheckAfterDays?: number;
   /** DX-283-bis: minutos que suele tomar (múltiplo de 5, 5–480); null = sin duración. */
   durationMinutes?: number | null;
+  /** DX-217: meses de garantía (0–120); null o 0 = sin garantía. */
+  warrantyMonths?: number | null;
+  /** DX-217: condiciones de la garantía (≤ 600); null = sin texto. */
+  warrantyConditions?: string | null;
   /**
    * DX-560: descripción para el paciente por idioma (español primero, luego
    * alfabético). Vacía = sin descripción (el paciente lee el nombre del catálogo).
@@ -161,6 +165,10 @@ export interface CreateCatalogItemInput {
   postOpCheckAfterDays?: number;
   /** DX-283-bis: minutos (múltiplo de 5, 5–480); `null` la quita; ausente, no cambia. */
   durationMinutes?: number | null;
+  /** DX-217: meses de garantía (0–120); null o 0 = sin garantía. */
+  warrantyMonths?: number | null;
+  /** DX-217: condiciones de la garantía (≤ 600); null = sin texto. */
+  warrantyConditions?: string | null;
   active?: boolean;
   /** DX-455: `null` la desliga; ausente, no cambia. Solo procedimientos. */
   clinicalNoteTemplateId?: string | null;
@@ -200,6 +208,10 @@ export interface UpdateCatalogItemInput {
   requiresPostOpCheck?: boolean;
   postOpCheckAfterDays?: number;
   durationMinutes?: number | null;
+  /** DX-217: meses de garantía (0–120); null o 0 = sin garantía. */
+  warrantyMonths?: number | null;
+  /** DX-217: condiciones de la garantía (≤ 600); null = sin texto. */
+  warrantyConditions?: string | null;
   active?: boolean;
   clinicalNoteTemplateId?: string | null;
   patientDescription?: PatientDescriptionEntry[];

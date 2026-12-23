@@ -919,6 +919,16 @@ export function TreatmentPlansTab({
     void Promise.all([refreshPlanDetail(), refreshPlansInPlace(), refreshBalanceAndPayments()]);
   }
 
+  /** DX-217: el retratamiento entra en este plan o, si ya no se puede editar, en otro. */
+  function handleRedoSaved(saved: TreatmentPlanItem) {
+    const elsewhere = saved.planId !== selectedPlanId;
+    toast.success(saved.redoWaivedAmount !== null ? copy.redoSavedFree : copy.redoSavedCharged, {
+      description: elsewhere ? copy.redoSavedElsewhere : undefined,
+      action: elsewhere ? { label: copy.redoViewPlan, onClick: () => setSelectedPlanId(saved.planId) } : undefined,
+    });
+    void Promise.all([refreshPlanDetail(), refreshPlansInPlace(), refreshBalanceAndPayments()]);
+  }
+
   /**
    * Presentar, rechazar o crear una alternativa (DX-040) cambian el estado del
    * plan y, con una alternativa nueva, la lista de planes: se refrescan los
@@ -1195,6 +1205,8 @@ export function TreatmentPlansTab({
                 itemBalances={itemBalances}
                 sedeFmt={sedeFmt}
                 stamp={stamp}
+                onRedoSaved={handleRedoSaved}
+                onViewPlan={setSelectedPlanId}
               />
 
               {canSeeBilling ? (

@@ -72,6 +72,12 @@ const SatisfactionView = dynamic(
   { ssr: false, loading: () => <SectionSkeleton /> },
 );
 
+// DX-217: «Retratamientos», igual.
+const RedosView = dynamic(
+  () => import('@/components/reports/redos-view').then((m) => m.RedosView),
+  { ssr: false, loading: () => <SectionSkeleton /> },
+);
+
 // DX-275: «Tiempos», igual.
 const TimingView = dynamic(
   () => import('@/components/reports/timing-view').then((m) => m.TimingView),
@@ -165,6 +171,8 @@ function ReportesRoute() {
       <RetentionView token={accessToken} isAdmin={role === 'ADMIN'} />
     ) : tab === 'satisfaccion' ? (
       <SatisfactionView token={accessToken} />
+    ) : tab === 'retratamientos' ? (
+      <RedosView token={accessToken} />
     ) : tab === 'sin-imputar' ? (
       <UnallocatedPaymentsView token={accessToken} />
     ) : (

@@ -138,6 +138,9 @@ const FIELD_LABELS: Record<string, string> = {
   referredByName: "Profesional que lo derivó",
   kind: "Tipo",
   isActive: "Activa",
+  // DX-217: la garantía de un procedimiento del catálogo.
+  warrantyMonths: "Garantía",
+  warrantyConditions: "Condiciones de la garantía",
 };
 const FIELD_ORDER = Object.keys(FIELD_LABELS);
 
@@ -151,6 +154,7 @@ const FIELD_UNITS: Record<string, string> = {
   expiryLeadMinutes: "min antes del hueco",
   minLeadMinutes: "min",
   defaultIntervalMonths: "meses",
+  warrantyMonths: "meses",
 };
 
 /** Lo que dice un `null` que no es «sin valor» (DX-448: el de la instalación). */

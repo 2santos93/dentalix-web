@@ -3,6 +3,7 @@ import { clearSessionStore } from '@/lib/session/session-store';
 import { regionalFormat } from '@/lib/format/regional-format';
 import { moneyWithCode } from '@/lib/format/sede-number';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { getPlanWarranties, registerRedo } from '@/lib/treatment-plans/plan-warranties-api';
 import userEvent from '@testing-library/user-event';
 import { TreatmentPlansTab } from './treatment-plans-tab';
 import { acceptPlan, getPlanQuote, previewPartialAcceptance } from '@/lib/treatment-plans/plan-quote-api';
@@ -91,6 +92,12 @@ jest.mock('../../lib/treatment-plans/treatment-plans-api', () => ({
 }));
 // DX-204: la política de descuentos. Por defecto no carga (como si fallara):
 // el formulario no avisa y decide la API; los tests de descuento la resuelven.
+// DX-217: garantías y retratamientos; por defecto, un plan sin ninguna.
+jest.mock('../../lib/treatment-plans/plan-warranties-api', () => ({
+  ...jest.requireActual('../../lib/treatment-plans/plan-warranties-api'),
+  getPlanWarranties: jest.fn((_token: string, planId: string) => Promise.resolve({ planId, items: [], redos: [] })),
+  registerRedo: jest.fn(),
+}));
 jest.mock('../../lib/discounts/discounts-api', () => ({
   getDiscountPolicy: jest.fn(),
   applyBulkDiscount: jest.fn(),
@@ -631,6 +638,95 @@ describe('TreatmentPlansTab', () => {
     // La lista móvil ofrece el mismo acceso.
     const mobile = screen.getAllByRole('link', { name: /registrar implante en el diente 36/i });
     expect(mobile).toHaveLength(2);
+  });
+
+  describe('DX-217: garantías y retratamientos', () => {
+    const done = { ...item2, id: 'item-3', toothNumber: '36', status: 'DONE' as const };
+    const waived = { ...item1, id: 'item-9', price: 0, redoOfItemId: 'item-3', redoWaivedAmount: 80000 };
+    const warranties = {
+      planId: 'plan-1',
+      items: [
+        {
+          itemId: 'item-3',
+          warrantyUntil: '2027-10-20',
+          warrantyActive: true,
+          warrantyConditions: null,
+          redoItemId: null,
+          redoPlanId: null,
+        },
+      ],
+      redos: [],
+    };
+
+    it('registra el retratamiento, relee el plan y, si quedó en otro, ofrece verlo', async () => {
+      const user = userEvent.setup();
+      mockedListPlans.mockResolvedValue([plan1]);
+      mockedGetPlan.mockResolvedValue({ ...plan1, items: [done], total: 0 });
+      jest.mocked(getPlanWarranties).mockResolvedValue(warranties);
+      jest.mocked(registerRedo).mockResolvedValue({ ...waived, planId: 'plan-2' });
+      render(
+        <>
+          <TreatmentPlansTab patientId="pat-1" token={discountDentistToken} />
+          <Toaster />
+        </>,
+      );
+
+      const table = await screen.findByRole('table', { name: /ítems de la visita/i });
+      expect(await within(table).findByText('En garantía hasta 20/10/2027')).toBeInTheDocument();
+      await user.click(within(table).getByRole('button', { name: /^Registrar retratamiento/ }));
+      const dialog = await screen.findByRole('dialog', { name: 'Registrar retratamiento' });
+      await user.selectOptions(within(dialog).getByLabelText('Motivo'), 'FAILURE');
+      const reads = mockedGetPlan.mock.calls.length;
+      await user.click(within(dialog).getByRole('button', { name: 'Registrar' }));
+      expect(await screen.findByText('Retratamiento registrado sin cobro.')).toBeInTheDocument();
+      await waitFor(() => expect(mockedGetPlan.mock.calls.length).toBeGreaterThan(reads));
+      await user.click(screen.getByRole('button', { name: 'Ver plan' }));
+      await waitFor(() => expect(mockedGetPlan).toHaveBeenCalledWith(discountDentistToken, 'plan-2'));
+    });
+
+    it('recepción ve la garantía sin poder registrar', async () => {
+      mockedListPlans.mockResolvedValue([plan1]);
+      mockedGetPlan.mockResolvedValue({ ...plan1, items: [done], total: 0 });
+      jest.mocked(getPlanWarranties).mockResolvedValue(warranties);
+      render(<TreatmentPlansTab patientId="pat-1" token={tok} />);
+      await screen.findByRole('table', { name: /ítems de la visita/i });
+      expect((await screen.findAllByText('En garantía hasta 20/10/2027')).length).toBeGreaterThan(0);
+      expect(screen.queryByRole('button', { name: /^Registrar retratamiento/ })).not.toBeInTheDocument();
+    });
+
+    it('si las garantías no cargan, la tabla sigue y se pueden reintentar', async () => {
+      const user = userEvent.setup();
+      mockedListPlans.mockResolvedValue([plan1]);
+      mockedGetPlan.mockResolvedValue({ ...plan1, items: [done], total: 0 });
+      jest.mocked(getPlanWarranties).mockRejectedValueOnce(new Error('x')).mockResolvedValue(warranties);
+      render(<TreatmentPlansTab patientId="pat-1" token={tok} />);
+      expect(await screen.findByText('No pudimos cargar las garantías')).toBeInTheDocument();
+      expect(screen.getByRole('table', { name: /ítems de la visita/i })).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Reintentar las garantías' }));
+      expect((await screen.findAllByText('En garantía hasta 20/10/2027')).length).toBeGreaterThan(0);
+    });
+
+    it('sin nada realizado ni repetido no pide las garantías', async () => {
+      mockedListPlans.mockResolvedValue([plan1]);
+      mockedGetPlan.mockResolvedValue(plan1Detail);
+      jest.mocked(getPlanWarranties).mockClear();
+      render(<TreatmentPlansTab patientId="pat-1" token={tok} />);
+      await screen.findByRole('table', { name: /ítems de la visita/i });
+      expect(getPlanWarranties).not.toHaveBeenCalled();
+    });
+
+    it('un retratamiento sin cobro no se selecciona para descuento', async () => {
+      const user = userEvent.setup();
+      mockedGetDiscountPolicy.mockResolvedValue(DISCOUNT_POLICY);
+      mockedListPlans.mockResolvedValue([plan1]);
+      mockedGetPlan.mockResolvedValue({ ...plan1, items: [item1, waived], total: item1.price });
+      render(<TreatmentPlansTab patientId="pat-1" token={discountAdminToken} />);
+      const table = await screen.findByRole('table', { name: /ítems de la visita/i });
+      expect(await within(table).findAllByRole('checkbox')).toHaveLength(1);
+      await user.click(screen.getByRole('button', { name: /^seleccionar todos/i }));
+      expect(within(table).getByRole('checkbox')).toBeChecked();
+      expect(screen.getByRole('button', { name: /quitar selección|limpiar selección/i })).toBeInTheDocument();
+    });
   });
 
   it('DX-291: el ítem sin diente (cargo administrativo) dice «Sin diente», sin caras ni implante ni odontograma', async () => {

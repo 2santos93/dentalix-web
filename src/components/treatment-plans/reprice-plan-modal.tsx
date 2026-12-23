@@ -54,6 +54,7 @@ export const repricePlanCopy = {
     NOT_PROPOSED: 'Ya está aceptado o realizado: conserva su precio.',
     CANCELLATION_FEE: 'Es un cargo por inasistencia: conserva su importe.',
     NO_CURRENT_PRICE: 'No tiene precio vigente en el catálogo: conserva su precio.',
+    WAIVED_REDO: 'Es un retratamiento sin cobro: sigue a 0.',
   } satisfies Record<Exclude<RepricingSkipReason, 'NO_RATE'>, string>,
   totalsLabel: 'Totales del plan',
   totalBefore: 'Total actual',

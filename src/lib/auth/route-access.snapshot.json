@@ -761,6 +761,13 @@
       ],
       "permissions": []
     },
+    "GET /reports/redos": {
+      "kind": "roles",
+      "roles": [
+        "ADMIN"
+      ],
+      "permissions": []
+    },
     "GET /reports/retention": {
       "kind": "roles",
       "roles": [

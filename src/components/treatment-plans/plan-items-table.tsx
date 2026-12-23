@@ -25,6 +25,8 @@ import { Separator } from '@/components/ui/separator';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
+import { isWaivedRedo } from '@/lib/treatment-plans/plan-warranties-api';
+import { ItemWarrantyLine, type ItemWarrantyContext } from './plan-item-warranty';
 import { ItemPaidCell, ItemPaidLine, itemPaidCopy } from './item-paid-cell';
 import { itemPriceOriginText, type ListPriceText } from './price-quote-line';
 import {
@@ -110,6 +112,8 @@ export interface ItemsTableProps {
   fmt: RegionalFormat | null;
   /** DX-354b: el pintor de la pantalla, para la fecha de «Realizado por …» (la de la sede donde se realizó). */
   stamp: SedePainters;
+  /** DX-217: garantías y retratamientos (sin ella, no se pintan). */
+  warranty?: ItemWarrantyContext;
 }
 
 /**
@@ -354,6 +358,7 @@ export function ItemsTable({
   selection,
   fmt,
   stamp,
+  warranty,
 }: ItemsTableProps) {
   // DX-489: un único formato para los importes del plan, el de la sede (el de
   // la lista de abonos); el precio de lista, en la moneda del catálogo que
@@ -367,6 +372,8 @@ export function ItemsTable({
   // SEC-050: el ítem de un cargo vigente no se quita, no cambia de estado ni
   // entra en «Descuento %».
   const isFee = (item: TreatmentPlanItem) => Boolean(item.cancellationFeeAppointmentId);
+  // DX-217: ni el de un retratamiento sin cobro, que sigue a 0.
+  const selectable = (item: TreatmentPlanItem) => !isFee(item) && !isWaivedRedo(item);
   const removable = (item: TreatmentPlanItem) => !locked && !closed && !isFee(item);
   // DX-191: el implante se registra al ejecutar un ítem aceptado (o ya
   // realizado); no en uno solo propuesto ni en un plan cancelado o rechazado.
@@ -441,7 +448,7 @@ export function ItemsTable({
                 >
                   {selection ? (
                     <TableCell className="w-10">
-                      {isFee(item) ? null : <ItemSelectBox item={item} itemRef={ref} selection={selection} />}
+                      {selectable(item) ? <ItemSelectBox item={item} itemRef={ref} selection={selection} /> : null}
                     </TableCell>
                   ) : null}
                   <TableCell className="font-medium tabular-nums">{item.toothNumber || copy.noTooth}</TableCell>
@@ -477,6 +484,9 @@ export function ItemsTable({
                         )}
                       </span>
                       <ItemAttributionLine item={item} itemRef={ref} onCorrect={onCorrectAttribution} stamp={stamp} />
+                      {warranty ? (
+                        <ItemWarrantyLine item={item} itemRef={ref} context={warranty} money={money} stamp={stamp} />
+                      ) : null}
                       <FeeItemLine
                         item={item}
                         label={procedureName(item, catalogById)}
@@ -535,7 +545,7 @@ export function ItemsTable({
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="flex items-center gap-3 font-medium text-ink tabular-nums">
-                  {selection && !isFee(item) ? <ItemSelectBox item={item} itemRef={ref} selection={selection} /> : null}
+                  {selection && selectable(item) ? <ItemSelectBox item={item} itemRef={ref} selection={selection} /> : null}
                   {item.toothNumber ? `${copy.colTooth} ${item.toothNumber}` : copy.noTooth}
                 </span>
                 <StatusBadge kind="treatmentPlanItem" status={item.status} />
@@ -551,8 +561,11 @@ export function ItemsTable({
                   <ItemPaidLine item={itemBalances.get(item.id)} currency={currency} fmt={fmt} />
                 </div>
               ) : null}
-              <div className="mt-1">
+              <div className="mt-1 flex flex-col gap-1.5">
                 <ItemAttributionLine item={item} itemRef={ref} onCorrect={onCorrectAttribution} stamp={stamp} />
+                {warranty ? (
+                  <ItemWarrantyLine item={item} itemRef={ref} context={warranty} money={money} stamp={stamp} />
+                ) : null}
               </div>
               {isFee(item) ? (
                 <div className="mt-2">
