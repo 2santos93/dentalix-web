@@ -7020,6 +7020,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/urgencies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Urgencias por sede: atendidas, señales, plan en 30 días y huecos reservados
+         * @description Urgencia atendida: cita COMPLETED que entró por «Atender sin cita» (DX-470) o de un tipo marcado HOY como urgencia, por el día civil de su inicio en la zona de la sede (DX-097). Señales: las anotadas al atender sin cita; su % va sobre las urgencias con alguna señal. Plan en 30 días: un plan del paciente presentado (o aceptado sin presentar) desde el día de la urgencia hasta el día 30 incluido, en cualquier sede; el % solo cuenta urgencias con el plazo cumplido. Huecos: bloques reservados que admiten algún tipo de urgencia, clasificados al terminar. Usado: lo ocupó una cita no cancelada ni en inasistencia de un tipo permitido, o de otro tipo mientras seguía reservado. Liberado: llegó a su hora de liberación sin usarse. Perdido: sin hora de liberación, pasó vacío. Los borrados no cuentan. Solo ADMIN; un miembro restringido (DX-089) solo ve sus sedes. Sin datos de pacientes.
+         */
+        get: operations["UrgenciesController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/closing-queue": {
         parameters: {
             query?: never;
@@ -29390,6 +29410,90 @@ export interface components {
             byProcedure: components["schemas"]["RedoProcedureRowDto"][];
             /** @description Todo lo realizado en el período, también lo no rehecho */
             total: components["schemas"]["RedoFiguresDto"];
+        };
+        UrgencyPlanFiguresDto: {
+            /** @description Urgencias con los 30 días ya cumplidos: la base del % */
+            closed: number;
+            /** @description De ellas, con un plan presentado a tiempo */
+            presented: number;
+            /** @description presented ÷ closed, de 0 a 1; null sin plazos cumplidos */
+            rate: number | null;
+            /** @description Urgencias aún en plazo: fuera del % */
+            open: number;
+            /** @description De las que siguen en plazo, con plan ya */
+            openPresented: number;
+        };
+        UrgencySlotFiguresDto: {
+            /** @description Huecos que ya terminaron: used + released + lost */
+            total: number;
+            /** @description Los ocupó una cita mientras eran reserva */
+            used: number;
+            /** @description De los usados, solo por una cita de otro tipo */
+            usedByOtherType: number;
+            /** @description Llegaron a su hora de liberación sin que nadie los usara */
+            released: number;
+            /** @description De los liberados, los que ocupó después otra cita */
+            releasedFilled: number;
+            /** @description Sin hora de liberación, pasaron vacíos */
+            lost: number;
+            /** @description used ÷ total, de 0 a 1; null sin huecos terminados */
+            usedRate: number | null;
+            /** @description released ÷ total, de 0 a 1 */
+            releasedRate: number | null;
+            /** @description lost ÷ total, de 0 a 1 */
+            lostRate: number | null;
+            /** @description Aún no han terminado: fuera de total */
+            pending: number;
+        };
+        UrgencyFiguresDto: {
+            /** @description Urgencias atendidas: withoutAppointment + withAppointment */
+            attended: number;
+            /** @description Llegaron sin cita («Atender sin cita») */
+            withoutAppointment: number;
+            /** @description Con cita de un tipo marcado como urgencia */
+            withAppointment: number;
+            /** @description Atendidas con alguna señal anotada: la base de `signals` */
+            withSignals: number;
+            plan: components["schemas"]["UrgencyPlanFiguresDto"];
+            slots: components["schemas"]["UrgencySlotFiguresDto"];
+        };
+        UrgencySignalFiguresDto: {
+            /** @enum {string} */
+            signal: "PAIN" | "SWELLING" | "INFECTION" | "FEVER" | "BLEEDING" | "TRAUMA";
+            count: number;
+            /** @description count ÷ totals.withSignals, de 0 a 1. Una urgencia puede tener varias señales: suman más de 1. */
+            rate: number;
+        };
+        LocationUrgenciesDto: {
+            /** @description Urgencias atendidas: withoutAppointment + withAppointment */
+            attended: number;
+            /** @description Llegaron sin cita («Atender sin cita») */
+            withoutAppointment: number;
+            /** @description Con cita de un tipo marcado como urgencia */
+            withAppointment: number;
+            /** @description Atendidas con alguna señal anotada: la base de `signals` */
+            withSignals: number;
+            plan: components["schemas"]["UrgencyPlanFiguresDto"];
+            slots: components["schemas"]["UrgencySlotFiguresDto"];
+            /** Format: uuid */
+            locationId: string;
+            /** @example Sede Norte */
+            locationName: string;
+        };
+        UrgenciesReportDto: {
+            /** @example 2026-10-01 */
+            from: string;
+            /** @example 2026-10-31 */
+            to: string;
+            /** Format: uuid */
+            locationId: string | null;
+            /** @description El usuario solo ve algunas sedes (DX-089): los totales son solo de ellas */
+            restrictedToLocations: boolean;
+            totals: components["schemas"]["UrgencyFiguresDto"];
+            /** @description Las señales anotadas, de más a menos frecuente */
+            signals: components["schemas"]["UrgencySignalFiguresDto"][];
+            /** @description Una fila por sede del alcance, por nombre (con ceros) */
+            byLocation: components["schemas"]["LocationUrgenciesDto"][];
         };
         /**
          * @description Las secciones que ve el rol: ADMIN las tres, DENTIST EVOLUTION y TREATMENT, RECEPTION OUTCOME
@@ -57890,6 +57994,46 @@ export interface operations {
                 content?: never;
             };
             /** @description Solo la administración ve el informe de retratamientos. / sede fuera de las del usuario */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    UrgenciesController_get: {
+        parameters: {
+            query: {
+                /** @description Primer día del período (AAAA-MM-DD, en la zona de cada sede; cuenta el día en que EMPIEZAN la urgencia y el hueco). Como mucho 366 días; las dos fechas entre 2000-01-01 y 2100-12-31 (400 si no). */
+                from: string;
+                /** @description Último día (inclusive) */
+                to: string;
+                /** @description Solo esta sede (403 si no es de las del usuario o no es de la clínica: la misma respuesta, sin decir qué sedes existen). Sin él, todas las sedes que ve. La cabecera X-Location-Id no acota. */
+                locationId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UrgenciesReportDto"];
+                };
+            };
+            /** @description Período inválido o de más de 366 días */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Solo la administración ve los reportes de la clínica. / sede fuera de las del usuario */
             403: {
                 headers: {
                     [name: string]: unknown;

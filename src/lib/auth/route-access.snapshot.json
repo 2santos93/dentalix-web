@@ -826,6 +826,13 @@
         "FINANCIAL_REPORTS_VIEW"
       ]
     },
+    "GET /reports/urgencies": {
+      "kind": "roles",
+      "roles": [
+        "ADMIN"
+      ],
+      "permissions": []
+    },
     "GET /satisfaction-survey-settings": {
       "kind": "roles",
       "roles": [
