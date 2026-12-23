@@ -10625,6 +10625,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/implants/{id}/milestones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Añade un hito: segunda fase, carga, control, retiro o fracaso
+         * @description Devuelve el implante con sus hitos y su estado. Un hito no se edita ni se borra: se anula con motivo.
+         */
+        post: operations["ImplantsController_milestone"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/implants/{id}/milestones/{milestoneId}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ImplantsController_voidOne"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dental-labs": {
         parameters: {
             query?: never;
@@ -35050,6 +35086,35 @@ export interface components {
             /** @description Ninguna sección elegida trae registros en el período. */
             empty: boolean;
         };
+        /** @enum {string} */
+        ImplantLoadingProtocol: "IMMEDIATE" | "EARLY" | "DELAYED";
+        /** @enum {string} */
+        ImplantProsthesisType: "SCREW_RETAINED" | "CEMENT_RETAINED" | "OVERDENTURE";
+        ImplantMilestoneDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "SECOND_STAGE" | "LOADING" | "CONTROL" | "REMOVED" | "FAILED";
+            /** Format: date */
+            occurredOn: string;
+            prosthesisType: components["schemas"]["ImplantProsthesisType"] | null;
+            /** @description En REMOVED y FAILED, el motivo */
+            note: string | null;
+            /** Format: uuid */
+            locationId: string;
+            locationName: string;
+            /** Format: uuid */
+            professionalId: string;
+            professionalName: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            voidedAt: string | null;
+            /** Format: uuid */
+            voidedById: string | null;
+            voidedByName: string | null;
+            voidReason: string | null;
+        };
         PatientImplantDto: {
             /** Format: uuid */
             id: string;
@@ -35087,6 +35152,15 @@ export interface components {
             voidReason: string | null;
             /** Format: date-time */
             cardDeliveredAt: string | null;
+            insertionTorqueNcm: number | null;
+            loadingProtocol: components["schemas"]["ImplantLoadingProtocol"] | null;
+            /**
+             * @description Derivado de los hitos sin anular
+             * @enum {string}
+             */
+            status: "PLACED" | "LOADED" | "REMOVED" | "FAILED";
+            /** @description Del más antiguo al más reciente; incluye anulados */
+            milestones: components["schemas"]["ImplantMilestoneDto"][];
         };
         RegisterImplantDto: {
             /**
@@ -35136,6 +35210,16 @@ export interface components {
              * @description Ítem del plan de tratamiento del paciente que se ejecuta
              */
             treatmentPlanItemId?: string;
+            /**
+             * @description Torque de inserción en Ncm (0–100). Solo en un IMPLANT.
+             * @example 35
+             */
+            insertionTorqueNcm?: number;
+            /**
+             * @description Carga planificada. Solo en un IMPLANT.
+             * @enum {string}
+             */
+            loadingProtocol?: "IMMEDIATE" | "EARLY" | "DELAYED";
         };
         ImplantCardLocationDto: {
             /** Format: uuid */
@@ -35216,9 +35300,34 @@ export interface components {
             professionalName: string;
             locationName: string;
             voided: boolean;
+            /** @enum {string} */
+            status: "PLACED" | "LOADED" | "REMOVED" | "FAILED";
+            /**
+             * Format: date
+             * @description Día del retiro o fracaso vigente
+             */
+            endedOn: string | null;
+            endReason: string | null;
         };
         VoidImplantDto: {
             reason: string;
+        };
+        AddImplantMilestoneDto: {
+            /** @enum {string} */
+            kind: "SECOND_STAGE" | "LOADING" | "CONTROL" | "REMOVED" | "FAILED";
+            /**
+             * Format: date
+             * @description Por defecto hoy en la zona de la sede; ni futuro ni anterior a la colocación.
+             * @example 2026-10-17
+             */
+            occurredOn?: string;
+            /**
+             * @description Obligatorio en LOADING; no se admite en los demás.
+             * @enum {string}
+             */
+            prosthesisType?: "SCREW_RETAINED" | "CEMENT_RETAINED" | "OVERDENTURE";
+            /** @description Nota. En REMOVED y FAILED es el motivo, obligatorio. */
+            note?: string;
         };
         DentalLabServiceDto: {
             /** Format: uuid */
@@ -66975,6 +67084,116 @@ export interface operations {
                 content?: never;
             };
             /** @description El implante ya está anulado */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ImplantsController_milestone: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Sede activa. Sin ella, la sede principal. */
+                "X-Location-Id"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddImplantMilestoneDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientImplantDto"];
+                };
+            };
+            /** @description Fecha futura, anterior a la colocación o posterior al retiro; carga sin tipo de prótesis; retiro o fracaso sin motivo (mensaje en español) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Solo el odontólogo o la administración registran y anulan hitos de un implante. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Implante no encontrado en esta clínica */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El implante está anulado o ya consta retirado o fracasado */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ImplantsController_voidOne: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                milestoneId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoidImplantDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientImplantDto"];
+                };
+            };
+            /** @description Motivo vacío o demasiado corto */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Solo quien lo registró o un ADMIN (y nunca asistente ni recepción) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Hito no encontrado en ese implante de esta clínica */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El hito ya está anulado */
             409: {
                 headers: {
                     [name: string]: unknown;

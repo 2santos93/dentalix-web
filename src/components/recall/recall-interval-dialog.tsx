@@ -43,6 +43,7 @@ export function RecallIntervalDialog({
   typeName,
   defaultIntervalMonths = null,
   recall,
+  suggestedDoneAt = null,
   onSaved,
 }: {
   open: boolean;
@@ -55,6 +56,8 @@ export function RecallIntervalDialog({
   /** Intervalo con que nace un recall nuevo de este tipo (el del tipo; sin él, 6 meses). */
   defaultIntervalMonths?: number | null;
   recall: PatientRecall | null;
+  /** DX-296: día con que nace el campo de la fecha, si es más reciente que lo fijado (el del hito del implante). */
+  suggestedDoneAt?: string | null;
   /** Los recalls y contactos del paciente y, D9, los recalls que la exclusión desactivó (`recallUpdates`). */
   onSaved: (result: SetPatientRecallResult) => void;
 }) {
@@ -66,7 +69,9 @@ export function RecallIntervalDialog({
   // procedimiento en «fijado a mano». Un recall nuevo sin fecha nace con hoy.
   const isNew = recall === null;
   const initialLastDone = recall?.manualDoneAt ?? null;
-  const [lastDone, setLastDone] = useState<string | null>(initialLastDone);
+  const [lastDone, setLastDone] = useState<string | null>(
+    suggestedDoneAt && suggestedDoneAt > (initialLastDone ?? '') ? suggestedDoneAt : initialLastDone,
+  );
   const [pauseUntil, setPauseUntil] = useState<string | null>(recall?.disabledUntil ?? null);
   const [reason, setReason] = useState(recall?.disabledReason ?? '');
   const [active, setActive] = useState(recall?.active ?? true);

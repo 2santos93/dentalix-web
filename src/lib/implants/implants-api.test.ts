@@ -4,6 +4,7 @@ import { regionalFormat } from '@/lib/format/regional-format';
  * más los permisos por rol y las utilidades de presentación (DX-191).
  */
 import {
+  addImplantMilestone,
   canReadImplants,
   canRegisterImplants,
   canSearchImplantLots,
@@ -20,6 +21,7 @@ import {
   registerImplant,
   searchImplantLots,
   voidImplant,
+  voidImplantMilestone,
   type PatientImplant,
 } from './implants-api';
 
@@ -50,6 +52,22 @@ describe('implants-api', () => {
       body: init.body ? JSON.parse(init.body as string) : undefined,
     };
   }
+
+  it('DX-296: añade y anula un hito del implante', async () => {
+    const spy = mockFetch({});
+    await addImplantMilestone('t', 'i/1', { kind: 'CONTROL', occurredOn: '2026-12-01' });
+    await voidImplantMilestone('t', 'i/1', 'h1', 'Fecha equivocada');
+    expect(call(spy)).toMatchObject({
+      path: expect.stringMatching(/\/implants\/i%2F1\/milestones$/),
+      method: 'POST',
+      body: { kind: 'CONTROL', occurredOn: '2026-12-01' },
+    });
+    expect(call(spy, 1)).toMatchObject({
+      path: expect.stringMatching(/\/implants\/i%2F1\/milestones\/h1\/void$/),
+      method: 'POST',
+      body: { reason: 'Fecha equivocada' },
+    });
+  });
 
   it('permisos: todos ven; registran DENTIST y ADMIN; buscan por lote solo ADMIN', () => {
     expect(canReadImplants('RECEPTION')).toBe(true);

@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/button';
 import { DataList, type DataListColumn } from '@/components/ui/data-list';
 import { Input } from '@/components/ui/input';
 import { StatusBadge } from '@/components/ui/status-badge';
+import { statusLabel } from '@/lib/status/tones';
 import { saveCsv } from '@/lib/files/save-csv';
 
 const copy = {
@@ -55,6 +56,8 @@ const copy = {
   product: (m: ImplantLotMatch) =>
     `${IMPLANT_KIND_LABELS[m.kind]} · ${m.manufacturer}${m.system ? ` ${m.system}` : ''}`,
   codes: (m: ImplantLotMatch) => `REF ${m.reference} · Lote ${m.lot}`,
+  ended: (status: string, day: string | null, reason: string | null) =>
+    `${status}${day ? ` el ${day}` : ''}${reason ? `. Motivo: ${reason}` : ''}`,
   tooth: (t: string) => `Diente ${t}`,
 };
 
@@ -143,8 +146,25 @@ export function ImplantLotSearch({ token, allowed }: { token: string; allowed: b
 
   const canExport = query !== null && !loading && error === null && rows.length > 0;
 
+  /** DX-296: un implante retirado o fracasado sigue saliendo, con cuándo y por qué. */
+  function endedLine(m: ImplantLotMatch): string | null {
+    if (m.voided || !m.endedOn) return null;
+    return copy.ended(statusLabel('implant', m.status), stamp.maybe.civilDate(m.endedOn), m.endReason);
+  }
+
   const columns: DataListColumn<ImplantLotMatch>[] = [
     { id: 'patient', header: copy.colPatient, mobile: 'primary', cell: (m) => m.patientName },
+    {
+      id: 'status',
+      header: copy.colStatus,
+      mobile: 'trailing',
+      cell: (m) =>
+        m.voided ? (
+          <StatusBadge kind="clinicalRecord" status="VOIDED" />
+        ) : (
+          <StatusBadge kind="implant" status={m.status} />
+        ),
+    },
     {
       id: 'contact',
       header: copy.colContact,
@@ -168,14 +188,16 @@ export function ImplantLotSearch({ token, allowed }: { token: string; allowed: b
       id: 'product',
       header: copy.colProduct,
       cell: (m) => (
-        <span className="flex min-w-0 flex-col [overflow-wrap:anywhere]">
+        <span className="flex min-w-56 flex-col [overflow-wrap:anywhere]">
           <span className={m.voided ? 'text-muted line-through' : undefined}>{copy.product(m)}</span>
           <span className="t-id break-all text-muted">{copy.codes(m)}</span>
+          {endedLine(m) ? <span className="text-ink">{endedLine(m)}</span> : null}
         </span>
       ),
       mobileCell: (m) => (
         <span className={m.voided ? 'line-through' : undefined}>
           {copy.product(m)} · <span className="t-id break-all">{copy.codes(m)}</span>
+          {endedLine(m) ? ` · ${endedLine(m)}` : null}
         </span>
       ),
     },
@@ -189,12 +211,6 @@ export function ImplantLotSearch({ token, allowed }: { token: string; allowed: b
         </span>
       ),
       mobileCell: (m) => [m.professionalName, m.locationName].filter(Boolean).join(' · '),
-    },
-    {
-      id: 'status',
-      header: <span className="sr-only">{copy.colStatus}</span>,
-      mobile: 'trailing',
-      cell: (m) => (m.voided ? <StatusBadge kind="clinicalRecord" status="VOIDED" /> : null),
     },
   ];
 

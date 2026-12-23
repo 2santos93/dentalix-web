@@ -141,6 +141,14 @@ const clinicalRecord = {
   VOIDED: s('neutral', 'Anulado'),
 } satisfies Presentations<'VOIDED'>;
 
+// DX-296: estado de un implante, derivado de sus hitos. Retirado = cerrado sin juicio; fracasado, salió mal.
+const implant = {
+  PLACED: s('info', 'Colocado'),
+  LOADED: s('success', 'Cargado'),
+  REMOVED: s('neutral', 'Retirado'),
+  FAILED: s('danger', 'Fracasado'),
+} satisfies Presentations<Schemas['PatientImplantDto']['status']>;
+
 // DX-190: caso de ortodoncia. Abandonado = cerrado sin juicio: neutro.
 const orthoCase = {
   ACTIVE: s('info', 'Activo'),
@@ -542,6 +550,7 @@ export const STATUS_PRESENTATION = {
   treatmentPlanItem,
   toothRecord,
   clinicalRecord,
+  implant,
   orthoCase,
   orthoFollowUp,
   labOrder,

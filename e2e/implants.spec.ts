@@ -315,3 +315,114 @@ test('registrar desde el ítem del plan aceptado y tarjeta legible en tema oscur
   expect(inkOnPaper, 'contraste de la tinta sobre la hoja de la tarjeta (tema oscuro)').toBeGreaterThanOrEqual(4.5);
   await cardPage.close();
 });
+
+/**
+ * 6. DX-296: la vida del implante después de colocarlo. Torque y carga en el
+ *    alta (fuera de rango, el aviso de la API); carga y control en la línea de
+ *    tiempo; el próximo control, en el recall de siempre; fracaso con motivo,
+ *    visible en la búsqueda por lote; y al anularlo vuelve a «Cargado».
+ */
+test('hitos del implante: carga, control programado, fracaso con motivo y anulación (1440 y 390)', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const lot = `HITO-${suffix}`.slice(0, 40).toUpperCase();
+  const origin = await registerAndLogin(page, {
+    subdomain: `test-clinic-implh-${suffix}`.slice(0, 63),
+    clinicName: `Clinica Hitos ${suffix}`,
+    fullName: 'Dra Hitos',
+    email: `test.user.implh.${suffix}@example.com`,
+    password,
+  });
+  const admin = api(page.request, origin, await accessTokenOf(page));
+  const patient = await admin.post<{ id: string }>('/patients', {
+    firstName: 'Elena',
+    lastName: `Hitos${suffix}`.slice(0, 40),
+    docType: 'NATIONAL_ID',
+    docNumber: `IMH${suffix}`.slice(0, 20),
+    sex: 'F',
+  });
+
+  await page.goto(`${origin}/patients/${patient.id}?tab=implants`);
+  const panel = page.locator('#tabpanel-implants');
+  await panel.getByRole('button', { name: 'Registrar implante' }).click({ timeout: 15_000 });
+  const register = page.getByRole('dialog', { name: 'Registrar implante' });
+  await register.getByLabel('Diente (FDI)').fill('36');
+  await register.getByLabel('Fabricante').fill('Straumann');
+  await register.getByLabel('Referencia (REF)').fill('021.5310');
+  await register.getByLabel('Lote').fill(lot);
+  await register.getByLabel(/^Torque de inserción/).fill('150');
+  await register.getByLabel(/^Carga prevista/).selectOption('DELAYED');
+  await register.getByRole('button', { name: 'Registrar implante' }).click();
+  await expect(register).toContainText('el torque de inserción debe estar entre 0 y 100 Ncm');
+  await register.getByLabel(/^Torque de inserción/).fill('35');
+  await shoot(page, 'register-torque');
+  await register.getByRole('button', { name: 'Registrar implante' }).click();
+  await expect(register).toBeHidden();
+
+  const tooth36 = panel.getByRole('list', { name: 'Implantes del diente 36' });
+  await expect(tooth36).toContainText('35 Ncm');
+  await expect(tooth36).toContainText('Colocado');
+  await expect(tooth36).toContainText('Sin hitos registrados');
+  await shoot(page, 'timeline-empty');
+
+  // --- Carga: pide el tipo de prótesis y ofrece programar el control ---
+  const addMilestone = tooth36.getByRole('button', { name: 'Añadir hito a implante del diente 36' });
+  const milestone = page.getByRole('dialog', { name: 'Añadir hito' });
+  await addMilestone.click();
+  await milestone.getByLabel('Hito', { exact: true }).selectOption('LOADING');
+  await expect(milestone.getByRole('button', { name: 'Guardar hito' })).toBeDisabled();
+  await milestone.getByLabel('Tipo de prótesis').selectOption('SCREW_RETAINED');
+  await milestone.getByLabel('Nota (opcional)').fill('Corona definitiva, oclusión ajustada');
+  await shoot(page, 'add-milestone');
+  await milestone.getByRole('button', { name: 'Guardar hito' }).click();
+  await expect(milestone).toBeHidden();
+  const timeline = tooth36.getByRole('list', { name: 'Hitos de implante del diente 36' });
+  await expect(timeline).toContainText('Carga · Prótesis atornillada');
+  await expect(tooth36).toContainText('Cargado');
+
+  await tooth36.getByRole('button', { name: 'Programar control' }).click();
+  const recall = page.getByRole('dialog', { name: 'Recall de control' });
+  await recall.getByRole('button', { name: 'Guardar recall' }).click();
+  await expect(recall).toBeHidden();
+  await expect(tooth36).toContainText('Control programado.');
+  const { recalls } = await admin.get<{ recalls: { kind: string | null; active: boolean }[] }>(
+    `/patients/${patient.id}/recalls`,
+  );
+  expect(recalls.filter((r) => r.kind === 'CHECKUP' && r.active)).toHaveLength(1);
+
+  // --- Fracaso con motivo ---
+  await tooth36.getByRole('button', { name: 'Acciones de implante del diente 36' }).click();
+  await page.getByRole('menuitem', { name: 'Marcar retirado o fracasado' }).click();
+  const end = page.getByRole('dialog', { name: 'Marcar retirado o fracasado' });
+  await end.getByLabel('Qué ha pasado').selectOption('FAILED');
+  await end.getByLabel('Motivo').fill('Periimplantitis avanzada');
+  await shoot(page, 'mark-failed');
+  await end.getByRole('button', { name: 'Guardar', exact: true }).click();
+  await expect(end).toBeHidden();
+  await expect(timeline.getByRole('listitem')).toHaveCount(2);
+  await expect(timeline).toContainText('Motivo: Periimplantitis avanzada');
+
+  await page.goto(`${origin}/settings/implantes`);
+  await page.getByRole('textbox', { name: 'Lote', exact: true }).fill(lot);
+  await page.getByRole('main').getByRole('button', { name: 'Buscar', exact: true }).click();
+  const lotTable = page.getByRole('table', { name: 'Pacientes que recibieron el lote o la referencia' });
+  await expect(lotTable).toContainText('Motivo: Periimplantitis avanzada', { timeout: 15_000 });
+  await expect(lotTable).toContainText('Fracasado');
+  await shoot(page, 'lot-search-failed');
+
+  // --- Anular el fracaso: tachado con su motivo, y el implante vuelve a «Cargado» ---
+  await page.goto(`${origin}/patients/${patient.id}?tab=implants`);
+  await tooth36.getByRole('button', { name: /^Anular fracasado/ }).click({ timeout: 15_000 });
+  const voidDialog = page.getByRole('dialog', { name: 'Anular hito' });
+  await voidDialog.getByLabel('Motivo de la anulación').fill('Era el diente 46');
+  await voidDialog.getByRole('button', { name: 'Anular hito' }).click();
+  await expect(voidDialog).toBeHidden();
+  await expect(timeline).toContainText('Motivo: Era el diente 46');
+  await expect(tooth36).toContainText('Cargado');
+  await shoot(page, 'timeline');
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expectNoHorizontalScroll(page);
+  await addMilestone.click();
+  await expect(milestone).toBeVisible();
+  await expectNoHorizontalScroll(page);
+});

@@ -1,4 +1,4 @@
-import type { ImplantCard, ImplantLotMatch, PatientImplant } from '@/lib/implants/implants-api';
+import type { ImplantCard, ImplantLotMatch, ImplantMilestone, PatientImplant } from '@/lib/implants/implants-api';
 import { REGIONAL_VE } from '@/lib/test/document-regional';
 
 export { tokenFor } from './prescriptions';
@@ -31,6 +31,30 @@ export function makeImplant(overrides: Partial<PatientImplant> = {}): PatientImp
     voidedByName: null,
     voidReason: null,
     cardDeliveredAt: null,
+    insertionTorqueNcm: null,
+    loadingProtocol: null,
+    status: 'PLACED',
+    milestones: [],
+    ...overrides,
+  };
+}
+
+export function makeMilestone(overrides: Partial<ImplantMilestone> = {}): ImplantMilestone {
+  return {
+    id: 'hito-1',
+    kind: 'CONTROL',
+    occurredOn: '2026-12-01',
+    prosthesisType: null,
+    note: null,
+    locationId: 'loc-1',
+    locationName: 'Sede principal',
+    professionalId: 'u-dentist',
+    professionalName: 'Dra. Laura Ruiz',
+    createdAt: '2026-12-01T15:00:00.000Z',
+    voidedAt: null,
+    voidedById: null,
+    voidedByName: null,
+    voidReason: null,
     ...overrides,
   };
 }
@@ -104,6 +128,9 @@ export function makeLotMatch(overrides: Partial<ImplantLotMatch> = {}): ImplantL
     professionalName: 'Dra. Laura Ruiz',
     locationName: 'Sede principal',
     voided: false,
+    status: 'PLACED',
+    endedOn: null,
+    endReason: null,
     ...overrides,
   };
 }
