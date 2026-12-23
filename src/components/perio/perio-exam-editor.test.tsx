@@ -27,6 +27,9 @@ jest.mock('../../lib/perio/perio-api', () => ({
   updatePerioNotes: jest.fn(),
 }));
 
+// DX-573: el bloque «Diagnóstico» tiene su propia prueba.
+jest.mock('./perio-diagnosis-section', () => ({ PerioDiagnosisSection: () => <p>Bloque de diagnóstico</p> }));
+
 // DX-403: los ausentes del odontograma; por defecto, ninguno.
 jest.mock('../../lib/perio/absent-teeth', () => ({
   ...jest.requireActual('../../lib/perio/absent-teeth'),

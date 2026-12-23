@@ -2,6 +2,8 @@ import * as React from 'react';
 import { AlertOctagon, AlertTriangle, ArrowDownRight, ArrowRight, ArrowUpRight, CheckCircle2, MinusCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { PerioExamDetail, PerioThresholds } from '@/lib/perio/perio-api';
+import type { PerioDiagnosisVersion } from '@/lib/perio/perio-diagnosis-api';
+import { diagnosisText, patientExplanation } from '@/lib/perio/perio-diagnosis';
 import {
   SEXTANT_STATUS_HINT,
   SEXTANT_STATUS_LABEL,
@@ -29,6 +31,7 @@ export const perioReportCopy = {
     treat: 'Hay zonas con bolsas profundas que necesitan tratamiento. Tu dentista te explicará los pasos.',
     none: 'En este examen no se registraron medidas suficientes para dar un resumen.',
   } satisfies Record<SextantStatus, string>,
+  diagnosisHeading: 'Tu diagnóstico',
   mapHeading: 'Tu boca por zonas',
   mapHint: 'Así se ve tu boca de frente: tu lado derecho queda a la izquierda del dibujo.',
   upper: 'Dientes de arriba',
@@ -95,6 +98,8 @@ export interface PerioReportDocumentProps {
   patientName: string;
   exam: PerioExamDetail;
   previous: PerioExamDetail | null;
+  /** El confirmado por el profesional (DX-573); sin él, el informe no dice nada del diagnóstico. */
+  diagnosis: PerioDiagnosisVersion | null;
   thresholds: PerioThresholds;
   /** Día civil con el formato de la sede. */
   civilDate: (day: string) => string;
@@ -111,6 +116,7 @@ export function PerioReportDocument({
   patientName,
   exam,
   previous,
+  diagnosis,
   thresholds,
   civilDate,
   percent,
@@ -132,7 +138,7 @@ export function PerioReportDocument({
         key={s.sextant.id}
         data-status={s.status}
         aria-label={`${s.sextant.name}: ${SEXTANT_STATUS_LABEL[s.status]}${trend ? `. ${TREND_LABEL[trend]}` : ''}`}
-        className={cn('perio-report-sextant flex min-w-0 flex-col gap-1 rounded-lg border-2 p-2.5', style.box)}
+        className={cn('perio-report-sextant flex min-w-0 flex-col gap-1 rounded-lg border-2 p-2.5 print:gap-0.5 print:p-2', style.box)}
       >
         <p className="text-xs text-muted">{s.sextant.name}</p>
         <p className={cn('flex items-center gap-1.5 text-sm font-semibold', style.text)}>
@@ -173,12 +179,12 @@ export function PerioReportDocument({
   ];
 
   return (
-    <article className="perio-report-print-root flex min-w-0 flex-col gap-4 bg-white p-5 text-ink sm:p-8 print:gap-3 print:p-0">
-      <header className="flex flex-col gap-2 border-b border-border pb-3">
+    <article className="perio-report-print-root flex min-w-0 flex-col gap-4 bg-white p-5 text-ink sm:p-8 print:gap-2 print:p-0">
+      <header className="flex flex-col gap-2 border-b border-border pb-3 print:pb-2">
         {clinicName ? <p className="text-sm font-medium text-muted">{clinicName}</p> : null}
         <div>
           <h1 className="text-xl font-semibold">{copy.title}</h1>
-          <p className="text-sm text-muted">{copy.subtitle}</p>
+          <p className="text-sm text-muted print:hidden">{copy.subtitle}</p>
         </div>
         <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5 text-sm sm:grid-cols-[auto_minmax(0,1fr)_auto_minmax(0,1fr)] print:grid-cols-[auto_minmax(0,1fr)_auto_minmax(0,1fr)] [overflow-wrap:anywhere]">
           <dt className="text-muted">{copy.patient}</dt>
@@ -192,7 +198,7 @@ export function PerioReportDocument({
         </dl>
       </header>
 
-      <section aria-labelledby="perio-report-overall" className={cn('rounded-lg border-2 p-3', STATUS_STYLE[overall].box)}>
+      <section aria-labelledby="perio-report-overall" className={cn('rounded-lg border-2 p-3 print:p-2', STATUS_STYLE[overall].box)}>
         <h2 id="perio-report-overall" className="t-label text-muted">
           {copy.overallHeading}
         </h2>
@@ -200,6 +206,14 @@ export function PerioReportDocument({
           {React.createElement(STATUS_STYLE[overall].Icon, { 'aria-hidden': true, className: 'mt-0.5 size-5 shrink-0' })}
           <span>{copy.overall[overall]}</span>
         </p>
+        {diagnosis ? (
+          <div className="mt-2 border-t border-border pt-2 print:mt-1 print:pt-1">
+            <h2 className="t-label text-muted">{copy.diagnosisHeading}</h2>
+            <p className="mt-0.5 text-sm">
+              {patientExplanation(diagnosis)} <span className="text-muted">({diagnosisText(diagnosis)})</span>
+            </p>
+          </div>
+        ) : null}
         {!previous ? <p className="mt-1 text-sm text-muted">{copy.noPrevious}</p> : null}
       </section>
 
@@ -244,13 +258,13 @@ export function PerioReportDocument({
           <tbody>
             {rows.map((r) => (
               <tr key={r.key} className="border-b border-border-subtle last:border-0">
-                <th scope="row" className="py-1.5 pr-2 text-left font-normal">
+                <th scope="row" className="py-1.5 pr-2 text-left font-normal print:py-1">
                   <span className="block font-medium">{r.label}</span>
                   <span className="block text-xs text-muted">{r.hint}</span>
                 </th>
-                <td className="px-2 py-1.5 text-right font-semibold tabular-nums">{r.now}</td>
-                <td className="px-2 py-1.5 text-right text-muted tabular-nums">{r.before ?? copy.none}</td>
-                <td className="py-1.5 pl-2">
+                <td className="px-2 py-1.5 text-right font-semibold tabular-nums print:py-1">{r.now}</td>
+                <td className="px-2 py-1.5 text-right text-muted tabular-nums print:py-1">{r.before ?? copy.none}</td>
+                <td className="py-1.5 pl-2 print:py-1">
                   <TrendText trend={r.trend} />
                 </td>
               </tr>

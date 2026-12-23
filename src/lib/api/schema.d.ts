@@ -9854,6 +9854,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/patients/{patientId}/perio-exams/{id}/diagnosis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Diagnóstico confirmado del examen y sugerencia (DX-573) */
+        get: operations["PerioDiagnosisController_get"];
+        put?: never;
+        /** Confirma el diagnóstico o lo cambia con una adenda (DX-573) */
+        post: operations["PerioDiagnosisController_confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/{patientId}/perio-exams/{id}/diagnosis/suggestion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Recalcula la sugerencia con esos datos, sin guardar (DX-573) */
+        post: operations["PerioDiagnosisController_suggestion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/patients/{patientId}/prescriptions": {
         parameters: {
             query?: never;
@@ -34278,6 +34313,165 @@ export interface components {
             pdAlertMm?: number;
             /** @example 6 */
             pdSevereMm?: number;
+        };
+        /** @enum {string} */
+        PerioCondition: "PERIODONTITIS" | "NO_PERIODONTITIS";
+        /** @enum {string} */
+        PerioStage: "I" | "II" | "III" | "IV";
+        /** @enum {string} */
+        PerioExtent: "LOCALIZED" | "GENERALIZED" | "MOLAR_INCISOR";
+        /** @enum {string} */
+        PerioGrade: "A" | "B" | "C";
+        /**
+         * @description Tabaco: no fuma, menos de 10 cigarrillos al día, o 10 o más
+         * @enum {string}
+         */
+        PerioSmoking: "NON_SMOKER" | "LESS_THAN_10" | "TEN_OR_MORE";
+        /**
+         * @description Diabetes: no tiene, HbA1c por debajo del 7 %, o 7 % o más
+         * @enum {string}
+         */
+        PerioDiabetes: "NO_DIABETES" | "HBA1C_BELOW_7" | "HBA1C_7_OR_MORE";
+        PerioDiagnosisInputsDto: {
+            /** @description Pérdida ósea radiográfica del diente más afectado, en % de la longitud de la raíz */
+            boneLossPercent: number | null;
+            /** @description Dientes perdidos por periodontitis, incluidos los de pronóstico imposible */
+            teethLostPerio: number | null;
+            /** @description Hay pérdida ósea vertical de 3 mm o más */
+            verticalBoneLoss: boolean | null;
+            /** @description Necesita rehabilitación compleja: disfunción masticatoria, colapso de mordida, migración dentaria o defecto de cresta severo */
+            complexRehabilitation: boolean | null;
+            /** @description Tabaco: no fuma, menos de 10 cigarrillos al día, o 10 o más */
+            smoking: components["schemas"]["PerioSmoking"] | null;
+            /** @description Diabetes: no tiene, HbA1c por debajo del 7 %, o 7 % o más */
+            diabetes: components["schemas"]["PerioDiabetes"] | null;
+        };
+        /**
+         * @description SUGGESTED: hay propuesta. NO_CASE: lo medido no cumple la definición de caso. INSUFFICIENT: faltan datos.
+         * @enum {string}
+         */
+        PerioDiagnosisOutcome: "SUGGESTED" | "NO_CASE" | "INSUFFICIENT";
+        /** @enum {string} */
+        PerioStageCriterionCode: "CAL_INTERDENTAL" | "BONE_LOSS" | "TEETH_LOST" | "PROBING_DEPTH" | "FURCATION" | "VERTICAL_BONE_LOSS" | "MOBILITY" | "FEW_TEETH" | "COMPLEX_REHABILITATION";
+        PerioStageCriterionDto: {
+            code: components["schemas"]["PerioStageCriterionCode"];
+            stage: components["schemas"]["PerioStage"];
+            /** @description Es de los que deciden el estadio propuesto */
+            decisive: boolean;
+            /** @description mm, %, grado o nº de dientes, según el criterio */
+            value: number | null;
+            /** @description Dientes FDI donde se ve */
+            teeth: number[];
+        };
+        /** @enum {string} */
+        PerioGradeCriterionCode: "PROGRESSION" | "BONE_LOSS_BY_AGE" | "ASSUMED_B" | "SMOKING" | "DIABETES";
+        PerioGradeCriterionDto: {
+            code: components["schemas"]["PerioGradeCriterionCode"];
+            grade: components["schemas"]["PerioGrade"];
+            /** @description Es de los que deciden el grado propuesto */
+            decisive: boolean;
+            /** @description mm de cambio de NIC, o % de pérdida ósea dividido por la edad */
+            value: number | null;
+            /** @description Dientes FDI donde se ve */
+            teeth: number[];
+            /**
+             * Format: date
+             * @description Fecha del examen con el que se compara
+             */
+            baselineExamDate: string | null;
+        };
+        PerioExtentDetailDto: {
+            /** @description Dientes que llegan a `thresholdMm` */
+            affectedTeeth: number;
+            /** @description Dientes con sondaje interproximal */
+            examinedTeeth: number;
+            /** @description % de dientes afectados (1 decimal) */
+            percent: number;
+            /** @description NIC interproximal desde el que un diente cuenta (mm) */
+            thresholdMm: number;
+        };
+        /**
+         * @description Datos que faltan: se piden, no se suponen
+         * @enum {string}
+         */
+        PerioDiagnosisMissing: "INTERDENTAL_PROBING" | "BONE_LOSS" | "TEETH_LOST" | "VERTICAL_BONE_LOSS" | "COMPLEX_REHABILITATION" | "SMOKING" | "DIABETES" | "BIRTH_DATE";
+        /**
+         * @description Avisos que el profesional debe mirar antes de confirmar
+         * @enum {string}
+         */
+        PerioDiagnosisCaution: "PARTIAL_EXAM" | "RECESSION_NOT_RECORDED" | "SHALLOW_POCKETS" | "FEW_TEETH_CAUSE" | "STAGE_IV_FACTORS_IGNORED" | "PREVIOUS_STAGE_HIGHER" | "SHORT_FOLLOW_UP";
+        PerioDiagnosisSuggestionDto: {
+            /** @description Versión de las reglas con que se calculó */
+            rulesVersion: string;
+            /** @description SUGGESTED: hay propuesta. NO_CASE: lo medido no cumple la definición de caso. INSUFFICIENT: faltan datos. */
+            outcome: components["schemas"]["PerioDiagnosisOutcome"];
+            stage: components["schemas"]["PerioStage"] | null;
+            extent: components["schemas"]["PerioExtent"] | null;
+            grade: components["schemas"]["PerioGrade"] | null;
+            stageCriteria: components["schemas"]["PerioStageCriterionDto"][];
+            gradeCriteria: components["schemas"]["PerioGradeCriterionDto"][];
+            extentDetail: components["schemas"]["PerioExtentDetailDto"] | null;
+            /** @description Datos que faltan: se piden, no se suponen */
+            missing: components["schemas"]["PerioDiagnosisMissing"][];
+            /** @description Avisos que el profesional debe mirar antes de confirmar */
+            cautions: components["schemas"]["PerioDiagnosisCaution"][];
+        };
+        PerioDiagnosisVersionDto: {
+            /** Format: uuid */
+            id: string;
+            /** @description 1 = confirmación; las demás son adendas */
+            version: number;
+            condition: components["schemas"]["PerioCondition"];
+            stage: components["schemas"]["PerioStage"] | null;
+            extent: components["schemas"]["PerioExtent"] | null;
+            grade: components["schemas"]["PerioGrade"] | null;
+            inputs: components["schemas"]["PerioDiagnosisInputsDto"];
+            /** @description Lo que se sugirió al guardarla */
+            suggestion: components["schemas"]["PerioDiagnosisSuggestionDto"];
+            /** @description Motivo de la adenda; null en la versión 1 */
+            reason: string | null;
+            /** Format: uuid */
+            authorId: string;
+            authorName: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        PerioDiagnosisAnamnesisDto: {
+            /** @enum {string|null} */
+            smoking: "SI" | "NO" | "NO_SABE" | null;
+            cigarettesPerDay: number | null;
+            /** @enum {string|null} */
+            diabetes: "SI" | "NO" | "NO_SABE" | null;
+        };
+        PerioDiagnosisDto: {
+            /** Format: uuid */
+            examId: string;
+            /** @description El vigente; null si nadie ha confirmado un diagnóstico */
+            current: components["schemas"]["PerioDiagnosisVersionDto"] | null;
+            /** @description Versiones anteriores a la vigente, la más reciente primero */
+            history: components["schemas"]["PerioDiagnosisVersionDto"][];
+            /** @description Datos con los que se calculó la sugerencia: los enviados, los del diagnóstico vigente o los que deja claros la anamnesis */
+            inputs: components["schemas"]["PerioDiagnosisInputsDto"];
+            /** @description Lo que dice la anamnesis vigente sobre tabaco y diabetes */
+            anamnesis: components["schemas"]["PerioDiagnosisAnamnesisDto"];
+            suggestion: components["schemas"]["PerioDiagnosisSuggestionDto"];
+        };
+        PerioDiagnosisSuggestionQueryDto: {
+            inputs: components["schemas"]["PerioDiagnosisInputsDto"];
+        };
+        ConfirmPerioDiagnosisDto: {
+            inputs: components["schemas"]["PerioDiagnosisInputsDto"];
+            /** @description Versión del diagnóstico que se tenía delante: 0 si no había ninguno. Si otra persona guardó antes, 409. */
+            expectedVersion: number;
+            condition: components["schemas"]["PerioCondition"];
+            /** @description Obligatorio con PERIODONTITIS; null sin ella */
+            stage: components["schemas"]["PerioStage"] | null;
+            /** @description Obligatoria con PERIODONTITIS; null sin ella */
+            extent: components["schemas"]["PerioExtent"] | null;
+            /** @description Obligatorio con PERIODONTITIS; null sin ella */
+            grade: components["schemas"]["PerioGrade"] | null;
+            /** @description Motivo de la adenda: obligatorio al cambiar un diagnóstico confirmado; no se envía al confirmar el primero */
+            reason?: string;
         };
         /**
          * @description Plantilla con la que se emitió una receta anterior a la receta única; null en la receta única
@@ -65798,6 +65992,157 @@ export interface operations {
             };
             /** @description Solo un administrador puede cambiar los umbrales del periodontograma. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PerioDiagnosisController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PerioDiagnosisDto"];
+                };
+            };
+            /** @description Rol sin acceso clínico (recepción) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Paciente o examen no encontrado en esta clínica */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El examen sigue en borrador */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PerioDiagnosisController_confirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmPerioDiagnosisDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PerioDiagnosisDto"];
+                };
+            };
+            /** @description Datos no válidos o falta el motivo de la adenda */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Rol sin acceso clínico (recepción) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Paciente o examen no encontrado en esta clínica */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El examen sigue en borrador, u otra persona guardó antes otra versión */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PerioDiagnosisController_suggestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PerioDiagnosisSuggestionQueryDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PerioDiagnosisDto"];
+                };
+            };
+            /** @description Datos de entrada no válidos */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Rol sin acceso clínico (recepción) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Paciente o examen no encontrado en esta clínica */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El examen sigue en borrador */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

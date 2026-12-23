@@ -589,7 +589,7 @@
  */
 @page perio-report {
   size: A4;
-  margin: 12mm;
+  margin: 10mm;
 }
 @media print {
   html:has(.perio-report-print-page) {

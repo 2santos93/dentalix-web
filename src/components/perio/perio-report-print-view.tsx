@@ -10,6 +10,7 @@ import {
   perioErrorMessage,
   type PerioExamDetail,
 } from '@/lib/perio/perio-api';
+import { getPerioDiagnosis, type PerioDiagnosisVersion } from '@/lib/perio/perio-diagnosis-api';
 import { getPatient } from '@/lib/patients/patients-api';
 import { fetchClinicName } from '@/lib/clinic-branding';
 import { useSedeStamp } from '@/lib/locations/sede-stamp';
@@ -39,6 +40,7 @@ const copy = perioReportViewCopy;
 interface Loaded {
   exam: PerioExamDetail;
   previous: PerioExamDetail | null;
+  diagnosis: PerioDiagnosisVersion | null;
   patientName: string;
   clinicName: string | null;
 }
@@ -81,11 +83,16 @@ export function PerioReportPrintView({ token, patientId, examId }: PerioReportPr
         // El FINAL anterior: la lista va de más reciente a más antiguo.
         const index = list.findIndex((e) => e.id === examId);
         const prevSummary = index >= 0 ? (list.slice(index + 1).find((e) => e.status === 'FINAL') ?? null) : null;
-        const previous = prevSummary ? await getPerioExam(token, patientId, prevSummary.id) : null;
+        const [previous, diagnosis] = await Promise.all([
+          prevSummary ? getPerioExam(token, patientId, prevSummary.id) : null,
+          // Un borrador no tiene diagnóstico (409).
+          exam.status === 'FINAL' ? getPerioDiagnosis(token, patientId, examId) : null,
+        ]);
         if (cancelled) return;
         setData({
           exam,
           previous,
+          diagnosis: diagnosis?.current ?? null,
           patientName: `${patient.firstName} ${patient.lastName}`.trim(),
           clinicName,
         });
@@ -148,6 +155,7 @@ export function PerioReportPrintView({ token, patientId, examId }: PerioReportPr
               patientName={data.patientName}
               exam={data.exam}
               previous={data.previous}
+              diagnosis={data.diagnosis}
               thresholds={data.exam.thresholds}
               civilDate={(day) => stamp.civilDate(day)}
               percent={(n) => perioPercent(n, fmt)}
