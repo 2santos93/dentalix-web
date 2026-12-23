@@ -153,7 +153,8 @@ for (const width of [1440, 390]) {
     await page.reload();
     await expect(section.getByText('Activo', { exact: true })).toBeVisible({ timeout: 15_000 });
     await expect(section.getByText('Confirmar mi cita, Cambiar mi cita, Pedir una cita')).toBeVisible();
-    await expect(section.getByText(/^Sábado, /)).toBeVisible();
+    // En el teléfono va en la misma línea que lo que ofrece: sin ancla al principio.
+    await expect(section.getByText(/Sábado, /)).toBeVisible();
     await expectNoHorizontalScroll(page);
     await shot(page, 'whatsapp-assistant', width);
     await row.click();
