@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { test, expect } from './support/test';
 import { randomUUID } from 'node:crypto';
 import { registerClinicViaApi } from './support/api';
@@ -22,6 +23,18 @@ const admin = { fullName: 'Irene Inventario', email: `admin.invcrud.${suffix}@ex
 
 const MIN_STOCK = 5;
 
+/**
+ * «Stock valorado» está encima de los filtros y crece al llegar su dato: un
+ * clic a medio salto se suelta fuera del control. Se espera a que termine.
+ */
+async function openInventory(page: Page): Promise<void> {
+  await page.goto(`${origin}/inventory`);
+  const valuation = page.getByTestId('inventory-valuation');
+  await expect(
+    valuation.getByRole('listitem').or(valuation.getByText('Todavía no hay stock que valorar.')).first(),
+  ).toBeVisible({ timeout: 15_000 });
+}
+
 test.beforeAll(async ({ request }) => {
   await registerClinicViaApi(request, {
     subdomain,
@@ -42,7 +55,7 @@ for (const viewport of [
 
     await page.setViewportSize(viewport);
     await loginAs(page, origin, admin.email, password);
-    await page.goto(`${origin}/inventory`);
+    await openInventory(page);
 
     // --- Alta: nace sin existencias ---
     await page.getByRole('button', { name: 'Agregar insumo' }).click({ timeout: 15_000 });
@@ -110,7 +123,7 @@ for (const viewport of [
     if (viewport.width === 390) await expectNoHorizontalScroll(page);
 
     // --- De vuelta en la lista, el filtro de stock bajo lo encuentra ---
-    await page.goto(`${origin}/inventory`);
+    await openInventory(page);
     await search.fill(id);
     await lowOnly.check({ timeout: 15_000 });
     await expect(row).toBeVisible({ timeout: 10_000 });

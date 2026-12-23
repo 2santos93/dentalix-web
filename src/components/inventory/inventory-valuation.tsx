@@ -63,7 +63,7 @@ export function StockValuationSummary({ token, scopeKey }: { token: string; scop
       {error ? (
         <SectionError description={error} onRetry={() => setReloadKey((k) => k + 1)} />
       ) : !data ? (
-        <Skeleton role="status" aria-label={copy.loading} className="h-16 w-full rounded-xl sm:w-72" />
+        <Skeleton role="status" aria-label={copy.loading} className="h-20 w-full rounded-xl sm:w-72" />
       ) : data.locations.length === 0 ? (
         <p className="text-sm text-muted">{copy.empty}</p>
       ) : (
