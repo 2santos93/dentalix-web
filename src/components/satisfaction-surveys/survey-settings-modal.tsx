@@ -4,6 +4,7 @@ import { useId, useState } from 'react';
 import { ApiError } from '@/lib/api/client';
 import { apiErrorMessage } from '@/lib/api/error-message';
 import type { RegionalFormat } from '@/lib/format/regional-format';
+import { windowHourLabel } from '@/lib/format/window-hour';
 import {
   isValidReviewUrl,
   SURVEY_LIMITS,
@@ -19,12 +20,6 @@ import { InlineError } from '@/components/errors/inline-error';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
-
-/** La hora de la franja con el reloj de la sede; 24 es la medianoche del final del día. */
-export function surveyHourLabel(hour: number, fmt: RegionalFormat | null): string {
-  if (hour === 24) return 'medianoche';
-  return fmt ? fmt.clock(hour, 0) : `${hour} h`;
-}
 
 /** 409 de la API al activar la encuesta en una sede sin zona horaria. */
 const LOCATION_TIMEZONE_REQUIRED = 'LOCATION_TIMEZONE_REQUIRED';
@@ -279,7 +274,7 @@ export function SurveySettingsModal({ open, onOpenChange, token, settings, fmt, 
             >
               {FROM_HOURS.map((h) => (
                 <option key={h} value={h}>
-                  {surveyHourLabel(h, fmt)}
+                  {windowHourLabel(h, fmt)}
                 </option>
               ))}
             </NativeSelect>
@@ -295,7 +290,7 @@ export function SurveySettingsModal({ open, onOpenChange, token, settings, fmt, 
             >
               {UNTIL_HOURS.map((h) => (
                 <option key={h} value={h}>
-                  {surveyHourLabel(h, fmt)}
+                  {windowHourLabel(h, fmt)}
                 </option>
               ))}
             </NativeSelect>

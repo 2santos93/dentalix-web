@@ -12,6 +12,8 @@ export type RecallDuePage = Schemas['RecallDuePageDto'];
 export type RecallDueSort = Schemas['RecallDueSort'];
 export type RecallContactChannel = Schemas['RecallContactChannel'];
 export type RecallContactOutcome = Schemas['RecallContactOutcome'];
+/** DX-391: lo que registra una persona; `NOTICE_SENT` lo pone solo el sistema. */
+export type RecallAttemptOutcome = Schemas['RecallAttemptOutcome'];
 export type RecallContact = Schemas['RecallContactDto'];
 export type PatientRecall = Schemas['PatientRecallDto'];
 export type PatientRecalls = Schemas['PatientRecallsDto'];
@@ -46,6 +48,8 @@ export interface RecallDueFilters {
   includeContacted?: boolean;
   /** DX-465: SOLO los que llegaron al tope de intentos de su sede. */
   exhausted?: boolean;
+  /** DX-391: SOLO los que esperan un aviso automático por WhatsApp; ignora la ventana y los intentos. */
+  pendingNotice?: boolean;
   sort?: RecallDueSort;
   page?: number;
   pageSize?: number;

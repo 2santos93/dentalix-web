@@ -3,7 +3,7 @@ import * as React from 'react';
 import { useState } from 'react';
 import { ShieldAlert } from 'lucide-react';
 import { ApiError } from '@/lib/api/api-error';
-import type { RecallContactChannel, RecallContactOutcome, RecallDueItem } from '@/lib/recall/recall-api';
+import type { RecallAttemptOutcome, RecallContactChannel, RecallDueItem } from '@/lib/recall/recall-api';
 import { createRecallContactsBatch } from '@/lib/recall/recall-attempts-api';
 import { CHANNEL_LABELS, CHANNEL_ORDER, OUTCOME_LABELS, RECALL_NOTE_MAX } from '@/lib/recall/presentation';
 import { BATCH_OUTCOME_ORDER, callbackError, callbackRange, recallWriteError } from '@/lib/recall/attempts-presentation';
@@ -61,7 +61,7 @@ export function RecallBatchContactDialog({
   onMissing: (recallIds: readonly string[]) => void;
 }) {
   const [channel, setChannel] = useState<RecallContactChannel | ''>('');
-  const [outcome, setOutcome] = useState<RecallContactOutcome | ''>('');
+  const [outcome, setOutcome] = useState<RecallAttemptOutcome | ''>('');
   const [note, setNote] = useState('');
   const [callbackOn, setCallbackOn] = useState<string | null>(null);
   const [errors, setErrors] = useState<{ channel?: string; outcome?: string; note?: string; callbackOn?: string }>(
@@ -162,7 +162,7 @@ export function RecallBatchContactDialog({
           <NativeSelect
             id="rb-outcome"
             value={outcome}
-            onChange={(e) => setOutcome(e.target.value as RecallContactOutcome | '')}
+            onChange={(e) => setOutcome(e.target.value as RecallAttemptOutcome | '')}
             aria-invalid={errors.outcome ? true : undefined}
           >
             <option value="">{contactDialogCopy.choose}</option>

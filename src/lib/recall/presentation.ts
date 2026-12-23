@@ -1,6 +1,6 @@
 import { whatsAppUrl } from '@/lib/appointments/confirmation-message';
 import type { ClinicRole } from '@/lib/me/me-api';
-import type { RecallContactChannel, RecallContactOutcome, RecallKind } from './recall-api';
+import type { RecallAttemptOutcome, RecallContactChannel, RecallContactOutcome, RecallKind } from './recall-api';
 
 /** Tope de la nota de un contacto (igual que la API). */
 export const RECALL_NOTE_MAX = 280;
@@ -35,13 +35,15 @@ export const OUTCOME_LABELS: Record<RecallContactOutcome, string> = {
   DECLINED: 'Rechaza',
   WRONG_NUMBER: 'Número erróneo',
   BOOKED: 'Agendó',
+  // DX-391: lo escribe el sistema al enviar el email; no se elige a mano.
+  NOTICE_SENT: 'Aviso automático',
 };
 /**
  * Los resultados de «Registrar intento». «Agendó» (DX-015-bis, D23) no se
  * guarda ahí: exige la cita, así que abre «Agendar» con el canal y la nota, y
  * el contacto se registra al crearla.
  */
-export const OUTCOME_ORDER: readonly RecallContactOutcome[] = [
+export const OUTCOME_ORDER: readonly RecallAttemptOutcome[] = [
   'NO_ANSWER',
   'LEFT_MESSAGE',
   'CALL_BACK',
@@ -74,16 +76,16 @@ export function overdueLabel(days: number): string {
 }
 
 /** Sin datos clínicos: un recordatorio de control, nunca qué se le hizo. */
-export function recallMessage(patientName: string, clinicName: string | null): string {
+export function recallMessage(patientName: string, clinicName: string | null, daysOverdue = 0): string {
   const firstName = patientName.trim().split(/\s+/)[0];
   const greeting = firstName ? `Hola ${firstName}` : 'Hola';
-  return `${greeting}, te escribimos de ${clinicName ?? 'la clínica'}. Ya te toca tu control. ¿Te ayudamos a agendar tu cita?`;
+  return `${greeting}, te escribimos de ${clinicName ?? 'la clínica'}. ${daysOverdue < 0 ? 'Pronto te toca' : 'Ya te toca'} tu control. ¿Te ayudamos a agendar tu cita?`;
 }
 
 export function recallWhatsAppHref(
-  item: { patientName: string; patientWhatsApp: string | null },
+  item: { patientName: string; patientWhatsApp: string | null; daysOverdue?: number },
   clinicName: string | null,
 ): string | null {
   if (!item.patientWhatsApp) return null;
-  return whatsAppUrl(item.patientWhatsApp, recallMessage(item.patientName, clinicName));
+  return whatsAppUrl(item.patientWhatsApp, recallMessage(item.patientName, clinicName, item.daysOverdue));
 }

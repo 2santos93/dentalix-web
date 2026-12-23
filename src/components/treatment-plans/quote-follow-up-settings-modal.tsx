@@ -5,6 +5,7 @@ import { Plus, X } from 'lucide-react';
 import { ApiError } from '@/lib/api/client';
 import { apiErrorMessage } from '@/lib/api/error-message';
 import type { RegionalFormat } from '@/lib/format/regional-format';
+import { windowHourLabel } from '@/lib/format/window-hour';
 import {
   defaultFollowUpDraft,
   followUpErrorField,
@@ -24,12 +25,6 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
-
-/** La hora de la franja con el reloj de la sede; 24 es la medianoche del final del día. */
-export function followUpHourLabel(hour: number, fmt: RegionalFormat | null): string {
-  if (hour === 24) return 'medianoche';
-  return fmt ? fmt.clock(hour, 0) : `${hour} h`;
-}
 
 /** 409 de la API al activar el seguimiento en una sede sin zona horaria. */
 const LOCATION_TIMEZONE_REQUIRED = 'LOCATION_TIMEZONE_REQUIRED';
@@ -251,7 +246,7 @@ export function QuoteFollowUpSettingsModal({
             >
               {FROM_HOURS.map((h) => (
                 <option key={h} value={h}>
-                  {followUpHourLabel(h, fmt)}
+                  {windowHourLabel(h, fmt)}
                 </option>
               ))}
             </NativeSelect>
@@ -268,7 +263,7 @@ export function QuoteFollowUpSettingsModal({
             >
               {UNTIL_HOURS.map((h) => (
                 <option key={h} value={h}>
-                  {followUpHourLabel(h, fmt)}
+                  {windowHourLabel(h, fmt)}
                 </option>
               ))}
             </NativeSelect>

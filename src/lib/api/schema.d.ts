@@ -12190,7 +12190,7 @@ export interface paths {
         };
         /**
          * Lista de llamada: pacientes con el control vencido y sin cita
-         * @description Recalls activos vencidos (o que vencen en ≤ withinDays) cuyo paciente no tiene cita futura agendada o confirmada ni una en curso, en cualquier sede; sin pausa vigente ni paciente archivado. Vencimiento (guardado) = MAX(último control fijado a mano, último procedimiento disparador del tipo realizado) + intervalo; una cita atendida sin ese procedimiento ya no lo mueve (DX-015-bis). Ordenada por días de vencido. DX-465: por defecto sin los contactados que siguen ocultos (tras un intento, los días de la sede del paciente desde el día del intento, o hasta «Llamar luego»; tras «Rechaza», hasta el vencimiento siguiente) ni los de intentos agotados (intentos del ciclo ≥ tope de la sede); `includeContacted` y `exhausted` los muestran. Cada fila con sus intentos, el último, hasta cuándo está oculta y si el teléfono está por revisar.
+         * @description Recalls activos vencidos (o que vencen en ≤ withinDays) cuyo paciente no tiene cita futura agendada o confirmada ni una en curso, en cualquier sede; sin pausa vigente ni paciente archivado. Vencimiento (guardado) = MAX(último control fijado a mano, último procedimiento disparador del tipo realizado) + intervalo; una cita atendida sin ese procedimiento ya no lo mueve (DX-015-bis). Ordenada por días de vencido. DX-465: por defecto sin los contactados que siguen ocultos (tras un intento, los días de la sede del paciente desde el día del intento, o hasta «Llamar luego»; tras «Rechaza», hasta el vencimiento siguiente) ni los de intentos agotados (intentos del ciclo ≥ tope de la sede); `includeContacted` y `exhausted` los muestran. DX-391: `pendingNotice` trae solo los que tienen un aviso automático por enviar a mano (wa.me). Cada fila con sus intentos, el último, hasta cuándo está oculta y si el teléfono está por revisar.
          */
         get: operations["RecallController_list"];
         put?: never;
@@ -12440,6 +12440,46 @@ export interface paths {
          * @description DX-465: sin cambiar el número (p. ej. se confirmó que es correcto). Cambiar el teléfono la quita sola. Idempotente: sin marca, `cleared: false` y sin evento.
          */
         post: operations["PatientPhoneReviewController_clearReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recall-notice-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Avisos automáticos de recall de cada sede
+         * @description Una fila por sede viva. Sin configurar: apagados, con los valores propuestos (14 días antes, el día del vencimiento y cada 60 días, hasta 6 avisos o 24 meses, de 9 a 19 en la hora de la sede).
+         */
+        get: operations["RecallNoticeSettingsController_findAll"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recall-notice-settings/{locationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Reemplaza los avisos automáticos de recall de una sede
+         * @description Rigen para los pacientes cuya sede (la de su última visita o la del recall) es esta. Por email a quien prefiere email; a quien prefiere WhatsApp, una tarea para recepción en la lista de recall. Se detienen con una cita futura de ese tipo, un «Rechaza», el recall desactivado o en pausa y el paciente archivado. Una etapa que venció hace más de 7 días no sale. Queda en la auditoría (RECALL_NOTICE_SETTINGS_UPDATED) con el antes y el después.
+         */
+        put: operations["RecallNoticeSettingsController_replace"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -37399,7 +37439,7 @@ export interface components {
         /** @enum {string} */
         RecallDueSort: "MOST_OVERDUE" | "LEAST_OVERDUE";
         /** @enum {string} */
-        RecallContactOutcome: "NO_ANSWER" | "LEFT_MESSAGE" | "CALL_BACK" | "WILL_BOOK" | "DECLINED" | "WRONG_NUMBER" | "BOOKED";
+        RecallContactOutcome: "NO_ANSWER" | "LEFT_MESSAGE" | "CALL_BACK" | "WILL_BOOK" | "DECLINED" | "WRONG_NUMBER" | "BOOKED" | "NOTICE_SENT";
         RecallLastContactDto: {
             channel: components["schemas"]["RecallContactChannel"];
             outcome: components["schemas"]["RecallContactOutcome"];
@@ -37414,6 +37454,15 @@ export interface components {
             at: string;
             outcome: components["schemas"]["RecallContactOutcome"];
             channel: components["schemas"]["RecallContactChannel"];
+        };
+        PendingWhatsAppNoticeDto: {
+            /** @description 0 = aviso previo, 1 = el día del vencimiento, 2 o más = repeticiones */
+            stage: number;
+            /**
+             * Format: date-time
+             * @description Desde cuándo espera
+             */
+            since: string;
         };
         RecallDueItemDto: {
             /** Format: uuid */
@@ -37469,6 +37518,8 @@ export interface components {
             callbackOn: string | null;
             /** @description DX-465: el teléfono está marcado para revisar («Número equivocado») */
             phoneReview: boolean;
+            /** @description DX-391: el paciente prefiere WhatsApp y le toca un aviso que nadie ha mandado. Registrar un contacto lo quita. null = nada pendiente. */
+            whatsappNotice: components["schemas"]["PendingWhatsAppNoticeDto"] | null;
         };
         RecallDuePageDto: {
             items: components["schemas"]["RecallDueItemDto"][];
@@ -37480,11 +37531,16 @@ export interface components {
             /** @description Pacientes por llamar con esos filtros (todas las páginas) */
             total: number;
         };
+        /**
+         * @description No contesta, dejó mensaje, llamar luego, agendará, rechaza, número erróneo o agendó (con la cita)
+         * @enum {string}
+         */
+        RecallAttemptOutcome: "NO_ANSWER" | "LEFT_MESSAGE" | "CALL_BACK" | "WILL_BOOK" | "DECLINED" | "WRONG_NUMBER" | "BOOKED";
         CreateRecallContactDto: {
             /** @description Llamada, enlace de WhatsApp, email o en persona */
             channel: components["schemas"]["RecallContactChannel"];
             /** @description No contesta, dejó mensaje, llamar luego, agendará, rechaza, número erróneo o agendó (con la cita) */
-            outcome: components["schemas"]["RecallContactOutcome"];
+            outcome: components["schemas"]["RecallAttemptOutcome"];
             /** @description Nota corta (sin datos clínicos). No se edita ni se borra: una corrección es otro contacto. */
             note?: string | null;
             /**
@@ -37528,7 +37584,8 @@ export interface components {
              * @description DX-465: «Llamar luego» con fecha
              */
             callbackOn: string | null;
-            author: components["schemas"]["RecallStaffRefDto"];
+            /** @description Quién lo registró; null en los avisos automáticos (NOTICE_SENT, DX-391) */
+            author: components["schemas"]["RecallStaffRefDto"] | null;
             /** Format: date-time */
             createdAt: string;
         };
@@ -37542,7 +37599,7 @@ export interface components {
             /** @description Llamada, enlace de WhatsApp, email o en persona */
             channel: components["schemas"]["RecallContactChannel"];
             /** @description El mismo para todos. Sin BOOKED: «Agendó» se registra al crear la cita de cada paciente. */
-            outcome: components["schemas"]["RecallContactOutcome"];
+            outcome: components["schemas"]["RecallAttemptOutcome"];
             /** @description Nota corta (sin datos clínicos), la misma en cada contacto */
             note?: string | null;
             /**
@@ -37833,6 +37890,83 @@ export interface components {
             patientId: string;
             /** @description true si estaba marcado y se quitó; false si no lo estaba (nada que hacer) */
             cleared: boolean;
+        };
+        LocationRecallNoticeSettingsDto: {
+            /** @description Avisos automáticos activos en la sede. Sin configurar: false. */
+            enabled: boolean;
+            /**
+             * @description Días antes del vencimiento del primer aviso; 0 = sin aviso previo. Sin configurar: 14.
+             * @example 14
+             */
+            daysBefore: number;
+            /**
+             * @description Tras el aviso del día del vencimiento, otro cada estos días. Sin configurar: 60.
+             * @example 60
+             */
+            repeatEveryDays: number;
+            /**
+             * @description Tope de avisos por vencimiento (cuentan los enviados y las tareas de WhatsApp). Sin configurar: 6.
+             * @example 6
+             */
+            maxNotices: number;
+            /**
+             * @description Meses tras el vencimiento en que se deja de avisar. Manda el tope que llegue antes. Sin configurar: 24.
+             * @example 24
+             */
+            maxMonthsOverdue: number;
+            /**
+             * @description Hora local (de la sede) desde la que salen. Sin configurar: 9.
+             * @example 9
+             */
+            sendFromHour: number;
+            /**
+             * @description Hora local hasta la que salen, sin incluirla (24 = medianoche). Sin configurar: 19.
+             * @example 19
+             */
+            sendUntilHour: number;
+            /** Format: uuid */
+            locationId: string;
+            /** @example Sede Altamira */
+            locationName: string;
+            /**
+             * Format: date-time
+             * @description null = la sede nunca se configuró
+             */
+            updatedAt: string | null;
+        };
+        UpdateRecallNoticeSettingsDto: {
+            /** @description Avisos automáticos activos en la sede. Sin configurar: false. */
+            enabled: boolean;
+            /**
+             * @description Días antes del vencimiento del primer aviso; 0 = sin aviso previo. Sin configurar: 14.
+             * @example 14
+             */
+            daysBefore: number;
+            /**
+             * @description Tras el aviso del día del vencimiento, otro cada estos días. Sin configurar: 60.
+             * @example 60
+             */
+            repeatEveryDays: number;
+            /**
+             * @description Tope de avisos por vencimiento (cuentan los enviados y las tareas de WhatsApp). Sin configurar: 6.
+             * @example 6
+             */
+            maxNotices: number;
+            /**
+             * @description Meses tras el vencimiento en que se deja de avisar. Manda el tope que llegue antes. Sin configurar: 24.
+             * @example 24
+             */
+            maxMonthsOverdue: number;
+            /**
+             * @description Hora local (de la sede) desde la que salen. Sin configurar: 9.
+             * @example 9
+             */
+            sendFromHour: number;
+            /**
+             * @description Hora local hasta la que salen, sin incluirla (24 = medianoche). Sin configurar: 19.
+             * @example 19
+             */
+            sendUntilHour: number;
         };
         /** @enum {string} */
         WorkQueueKey: "STAFF_TASKS" | "CLOSING_QUEUE" | "PAYMENT_REPORTS" | "ANAMNESIS_REVIEW" | "POST_OP_CHECKS" | "LEADS_UNCONTACTED" | "QUOTE_FOLLOW_UP" | "ACCEPTED_UNSCHEDULED" | "WAITLIST" | "RECALL" | "RECEIVABLES" | "LOW_STOCK";
@@ -71236,6 +71370,8 @@ export interface operations {
                 includeContacted?: boolean;
                 /** @description DX-465: true = SOLO los de intentos agotados (intentos del ciclo ≥ tope de la sede), estén ocultos o no. Por defecto salen sin ellos. */
                 exhausted?: boolean;
+                /** @description DX-391: true = SOLO los que tienen un aviso automático por WhatsApp sin mandar (`whatsappNotice`), aunque estén ocultos, agotados o venzan en los próximos 60 días (ignora `withinDays`, `includeContacted` y `exhausted`). Por defecto, false. */
+                pendingNotice?: boolean;
                 /** @description Por días de vencido: los más vencidos primero o al revés */
                 sort?: components["schemas"]["RecallDueSort"];
                 page?: number;
@@ -71280,6 +71416,8 @@ export interface operations {
                 includeContacted?: boolean;
                 /** @description DX-465: true = SOLO los de intentos agotados (intentos del ciclo ≥ tope de la sede), estén ocultos o no. Por defecto salen sin ellos. */
                 exhausted?: boolean;
+                /** @description DX-391: true = SOLO los que tienen un aviso automático por WhatsApp sin mandar (`whatsappNotice`), aunque estén ocultos, agotados o venzan en los próximos 60 días (ignora `withinDays`, `includeContacted` y `exhausted`). Por defecto, false. */
+                pendingNotice?: boolean;
             };
             header?: {
                 /** @description Sede activa: los pacientes cuya sede (la de su última cita atendida o, sin ella, la del recall) es esta; sin ella, las sedes permitidas (vista consolidada) */
@@ -71896,6 +72034,85 @@ export interface operations {
             };
             /** @description Paciente de otra clínica o inexistente */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RecallNoticeSettingsController_findAll: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocationRecallNoticeSettingsDto"][];
+                };
+            };
+            /** @description Solo un administrador puede ver y cambiar los avisos automáticos de recall. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RecallNoticeSettingsController_replace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                locationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateRecallNoticeSettingsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocationRecallNoticeSettingsDto"];
+                };
+            };
+            /** @description Valores fuera de rango, franja que no termina después de empezar (mensaje en español) o identificador de sede no válido */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Solo un administrador puede ver y cambiar los avisos automáticos de recall. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sede no encontrada */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description LOCATION_TIMEZONE_REQUIRED: la sede no tiene zona horaria (no hay franja) */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -30,6 +30,7 @@ import {
   type RecallDueSort,
   type RecallType,
 } from '@/lib/recall/recall-api';
+import { countPendingRecallNotices } from '@/lib/recall/recall-attempts-api';
 import { recallTypeFilter, recallTypeLabel, recallTypeOptions } from '@/lib/recall/recall-types';
 import { recallAppointmentTypeId } from '@/lib/recall/recall-appointment-type';
 import { telHref } from '@/lib/receivables/presentation';
@@ -41,6 +42,7 @@ import { Pagination } from '@/components/shared/pagination';
 import type { RowAction } from '@/components/shared/row-actions';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Callout } from '@/components/ui/callout';
 import { DATA_LIST_PHONE_QUERY, type DataListColumn } from '@/components/ui/data-list';
 import { SelectableDataList } from '@/components/ui/selectable-data-list';
 import { NativeSelect } from '@/components/ui/native-select';
@@ -78,6 +80,16 @@ export const recallCopy = {
   attemptsDue: 'Por llamar ahora',
   attemptsContacted: 'Incluir contactados',
   attemptsExhausted: 'Intentos agotados',
+  // DX-391: los avisos automáticos de quien prefiere WhatsApp los manda recepción.
+  attemptsNotices: 'Avisos por WhatsApp',
+  noticeBadge: 'Aviso por enviar',
+  noticesTitle: (n: number) =>
+    n === 1 ? '1 paciente espera su aviso por WhatsApp' : `${n} pacientes esperan su aviso por WhatsApp`,
+  noticesHint: 'Prefieren WhatsApp y les toca un aviso de recall. Escríbeles y registra el intento: así salen de aquí.',
+  noticesShow: 'Ver avisos',
+  emptyNoticesTitle: 'Ningún aviso por enviar',
+  emptyNoticesHint:
+    'Aquí salen los pacientes que prefieren WhatsApp cuando les toca un aviso automático. Los avisos se activan en Ajustes › Recall.',
   listLabel: 'Pacientes por llamar',
   countNoun: 'paciente',
   countNounPlural: 'pacientes',
@@ -153,7 +165,7 @@ function ContactButtons({
   item,
   clinicName,
 }: {
-  item: Pick<RecallDueItem, 'patientName' | 'patientPhone' | 'patientWhatsApp' | 'reminderOptedOut'>;
+  item: Pick<RecallDueItem, 'patientName' | 'patientPhone' | 'patientWhatsApp' | 'reminderOptedOut' | 'daysOverdue'>;
   clinicName: string | null;
 }) {
   if (item.reminderOptedOut) return <Badge variant="warning">{copy.optedOut}</Badge>;
@@ -226,6 +238,7 @@ export function RecallView({ token }: { token: string }) {
   const [notice, setNotice] = useState<string | null>(null);
   const [dialog, setDialog] = useState<Dialog>(null);
   const [batchOpen, setBatchOpen] = useState(false);
+  const [pendingNotices, setPendingNotices] = useState(0);
 
   // La URL sigue a los filtros, sin entrada nueva en el historial.
   useEffect(() => {
@@ -242,7 +255,8 @@ export function RecallView({ token }: { token: string }) {
       try {
         const res = await listRecallDue(token, {
           ...(typeRef === 'ALL' ? {} : recallTypeFilter(typeRef)),
-          ...windowQuery(soon),
+          // Los avisos no miran la ventana: el previo sale antes de vencer.
+          ...(attempts === 'notices' ? {} : windowQuery(soon)),
           ...attemptsQuery(attempts),
           sort,
           page,
@@ -268,6 +282,22 @@ export function RecallView({ token }: { token: string }) {
       cancelled = true;
     };
   }, [token, view, typeRef, soon, sort, attempts, page, reloadKey]);
+
+  // DX-391: cuántos avisos por WhatsApp esperan; si no se sabe, no se anuncia nada.
+  useEffect(() => {
+    if (view !== 'due') return;
+    let cancelled = false;
+    countPendingRecallNotices(token)
+      .then((total) => {
+        if (!cancelled) setPendingNotices(total);
+      })
+      .catch(() => {
+        if (!cancelled) setPendingNotices(0);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [token, view, reloadKey]);
 
   // Los tipos del filtro: si la lectura falla, Higiene y Control (respaldo).
   useEffect(() => {
@@ -349,12 +379,18 @@ export function RecallView({ token }: { token: string }) {
             <span className="block whitespace-nowrap text-xs font-normal text-muted tabular-nums">{r.patientPhone}</span>
           ) : null}
           {r.phoneReview ? <PhoneReviewBadge className="mt-1" /> : null}
+          {r.whatsappNotice ? (
+            <Badge variant="info" className="mt-1">
+              {copy.noticeBadge}
+            </Badge>
+          ) : null}
         </span>
       ),
       mobileCell: (r) =>
-        r.phoneReview ? (
+        r.phoneReview || r.whatsappNotice ? (
           <>
-            {r.patientName} <PhoneReviewBadge />
+            {r.patientName} {r.phoneReview ? <PhoneReviewBadge /> : null}
+            {r.whatsappNotice ? <Badge variant="info">{copy.noticeBadge}</Badge> : null}
           </>
         ) : (
           r.patientName
@@ -450,6 +486,8 @@ export function RecallView({ token }: { token: string }) {
   const empty =
     attempts === 'exhausted'
       ? { title: copy.emptyExhaustedTitle, hint: copy.emptyExhaustedHint }
+      : attempts === 'notices'
+      ? { title: copy.emptyNoticesTitle, hint: copy.emptyNoticesHint }
       : { title: copy.emptyTitle, hint: attempts === 'contacted' ? copy.emptyContactedHint : copy.emptyHint };
 
   return (
@@ -493,6 +531,7 @@ export function RecallView({ token }: { token: string }) {
             <NativeSelect
               aria-label={copy.windowLabel}
               value={soon ? 'soon' : 'due'}
+              disabled={attempts === 'notices'}
               onChange={(e) => setFilter({ soon: e.target.value === 'soon' })}
               className="sm:w-64"
             >
@@ -517,6 +556,7 @@ export function RecallView({ token }: { token: string }) {
               <option value="due">{copy.attemptsDue}</option>
               <option value="contacted">{copy.attemptsContacted}</option>
               <option value="exhausted">{copy.attemptsExhausted}</option>
+              <option value="notices">{copy.attemptsNotices}</option>
             </NativeSelect>
           </div>
         ) : null}
@@ -525,6 +565,26 @@ export function RecallView({ token }: { token: string }) {
           {notice}
         </p>
         {view === 'due' ? <SedeStampNote stamp={stamp} /> : null}
+        {!forbidden && view === 'due' && pendingNotices > 0 ? (
+          <Callout
+            icon={MessageCircle}
+            title={copy.noticesTitle(pendingNotices)}
+            action={
+              attempts === 'notices' ? null : (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setFilter({ attempts: 'notices', typeRef: 'ALL' })}
+                >
+                  {copy.noticesShow}
+                </Button>
+              )
+            }
+          >
+            {copy.noticesHint}
+          </Callout>
+        ) : null}
 
         {forbidden ? (
           <EmptyState role="status" icon={<Lock aria-hidden />} title={copy.forbiddenTitle} description={copy.forbiddenHint} />
@@ -588,6 +648,7 @@ export function RecallView({ token }: { token: string }) {
           token={token}
           recallId={dialog.item.recallId}
           patientName={dialog.item.patientName}
+          defaultChannel={dialog.item.whatsappNotice ? 'WHATSAPP_LINK' : undefined}
           timeZone={stamp.clock?.of(dialog.item.locationId)?.timeZone ?? null}
           onSaved={(contact) => {
             // Con el filtro por defecto, un intento (salvo «Agendó») lo saca de la lista unos días.

@@ -26,6 +26,7 @@ export const patientRecallAttemptsCopy = {
   contactsHeading: 'Historial de intentos',
   noContacts: 'Sin intentos.',
   contactCallback: (day: string) => `Volver a llamar el ${day}`,
+  automatic: 'automático',
   by: (name: string | null) => (name ? `por ${name}` : 'por un miembro que ya no está en la clínica'),
   phoneReviewTitle: 'Teléfono por revisar',
   phoneReview: (day: string, name: string | null) =>
@@ -73,7 +74,7 @@ export function RecallContactHistory({ contacts, stamp }: { contacts: readonly R
                 {callback ? <span className="text-ink tabular-nums">{copy.contactCallback(callback)}</span> : null}
                 {c.note ? <p className="whitespace-pre-line break-words text-ink">{c.note}</p> : null}
                 <span className="text-xs text-muted tabular-nums">
-                  {stamp.dateTime(c.createdAt, c.locationId)} {copy.by(c.author.fullName)}
+                  {stamp.dateTime(c.createdAt, c.locationId)} {c.author ? copy.by(c.author.fullName) : copy.automatic}
                 </span>
               </li>
             );

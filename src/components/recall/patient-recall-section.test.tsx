@@ -109,6 +109,17 @@ describe('PatientRecallSection (DX-015)', () => {
     (listLocations as jest.MockedFunction<typeof listLocations>).mockResolvedValue([clinicLocation({ id: 'l1' })]);
   });
 
+  it('DX-391: un aviso automático sale en el historial, sin autor', async () => {
+    mockedGet.mockResolvedValue({
+      ...data,
+      contacts: [{ ...data.contacts[0], channel: 'EMAIL', outcome: 'NOTICE_SENT', note: null, author: null }],
+    });
+    render(<PatientRecallSection token="tok" patient={patient} canSet={false} canContact={false} />);
+    const row = await screen.findByTestId('recall-contact-row');
+    expect(row).toHaveTextContent('Control · Email · Aviso automático');
+    expect(row).toHaveTextContent(/automático$/);
+  });
+
   it('DX-354b: el vencimiento y el contacto salen con la sede de cada uno (recall de Berlín, contacto sin sede con la de la pantalla)', async () => {
     (listLocations as jest.MockedFunction<typeof listLocations>).mockResolvedValue([
       { ...STAMP_SEDES.caracas, id: 'l1' },

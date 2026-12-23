@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Lock, ThumbsUp } from 'lucide-react';
 import { apiErrorMessage } from '@/lib/api/error-message';
 import { regionalFormat, type RegionalFormat } from '@/lib/format/regional-format';
+import { windowHourLabel } from '@/lib/format/window-hour';
 import { locationFormat } from '@/lib/locations/location-settings';
 import { useLocationsState } from '@/lib/locations/use-locations-state';
 import {
@@ -15,7 +16,7 @@ import { AsyncSection, TableSkeleton } from '@/components/shared/async-section';
 import { EmptyState } from '@/components/shared/empty-state';
 import { Badge } from '@/components/ui/badge';
 import { DataList, type DataListColumn } from '@/components/ui/data-list';
-import { surveyHourLabel, SurveySettingsModal } from './survey-settings-modal';
+import { SurveySettingsModal } from './survey-settings-modal';
 
 export const surveyManagerCopy = {
   count: (n: number) => (n === 1 ? '1 sede' : `${n} sedes`),
@@ -155,8 +156,8 @@ export function SurveySettingsManager({ token, allowed }: { token: string; allow
         const fmt = fmtFor(row.locationId);
         return copy.when(
           row.delayHours,
-          surveyHourLabel(row.sendFromHour, fmt),
-          surveyHourLabel(row.sendUntilHour, fmt),
+          windowHourLabel(row.sendFromHour, fmt),
+          windowHourLabel(row.sendUntilHour, fmt),
         );
       },
     },
