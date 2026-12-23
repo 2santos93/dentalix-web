@@ -145,6 +145,8 @@ test('recargar con el /auth/refresh en vuelo no cierra la sesión (la API rotó,
   // repone la cookie que había, por si el fetch del route la hubiera guardado.
   let rotated!: () => void;
   const apiRotated = new Promise<void>((resolve) => (rotated = resolve));
+  let release!: () => void;
+  const released = new Promise<void>((resolve) => (release = resolve));
   await page.route(
     '**/api/v1/auth/refresh',
     async (route) => {
@@ -152,17 +154,20 @@ test('recargar con el /auth/refresh en vuelo no cierra la sesión (la API rotó,
       expect(response.status()).toBe(201);
       await page.context().addCookies([before!]);
       rotated();
-      // Sin fulfill: la recarga de abajo cancela la petición.
+      // Retenida hasta después de la recarga, que la cancela. Quitar antes la
+      // ruta (`unrouteAll`) la soltaría: llegaría a la API y rotaría la cookie.
+      await released;
+      await route.abort().catch(() => undefined);
     },
     { times: 1 },
   );
   await page.goto(`${origin}/agenda`, { waitUntil: 'commit' });
   await apiRotated;
-  await page.unrouteAll({ behavior: 'ignoreErrors' });
   expect((await sessionCookie(page, origin))?.value).toBe(before!.value);
 
   // La carga nueva arranca con la cookie ANTERIOR: sigue dentro de la sesión.
   await page.reload();
+  release();
   await expect(page).toHaveURL(`${origin}/agenda`);
   await expect(page.getByRole('heading', { level: 1, name: 'Agenda' })).toBeVisible({ timeout: 15_000 });
   const after = await sessionCookie(page, origin);
