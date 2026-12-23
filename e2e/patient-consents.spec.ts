@@ -40,7 +40,7 @@ let patientLastName: string;
 /** Plantilla sembrada por la API, para el test que no prueba crearla. */
 let seededTemplateTitle: string;
 
-/** Paciente con un plan de tratamiento (para la variable {{tratamiento}}). */
+/** Paciente con un plan (para {{tratamiento}}) y la plantilla sembrada, que espera otro procedimiento. */
 async function seedPatient(request: APIRequestContext, session: ApiSession): Promise<string> {
   const patient = await apiPost<{ id: string }>(request, session, '/patients', {
     firstName: patientFirstName,
@@ -55,6 +55,19 @@ async function seedPatient(request: APIRequestContext, session: ApiSession): Pro
     labelEs: `Exodoncia simple ${suffix}`,
     color: '#3366CC',
     defaultPrice: 100,
+  });
+  // DX-421-bis: un procedimiento que el plan NO trae, para la plantilla sembrada.
+  const other = await apiPost<{ id: string }>(request, session, '/catalog/items', {
+    code: `cse-${suffix}`,
+    kind: 'PROCEDURE',
+    labelEs: `Endodoncia de prueba ${suffix}`,
+    color: '#3366CC',
+    defaultPrice: 100,
+  });
+  await apiPost(request, session, '/consent-templates', {
+    title: seededTemplateTitle,
+    body: TEMPLATE_BODY,
+    procedureIds: [other.id],
   });
   const plan = await apiPost<{ id: string }>(
     request,
@@ -87,10 +100,6 @@ test.beforeAll(async ({ playwright }) => {
     });
     origin = session.origin;
     patientId = await seedPatient(request, session);
-    await apiPost(request, session, '/consent-templates', {
-      title: seededTemplateTitle,
-      body: TEMPLATE_BODY,
-    });
   } finally {
     await request.dispose();
   }
@@ -115,6 +124,10 @@ async function signConsent(page: Page, templateTitle: string) {
   await expect(dialog).toBeVisible();
   await dialog.getByLabel('Plantilla').selectOption({ label: templateTitle });
   await dialog.getByLabel(/plan de tratamiento/i).selectOption({ index: 1 });
+  // DX-421-bis: solo avisa la plantilla que espera un procedimiento que el plan no trae; no bloquea.
+  const mismatch = dialog.getByText(`Este consentimiento es para Endodoncia de prueba ${suffix}`);
+  if (templateTitle === seededTemplateTitle) await expect(mismatch).toBeVisible();
+  else await expect(mismatch).toHaveCount(0);
   await dialog.getByRole('button', { name: 'Continuar' }).click();
 
   const text = dialog.getByRole('region', { name: 'Texto del consentimiento' });
@@ -150,6 +163,8 @@ test('ADMIN crea la plantilla, el profesional firma y se imprime en A4', async (
   await tplDialog
     .getByLabel('Texto del consentimiento')
     .fill(TEMPLATE_BODY);
+  await tplDialog.getByRole('searchbox', { name: 'Buscar procedimiento' }).fill(suffix);
+  await tplDialog.getByRole('checkbox', { name: new RegExp(`Exodoncia simple ${suffix}`) }).check();
   await tplDialog.getByRole('button', { name: 'Crear plantilla' }).click();
   await expect(tplDialog).toBeHidden();
   await expect(page.getByRole('table', { name: 'Plantillas de consentimiento' })).toContainText(

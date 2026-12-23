@@ -41,6 +41,8 @@ export type ConfigChangeItem = { field: string; label: string } & (
 const FIELD_LABELS: Record<string, string> = {
   name: "Nombre",
   title: "Título",
+  // DX-421-bis: los que espera una plantilla de consentimiento, por su nombre.
+  procedures: "Procedimientos",
   host: "Dominio",
   durationMinutes: "Duración",
   color: "Color",

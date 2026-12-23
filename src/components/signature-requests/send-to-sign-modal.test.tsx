@@ -31,6 +31,7 @@ function options(overrides: Partial<SignatureRequestOptions> = {}): SignatureReq
         title: 'Consentimiento informado — Exodoncia',
         version: 2,
         usesTreatment: true,
+        expectedProcedures: [],
         lastCompletedAt: null,
       },
     ],
@@ -46,6 +47,7 @@ function options(overrides: Partial<SignatureRequestOptions> = {}): SignatureReq
         optionLabel: 'Opción A: implante',
         createdAt: '2026-09-01T15:00:00.000Z',
         procedures: ['Endodoncia', 'Corona', 'Implante dental'],
+        mismatchedTemplateIds: [],
         procedureCount: 5,
         total: 810.49,
         currency: 'USD',
@@ -108,6 +110,24 @@ describe('SendToSignModal (DX-243)', () => {
     renderModal({ clock: null });
     const none = await screen.findByLabelText(/plan de tratamiento/i);
     expect(await within(none).findByRole('option', { name: /Presentado · — · .* · —$/ })).toBeInTheDocument();
+  });
+
+  it('DX-421-bis: avisa sin bloquear si el plan no trae lo que espera la plantilla', async () => {
+    const user = setupUser();
+    const base = options();
+    mockedOptions.mockResolvedValue({
+      ...base,
+      defaultProfessionalId: 'u-dentist',
+      templates: [{ ...base.templates[0], expectedProcedures: ['A', 'B', 'C', 'D', 'E'] }],
+      plans: [{ ...base.plans[0], mismatchedTemplateIds: ['tpl-1'] }],
+    });
+    renderModal();
+    await user.selectOptions(await screen.findByLabelText('Consentimiento'), 'tpl-1');
+    const warning = /es para A, B, C y 2 más, y el plan elegido no lo incluye/;
+    expect(screen.queryByText(warning)).not.toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText(/plan de tratamiento/i), 'plan-1');
+    expect(screen.getByText(warning)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Enviar enlace' })).toBeEnabled();
   });
 
   it('recepción elige plantilla, profesional y plan; envía CONSENT por email al destino enmascarado', async () => {
@@ -217,6 +237,7 @@ describe('SendToSignModal (DX-243)', () => {
             version: 2,
             usesTreatment: false,
             // 02:00 UTC del 2 = 22:00 del 1 de octubre en Caracas.
+            expectedProcedures: [],
             lastCompletedAt: '2026-10-02T02:00:00.000Z',
           },
         ],
@@ -375,6 +396,7 @@ describe('SendToSignModal (DX-243)', () => {
             optionLabel: null,
             createdAt: '2026-08-20T15:00:00.000Z',
             procedures: ['Limpieza'],
+            mismatchedTemplateIds: [],
             procedureCount: 1,
             total: 40,
             currency: 'USD',
@@ -385,6 +407,7 @@ describe('SendToSignModal (DX-243)', () => {
             optionLabel: null,
             createdAt: '2026-08-10T15:00:00.000Z',
             procedures: [],
+            mismatchedTemplateIds: [],
             procedureCount: 0,
             total: 0,
             currency: 'USD',

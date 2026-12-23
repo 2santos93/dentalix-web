@@ -129,6 +129,7 @@ const template = {
   body: 'Yo, {{paciente}}…',
   active: true,
   version: 3,
+  procedures: [],
   createdAt: '2026-10-01T00:00:00.000Z',
   updatedAt: '2026-10-01T00:00:00.000Z',
 };
@@ -138,6 +139,7 @@ const plan: PlanOption = {
   optionLabel: null,
   createdAt: '2026-09-01T00:00:00.000Z',
   procedures: ['Endodoncia', 'Corona', 'Implante dental'],
+  mismatchedTemplateIds: [],
   procedureCount: 5,
   total: 810.49,
   currency: 'USD',
@@ -445,6 +447,22 @@ describe('NewConsentModal', () => {
         name: `Aceptado · ${day} · Endodoncia, Corona, Implante dental y 2 más · ${moneyWithCode(810.49, 'USD', fmt)}`,
       }),
     ).toBeInTheDocument();
+  });
+
+  it('DX-421-bis: avisa sin bloquear si el plan no trae lo que espera la plantilla, y calla al cambiar de plan', async () => {
+    const user = setupUser();
+    const procedures = ['Exodoncia simple', 'Exodoncia compleja'].map((name) => ({ catalogItemId: name, code: name, name }));
+    mockedTemplates.mockResolvedValue([{ ...template, procedures }]);
+    mockPlans([{ ...plan, mismatchedTemplateIds: ['tpl-1'] }, { ...plan, id: 'plan-2' }]);
+    renderModal();
+    await chooseTemplate(user);
+    const warning = /es para Exodoncia simple o Exodoncia compleja, y el plan elegido no lo incluye/;
+    expect(screen.queryByText(warning)).not.toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText(/plan de tratamiento/i), 'plan-1');
+    expect(screen.getByText(warning)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Continuar' })).toBeEnabled();
+    await user.selectOptions(screen.getByLabelText(/plan de tratamiento/i), 'plan-2');
+    expect(screen.queryByText(warning)).not.toBeInTheDocument();
   });
 
   it('DX-421: el selector de plan tiene estado de carga, vacío y error con reintento', async () => {

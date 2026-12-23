@@ -38,6 +38,7 @@ const template = {
   body: 'Yo, {{paciente}}, autorizo.',
   active: true,
   version: 1,
+  procedures: [],
   createdAt: UPDATED,
   updatedAt: UPDATED,
 };

@@ -30837,6 +30837,13 @@ export interface components {
              * @description Última vez que el paciente lo firmó y quedó completo (con la firma del profesional)
              */
             lastCompletedAt: string | null;
+            /**
+             * @description DX-421-bis: nombres de los procedimientos que la plantilla espera en el plan. Vacío = no espera ninguno
+             * @example [
+             *       "Endodoncia"
+             *     ]
+             */
+            expectedProcedures: string[];
         };
         SignatureProfessionalOptionDto: {
             /** Format: uuid */
@@ -30873,6 +30880,8 @@ export interface components {
             total: number;
             /** @description DX-421: ISO 4217 del plan (la de la sede donde se creó): la moneda de `total` */
             currency: string;
+            /** @description DX-421-bis: plantillas activas que esperan procedimientos y este plan no trae ninguno de ellos: se avisa, sin bloquear */
+            mismatchedTemplateIds: string[];
         };
         SignatureRecipientOptionDto: {
             allowed: boolean;
@@ -31314,6 +31323,13 @@ export interface components {
             /** @description SHA-256 de lo firmado y sus evidencias */
             contentHash: string;
         };
+        ConsentTemplateProcedureDto: {
+            /** Format: uuid */
+            catalogItemId: string;
+            code: string;
+            /** @example Endodoncia */
+            name: string;
+        };
         ConsentTemplateDto: {
             /** Format: uuid */
             id: string;
@@ -31325,6 +31341,8 @@ export interface components {
             active: boolean;
             /** @description Sube en 1 con cada cambio de título o texto. El consentimiento firmado guarda la versión de la que salió. */
             version: number;
+            /** @description DX-421-bis: procedimientos que espera en el plan, por nombre (también los que salieron del catálogo). Vacío = no espera ninguno. */
+            procedures: components["schemas"]["ConsentTemplateProcedureDto"][];
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -31336,12 +31354,16 @@ export interface components {
             body: string;
             /** @description Por defecto, true */
             active?: boolean;
+            /** @description DX-421-bis: procedimientos del catálogo que la plantilla espera en el plan; si el elegido no trae ninguno, se avisa sin bloquear. Sin él, no espera ninguno. */
+            procedureIds?: string[];
         };
         UpdateConsentTemplateDto: {
             title?: string;
             body?: string;
             /** @description false = desactivar la plantilla */
             active?: boolean;
+            /** @description DX-421-bis: reemplaza los procedimientos esperados ([] los quita todos). No sube la versión: el texto no cambia. */
+            procedureIds?: string[];
         };
         RemoteConsentEvidenceDto: {
             /** Format: uuid */
@@ -61097,7 +61119,7 @@ export interface operations {
                     "application/json": components["schemas"]["ConsentTemplateDto"];
                 };
             };
-            /** @description Texto vacío o variables desconocidas */
+            /** @description Texto vacío, variables desconocidas o un procedimiento que no es del catálogo */
             400: {
                 headers: {
                     [name: string]: unknown;

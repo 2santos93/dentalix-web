@@ -16,6 +16,7 @@ import {
   type PreviewPatientConsentInput,
 } from '@/lib/consents/consents-api';
 import { getSignatureRequestOptions } from '@/lib/signature-requests/signature-requests-api';
+import { expectedProceduresWarning } from '@/lib/consents/expected-procedures';
 import { planOptionLabel, type SignaturePlanOption } from '@/lib/signature-requests/plan-option-label';
 import { useSedeStamp, type SedeStamp } from '@/lib/locations/sede-stamp';
 import { SedeStampNote } from '@/components/locations/sede-stamp-note';
@@ -287,6 +288,11 @@ export function NewConsentModal({
     setStep(1);
   }
 
+  // DX-421-bis: la plantilla elegida, si espera procedimientos que el plan no trae.
+  const mismatch = plans?.find((p) => p.id === planId)?.mismatchedTemplateIds.includes(templateId)
+    ? templates?.find((t) => t.id === templateId)
+    : undefined;
+
   const guardianOk =
     signerType === 'PATIENT' ||
     (guardianName.trim() !== '' && guardianDocument.trim() !== '' && guardianRelationship !== '');
@@ -435,6 +441,11 @@ export function NewConsentModal({
                   </NativeSelect>
                 )}
               </FormField>
+              {mismatch ? (
+                <Callout tone="warning" role="status" className="py-2">
+                  {expectedProceduresWarning(mismatch.procedures.map((p) => p.name))}
+                </Callout>
+              ) : null}
               <RadioGroup
                 id="consent-signer"
                 name="signerType"

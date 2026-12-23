@@ -8,6 +8,7 @@ import {
   updateConsentTemplate,
   type ConsentTemplate,
 } from '@/lib/consents/consents-api';
+import { CatalogProceduresField } from '@/components/shared/catalog-procedures-field';
 import { FormModal } from '@/components/shared/form-modal';
 import { FormField } from '@/components/shared/form-field';
 import { InlineError } from '@/components/errors/inline-error';
@@ -26,6 +27,9 @@ const copy = {
   variablesHint: 'Se insertan donde está el cursor.',
   unknown: (names: string[]) =>
     `Estas variables no existen: ${names.map((n) => `{{${n}}}`).join(', ')}.`,
+  proceduresLegend: 'Procedimientos que cubre (opcional)',
+  proceduresHint:
+    'Si al firmar se elige un plan que no trae ninguno de estos, avisamos. No impide firmar.',
   create: 'Crear plantilla',
   save: 'Guardar cambios',
   genericError: 'No pudimos guardar la plantilla. Intenta de nuevo.',
@@ -69,6 +73,9 @@ export function ConsentTemplateFormModal({
   const editing = !!template;
   const [title, setTitle] = useState(template?.title ?? '');
   const [body, setBody] = useState(template?.body ?? '');
+  const [procedureIds, setProcedureIds] = useState<string[]>(
+    () => template?.procedures.map((p) => p.catalogItemId) ?? [],
+  );
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
@@ -96,7 +103,7 @@ export function ConsentTemplateFormModal({
     setSubmitting(true);
     setError(null);
     try {
-      const input = { title: title.trim(), body: body.trim() };
+      const input = { title: title.trim(), body: body.trim(), procedureIds };
       const saved = template
         ? await updateConsentTemplate(token, template.id, input)
         : await createConsentTemplate(token, input);
@@ -175,6 +182,15 @@ export function ConsentTemplateFormModal({
       {unknown.length > 0 ? (
         <InlineError id="consent-template-unknown">{copy.unknown(unknown)}</InlineError>
       ) : null}
+      <CatalogProceduresField
+        id="consent-template-procedures"
+        legend={copy.proceduresLegend}
+        hint={copy.proceduresHint}
+        token={token}
+        current={template?.procedures ?? []}
+        value={procedureIds}
+        onChange={setProcedureIds}
+      />
     </FormModal>
   );
 }
