@@ -224,7 +224,7 @@ export function AcquisitionSpendModal({
             const name = d.item.isActive ? d.item.name : `${d.item.name} ${c.inactive}`;
             return (
               <FormField key={d.item.sourceId} htmlFor={field} label={name} error={d.error}>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 items-start gap-3">
                   <MoneyInput
                     id={field}
                     value={d.text}

@@ -277,8 +277,10 @@ export function FormModal({
               // El fondo y el filete llegan a los bordes de la pantalla con
               // sombras (16 px, el padding del diálogo) y no con `-mx-4`: un
               // margen negativo ensanchaba el formulario 16 px (scrollWidth).
+              // `-bottom-4`: el pegado cuenta desde dentro de ese padding; con 0
+              // asomaban 16 px de formulario por debajo de los botones (DX-557).
               fullScreenOnMobile &&
-                'max-sm:sticky max-sm:bottom-0 max-sm:z-10 max-sm:-mb-4 max-sm:mt-auto max-sm:border-t max-sm:border-border-subtle max-sm:bg-surface max-sm:pt-3 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))] max-sm:shadow-[-16px_0_0_0_var(--color-surface),16px_0_0_0_var(--color-surface),-16px_-1px_0_0_var(--color-border-subtle),16px_-1px_0_0_var(--color-border-subtle)]',
+                'max-sm:sticky max-sm:-bottom-4 max-sm:z-10 max-sm:-mb-4 max-sm:mt-auto max-sm:border-t max-sm:border-border-subtle max-sm:bg-surface max-sm:pt-3 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))] max-sm:shadow-[-16px_0_0_0_var(--color-surface),16px_0_0_0_var(--color-surface),-16px_-1px_0_0_var(--color-border-subtle),16px_-1px_0_0_var(--color-border-subtle)]',
             )}
           >
             {/* Con la prop (aunque valga null) el hueco queda reservado —dos

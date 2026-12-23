@@ -227,6 +227,11 @@ for (const width of [1440, 390]) {
     await instagram.fill(width === 1440 ? '100' : '80');
     await dialog.getByLabel('Moneda de Instagram').selectOption('USD');
     await dialog.screenshot({ path: test.info().outputPath(`dx557-anotar-${width}.png`), animations: 'disabled' });
+    if (width === 390) {
+      // El pie llega al borde de la pantalla: el formulario no asoma por debajo.
+      const footer = await dialog.locator('[data-slot="form-modal-footer"]').boundingBox();
+      expect(Math.round(footer!.y + footer!.height)).toBe(900);
+    }
     await dialog.getByRole('button', { name: 'Guardar inversión' }).click();
     await expect(section.getByText('Inversión guardada.')).toBeVisible({ timeout: 30_000 });
     await section.getByLabel('Ver en').selectOption('USD');
