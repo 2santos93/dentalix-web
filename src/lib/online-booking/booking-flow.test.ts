@@ -138,6 +138,13 @@ describe('booking-flow (DX-016)', () => {
       ).toMatchObject({ kind: 'reload' });
     });
 
+    it('DX-391: el enlace del aviso de recall que ya no vale lleva su contacto', () => {
+      const contact = { phone: '+582125550101', whatsappUrl: null };
+      expect(
+        classifyBookingError(new ApiError(404, 'Ya no sirve.', { code: 'RECALL_LINK_INVALID', contact })),
+      ).toEqual({ kind: 'recallLink', text: 'Ya no sirve.', contact });
+    });
+
     it('lo demás se queda en el paso con su mensaje', () => {
       expect(
         classifyBookingError(

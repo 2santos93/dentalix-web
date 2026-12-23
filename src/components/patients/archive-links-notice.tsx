@@ -32,6 +32,8 @@ export const archiveLinksCopy = {
     paymentLinks: (n: number) => plural(n, 'enlace de pago', 'enlaces de pago'),
     patientAccessLinks: (n: number) =>
       plural(n, 'enlace de acceso del paciente', 'enlaces de acceso del paciente'),
+    recallBookingLinks: (n: number) =>
+      plural(n, 'enlace para reservar su recall', 'enlaces para reservar su recall'),
   } satisfies Record<Kind, (n: number) => string>,
 };
 
@@ -51,7 +53,7 @@ interface ArchiveLinksNoticeProps {
  * DX-461: dentro del diálogo de archivar, cuántos enlaces enviados al
  * paciente (oferta de hueco, firma y presupuesto a distancia, copia del PDF,
  * cuestionario de salud, copia de una receta —DX-468—, de un certificado —DX-306— o de una orden —DX-572—,
- * enlace de pago —DX-569—, enlace de acceso del paciente —DX-101—) dejarán de servir. Se cuenta al abrir; si falla, el
+ * enlace de pago —DX-569—, enlace de acceso del paciente —DX-101—, reserva del recall —DX-391—) dejarán de servir. Se cuenta al abrir; si falla, el
  * aviso se sustituye en su sitio por un error con reintento (escalón 2): el
  * diálogo sigue sirviendo y la API anula igual al archivar.
  */

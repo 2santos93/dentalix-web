@@ -20,6 +20,7 @@ export type PublicSlot = PublicSlots['slots'][number];
 export type PublicBookingResult = Schemas['PublicBookingResultDto'];
 export type BookingCodeSent = Schemas['BookingCodeSentDto'];
 export type BookingSession = Schemas['BookingSessionDto'];
+export type RecallBookingSession = Schemas['RecallBookingSessionDto'];
 export type OnlinePatientKind = Schemas['OnlineBookingPatientKind'];
 export type OnlineBookingMode = Schemas['OnlineBookingMode'];
 export type NewPatientInput = Schemas['NewPatientDto'];
@@ -96,6 +97,15 @@ export function verifyBookingCode(verificationId: string, code: string): Promise
     method: 'POST',
     body: { code },
   });
+}
+
+/**
+ * `POST /public/booking/recall-link` (DX-391): canjea el enlace del aviso de
+ * recall por una sesión de 30 min para su sede y su tipo de cita. Abrirlo no lo
+ * gasta. 404 `RECALL_LINK_INVALID` si ya no vale, con el contacto de la sede.
+ */
+export function openRecallBookingLink(token: string): Promise<RecallBookingSession> {
+  return apiFetch<RecallBookingSession>('/public/booking/recall-link', { method: 'POST', body: { token } });
 }
 
 export interface CreateBookingInput {

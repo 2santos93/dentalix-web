@@ -98,6 +98,7 @@ export function mergePreview(over: Partial<MergePreview> = {}): MergePreview {
       externalOrderCopies: 0,
       paymentLinks: 0,
       patientAccessLinks: 0,
+      recallBookingLinks: 0,
       total: 0,
     },
     ...over,

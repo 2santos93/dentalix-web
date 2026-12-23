@@ -1,4 +1,4 @@
-import { ApiError } from '@/lib/api/api-error';
+import { ApiError, type SedeContactRef } from '@/lib/api/api-error';
 import { apiErrorMessage, apiErrorSaid } from '@/lib/api/error-message';
 import type { HourCycle } from '@/lib/format/regional-format';
 import { locationClock, type SedeClock } from '@/lib/locations/sede-clock';
@@ -120,6 +120,8 @@ export type BookingFailure =
   | { kind: 'session'; text: string }
   /** La política cambió o el formulario caducó: hay que recargar la página. */
   | { kind: 'reload'; text: string }
+  /** DX-391: el enlace del aviso de recall ya no vale (usado, caducado, con cita…). */
+  | { kind: 'recallLink'; text: string; contact: SedeContactRef | null }
   /** La reserva online dejó de estar disponible. */
   | { kind: 'unavailable' }
   /** Cualquier otro: se queda en el paso con el mensaje (y puede reintentar). */
@@ -162,6 +164,7 @@ export function classifyBookingError(err: unknown): BookingFailure {
     if (err.status === 400 && apiErrorSaid(err, (m) => RELOAD_MESSAGES.has(m))) {
       return { kind: 'reload', text: text };
     }
+    if (err.code === 'RECALL_LINK_INVALID') return { kind: 'recallLink', text, contact: err.contact };
     // 404 de la reserva: o se desactivó, o la opción elegida ya no se ofrece.
     if (err.status === 404) {
       return apiErrorSaid(err, (m) => m.startsWith('Esa opción'))

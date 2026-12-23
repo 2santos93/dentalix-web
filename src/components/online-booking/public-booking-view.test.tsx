@@ -4,6 +4,7 @@ import {
   createPublicBooking,
   getPublicBookingConfig,
   listPublicSlots,
+  openRecallBookingLink,
   requestBookingCode,
   verifyBookingCode,
   type PublicBookingConfig,
@@ -20,6 +21,7 @@ jest.mock('../../lib/online-booking/online-booking-api', () => ({
   getPublicBookingConfig: jest.fn(),
   listPublicSlots: jest.fn(),
   createPublicBooking: jest.fn(),
+  openRecallBookingLink: jest.fn(),
   requestBookingCode: jest.fn(),
   verifyBookingCode: jest.fn(),
 }));
@@ -34,6 +36,7 @@ jest.mock('../../lib/api/client', () => ({
 
 const getConfig = jest.mocked(getPublicBookingConfig);
 const slots = jest.mocked(listPublicSlots);
+const openRecall = jest.mocked(openRecallBookingLink);
 const book = jest.mocked(createPublicBooking);
 const sendCode = jest.mocked(requestBookingCode);
 const verify = jest.mocked(verifyBookingCode);
@@ -335,5 +338,101 @@ describe('PublicBookingView (/reservar, DX-016)', () => {
     await user.click(await screen.findByRole('button', { name: /^Elegir las 10:00/ }));
     expect(await screen.findByRole('heading', { name: 'Llama a la clínica para tu primera cita' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Reservar la cita' })).not.toBeInTheDocument();
+  });
+});
+
+describe('PublicBookingView con el enlace del aviso de recall (DX-391)', () => {
+  const SESSION = {
+    sessionToken: 'recall-session',
+    expiresAt: '2026-12-24T12:00:00.000Z',
+    locationId: 'loc-1',
+    appointmentTypeId: 't-1',
+  };
+  const onlyOneProvider = () =>
+    config({ types: [{ ...config().types[0], providerIds: ['p-1'] }], existingPatientMode: 'DIRECT' });
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    window.scrollTo = jest.fn();
+    openRecall.mockResolvedValue(SESSION);
+  });
+
+  it('empieza en la hora con la sede y el tratamiento puestos y reserva con la sesión, sin pedir datos', async () => {
+    const user = setupUser();
+    getConfig.mockResolvedValueOnce(onlyOneProvider());
+    slots.mockResolvedValue(slotsPage([AT_10]));
+    book.mockResolvedValueOnce(result('BOOKED'));
+    render(<PublicBookingView recallToken="tok" />);
+
+    const title = await screen.findByRole('heading', { name: 'Elige día y hora' });
+    expect(title).not.toHaveFocus();
+    expect(openRecall).toHaveBeenCalledWith('tok');
+    expect(screen.getByText(/^Limpieza dental en Sede Chacao\./)).toBeInTheDocument();
+    expect(screen.getByText('Paso 1 de 2')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Atrás' })).not.toBeInTheDocument();
+    expect(slots).toHaveBeenCalledWith(expect.objectContaining({ patientKind: 'EXISTING' }), 'recall-session');
+
+    await user.click(await screen.findByRole('button', { name: /^Elegir las 10:00 del/ }));
+    expect(await screen.findByRole('heading', { name: 'Confirma tu cita' })).toBeInTheDocument();
+    expect(screen.queryByLabelText('Email')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Reservar la cita' }));
+    expect(await screen.findByRole('heading', { name: 'Tu cita está reservada' })).toBeInTheDocument();
+    expect(book).toHaveBeenCalledWith(
+      expect.objectContaining({ locationId: 'loc-1', appointmentTypeId: 't-1', newPatient: null }),
+      expect.anything(),
+      'recall-session',
+    );
+  });
+
+  it('con varios profesionales empieza por elegirlo', async () => {
+    getConfig.mockResolvedValueOnce(config());
+    render(<PublicBookingView recallToken="tok" />);
+    expect(await screen.findByRole('radio', { name: /Cualquiera disponible/ })).toBeInTheDocument();
+    expect(screen.getByText('Paso 1 de 3')).toBeInTheDocument();
+  });
+
+  it('un enlace que ya no vale ofrece WhatsApp y teléfono de la sede', async () => {
+    openRecall.mockRejectedValueOnce(
+      new ApiError(404, 'Este enlace ya no sirve para reservar.', {
+        code: 'RECALL_LINK_INVALID',
+        contact: { phone: '+58 212-555 0101', whatsappUrl: 'https://wa.me/584125550101' },
+      }),
+    );
+    render(<PublicBookingView recallToken="tok" />);
+    expect(await screen.findByRole('heading', { name: 'Este enlace ya no sirve' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Escribir por WhatsApp/ })).toHaveAttribute('href', 'https://wa.me/584125550101');
+    expect(screen.getByRole('link', { name: /Llamar al/ })).toHaveAttribute('href', 'tel:+582125550101');
+    expect(getConfig).not.toHaveBeenCalled();
+  });
+
+  it('si el enlace se gasta antes de reservar, lo dice sin botones que no sirven', async () => {
+    const user = setupUser();
+    getConfig.mockResolvedValueOnce(onlyOneProvider());
+    slots.mockResolvedValue(slotsPage([AT_10]));
+    book.mockRejectedValueOnce(
+      new ApiError(404, 'x', { code: 'RECALL_LINK_INVALID', contact: { phone: null, whatsappUrl: null } }),
+    );
+    render(<PublicBookingView recallToken="tok" />);
+    await user.click(await screen.findByRole('button', { name: /^Elegir las 10:00 del/ }));
+    await user.click(await screen.findByRole('button', { name: 'Reservar la cita' }));
+    expect(await screen.findByRole('heading', { name: 'Este enlace ya no sirve' })).toBeInTheDocument();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  it('la sesión caducada al pedir horas o al reservar pide recargar, no identificarse', async () => {
+    const user = setupUser();
+    getConfig.mockResolvedValue(onlyOneProvider());
+    slots.mockRejectedValueOnce(new ApiError(401, 'x'));
+    const { unmount } = render(<PublicBookingView recallToken="tok" />);
+    expect(await screen.findByRole('button', { name: 'Recargar la página' })).toBeInTheDocument();
+    unmount();
+
+    slots.mockResolvedValue(slotsPage([AT_10]));
+    book.mockRejectedValueOnce(new ApiError(401, 'x'));
+    render(<PublicBookingView recallToken="tok" />);
+    await user.click(await screen.findByRole('button', { name: /^Elegir las 10:00 del/ }));
+    await user.click(await screen.findByRole('button', { name: 'Reservar la cita' }));
+    expect(await screen.findByText(/Pasó demasiado tiempo/)).toBeInTheDocument();
+    expect(screen.queryByLabelText('Email')).not.toBeInTheDocument();
   });
 });
