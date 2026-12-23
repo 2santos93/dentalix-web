@@ -61,6 +61,8 @@ export const leadDetailCopy = {
   owner: 'Responsable',
   noOwner: 'Sin responsable',
   created: 'Alta',
+  // DX-575: dejó su nombre y su motivo al asistente de WhatsApp.
+  byAssistant: 'Asistente de WhatsApp',
   lastContact: 'Último contacto',
   noContact: 'Sin contacto aún',
   lostReason: 'Motivo de pérdida',
@@ -304,6 +306,7 @@ export function LeadDetailView({ token, leadId }: { token: string; leadId: strin
             <DescriptionItem label={copy.sede}>{lead.locationName}</DescriptionItem>
             <DescriptionItem label={copy.created} numeric>
               {stamp.dateTime(lead.createdAt, lead.locationId)}
+              {lead.fromAssistant ? ` · ${copy.byAssistant}` : null}
             </DescriptionItem>
             <DescriptionItem label={copy.lastContact} numeric>
               {lead.lastContactAt ? (

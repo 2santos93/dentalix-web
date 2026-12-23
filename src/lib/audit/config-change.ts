@@ -2,6 +2,11 @@ import type { AuditEvent } from "@/lib/audit/audit-api";
 import { payerTypeLabel } from "@/components/payers/payer-labels";
 import { CLINIC_LANGUAGE_LABEL, languageName } from "@/lib/patients/patient-languages";
 import { MOVEMENT_TYPE_LABELS } from "@/components/inventory/movement-format";
+import {
+  ASSISTANT_OPTION_LABELS,
+  assistantClock,
+  type WhatsappAssistantOption,
+} from "@/lib/whatsapp/whatsapp-api";
 import { weekdayName, type RegionalFormat } from "@/lib/format/regional-format";
 import { windowHourLabel } from "@/lib/format/window-hour";
 import { sedeNumber } from "@/lib/format/sede-number";
@@ -142,6 +147,13 @@ const FIELD_LABELS: Record<string, string> = {
   // DX-217: la garantía de un procedimiento del catálogo.
   warrantyMonths: "Garantía",
   warrantyConditions: "Condiciones de la garantía",
+  // DX-575: el asistente de WhatsApp de una sede.
+  assistantEnabled: "Asistente activado",
+  assistantOptions: "Opciones del asistente",
+  assistantDays: "Días en que atiende recepción",
+  assistantFromMinute: "Recepción atiende desde",
+  assistantUntilMinute: "Recepción atiende hasta",
+  assistantWelcomeText: "Bienvenida del asistente",
 };
 const FIELD_ORDER = Object.keys(FIELD_LABELS);
 
@@ -256,6 +268,19 @@ function quoteFollowUpValue(
   return windowHourValue(field, value, fmt);
 }
 
+/** DX-575: las opciones, los días y las horas del asistente en palabras; `null` si no es suyo. */
+function assistantValue(field: string, value: ConfigValue | undefined, fmt: RegionalFormat | null): string | null {
+  if (field === "assistantDays" && Array.isArray(value)) return value.map((d) => weekdayName(Number(d))).join(", ");
+  if (field === "assistantOptions" && Array.isArray(value))
+    return (
+      value.map((o) => ASSISTANT_OPTION_LABELS[o as WhatsappAssistantOption] ?? String(o)).join(", ") ||
+      "Solo hablar con recepción"
+    );
+  if ((field === "assistantFromMinute" || field === "assistantUntilMinute") && typeof value === "number")
+    return fmt ? assistantClock(value, fmt) : NONE;
+  return null;
+}
+
 /** DX-172: el tipo de una fuente de «¿Cómo nos conoció?». */
 const PATIENT_SOURCE_KIND_LABELS: Record<string, string> = {
   CHANNEL: "Canal",
@@ -294,7 +319,7 @@ const HEALTH_REGISTRATION_FIELDS = new Set(["healthRegistrationNumber", "showHea
 
 /** Eventos de configuración de DX-360 (también los que solo traen `changedFields`). */
 const CONFIG_REASON =
-  /^(LOCATION_CREATED|LOCATION_UPDATED|CHAIR_(CREATED|UPDATED|DEACTIVATED|REACTIVATED|ORDER)|DOMAIN_REGISTERED|PRIVACY_POLICY_PUBLISHED|REMINDER_SETTINGS_UPDATED|WHATSAPP_REMINDER_SETTINGS_UPDATED|WHATSAPP_CHANNEL_(UPDATED|REMOVED)|INVENTORY_MOVEMENT_RECORDED|RECALL_TYPE_TRIGGERS_UPDATED|(APPOINTMENT_TYPE|RECALL_TYPE|PAYER|CONSENT_TEMPLATE|PRESCRIPTION_TEMPLATE|INVENTORY_ITEM)_(CREATED|UPDATED|DELETED))$/;
+  /^(LOCATION_CREATED|LOCATION_UPDATED|CHAIR_(CREATED|UPDATED|DEACTIVATED|REACTIVATED|ORDER)|DOMAIN_REGISTERED|PRIVACY_POLICY_PUBLISHED|REMINDER_SETTINGS_UPDATED|WHATSAPP_REMINDER_SETTINGS_UPDATED|WHATSAPP_ASSISTANT_SETTINGS_UPDATED|WHATSAPP_CHANNEL_(UPDATED|REMOVED)|INVENTORY_MOVEMENT_RECORDED|RECALL_TYPE_TRIGGERS_UPDATED|(APPOINTMENT_TYPE|RECALL_TYPE|PAYER|CONSENT_TEMPLATE|PRESCRIPTION_TEMPLATE|INVENTORY_ITEM)_(CREATED|UPDATED|DELETED))$/;
 
 const NONE = "—";
 
@@ -431,6 +456,7 @@ export function configChangeItems(
     (digest ? weeklyDigestValue(field, value, fmt) : null) ??
     (followUp ? quoteFollowUpValue(field, value, fmt) : null) ??
     (recallNotice ? windowHourValue(field, value, fmt) : null) ??
+    assistantValue(field, value, fmt) ??
     bare(field, value, fmt);
   const labelOf = (field: string) =>
     (digest
