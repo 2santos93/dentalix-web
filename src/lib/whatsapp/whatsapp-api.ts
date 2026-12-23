@@ -1,6 +1,7 @@
 import { apiFetch, apiFetchOrNull } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
 import { civilDateLabel } from '@/lib/format/date';
+import type { RegionalFormat } from '@/lib/format/regional-format';
 
 // DX-126: recordatorios por WhatsApp Business. Los tipos salen del contrato.
 export type WhatsappChannel = components['schemas']['WhatsappChannelDto'];
@@ -11,6 +12,30 @@ export type WhatsappLocationStats = components['schemas']['WhatsappLocationStats
 export type WhatsappMessagePage = components['schemas']['WhatsappMessagePageDto'];
 export type WhatsappMessage = components['schemas']['WhatsappMessageDto'];
 export type WhatsappReplyContact = components['schemas']['WhatsappReplyContactDto'];
+export type WhatsappAssistantSettings = components['schemas']['WhatsappAssistantSettingsDto'];
+export type UpdateWhatsappAssistantInput = components['schemas']['UpdateWhatsappAssistantSettingsDto'];
+export type WhatsappAssistantOption = components['schemas']['WhatsappAssistantOption'];
+
+/** DX-575: las opciones del menú del asistente, en el orden en que las ofrece. */
+export const ASSISTANT_OPTIONS: readonly WhatsappAssistantOption[] = ['CONFIRM', 'RESCHEDULE', 'BOOK'];
+/** Como las lee el paciente en el botón (los textos de la API). */
+export const ASSISTANT_OPTION_LABELS: Record<WhatsappAssistantOption, string> = {
+  CONFIRM: 'Confirmar mi cita',
+  RESCHEDULE: 'Cambiar mi cita',
+  BOOK: 'Pedir una cita',
+};
+export const ASSISTANT_WELCOME_MAX = 500;
+/** Los mismos textos que da la API en su 400. */
+export const ASSISTANT_MESSAGES = {
+  welcomeTooLong: `El mensaje de bienvenida admite hasta ${ASSISTANT_WELCOME_MAX} caracteres.`,
+  days: 'Elige al menos un día de atención.',
+  hours: 'La hora de cierre de recepción debe ser posterior a la de apertura.',
+} as const;
+
+/** Un minuto del día (0–1440) con el reloj de la sede; 1440 es la medianoche del final del día. */
+export function assistantClock(minute: number, fmt: RegionalFormat): string {
+  return minute === 1440 ? 'medianoche' : fmt.clock(Math.floor(minute / 60), minute % 60);
+}
 
 /** `GET /whatsapp/channel`: el canal de la clínica, sin secretos (solo ADMIN). */
 export function getWhatsappChannel(token: string): Promise<WhatsappChannel> {
@@ -40,6 +65,24 @@ export function saveWhatsappLocation(
   input: UpdateLocationWhatsappInput,
 ): Promise<LocationWhatsappSettings> {
   return apiFetch<LocationWhatsappSettings>(`/whatsapp/locations/${encodeURIComponent(locationId)}`, {
+    method: 'PUT',
+    body: input,
+    token,
+  });
+}
+
+/** `GET /whatsapp/assistant`: el asistente de cada sede (DX-575, solo ADMIN). */
+export function listWhatsappAssistants(token: string): Promise<WhatsappAssistantSettings[]> {
+  return apiFetch<WhatsappAssistantSettings[]>('/whatsapp/assistant', { token });
+}
+
+/** `PUT /whatsapp/assistant/:id`: reemplaza el asistente de una sede. */
+export function saveWhatsappAssistant(
+  token: string,
+  locationId: string,
+  input: UpdateWhatsappAssistantInput,
+): Promise<WhatsappAssistantSettings> {
+  return apiFetch<WhatsappAssistantSettings>(`/whatsapp/assistant/${encodeURIComponent(locationId)}`, {
     method: 'PUT',
     body: input,
     token,
@@ -76,6 +119,12 @@ export function getWhatsappReplyContact(token: string, appointmentId: string): P
     `/appointments/${encodeURIComponent(appointmentId)}/whatsapp-reply/contact`,
     { token },
   );
+}
+
+/** Dígitos del número internacional («+58 414-1234567» → «584141234567»). */
+export function waDigits(international: string | null | undefined): string | null {
+  const digits = international?.replace(/\D/g, '') ?? '';
+  return digits.length >= 8 ? digits : null;
 }
 
 /** Páginas del detalle (al menos 1). */

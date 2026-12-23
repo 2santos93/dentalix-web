@@ -19,6 +19,7 @@ import { Button } from '@/components/ui/button';
 import { Callout } from '@/components/ui/callout';
 import { DataList, type DataListColumn } from '@/components/ui/data-list';
 import { Skeleton } from '@/components/ui/skeleton';
+import { WhatsappAssistantSettingsSection } from './whatsapp-assistant-settings';
 import { WhatsappChannelModal } from './whatsapp-channel-modal';
 import { WhatsappLocationModal } from './whatsapp-location-modal';
 import { WhatsappMessagesPanel } from './whatsapp-messages-panel';
@@ -272,6 +273,8 @@ export function WhatsappRemindersSettings({ token }: { token: string }) {
           />
         </AsyncSection>
       </SettingsSection>
+
+      <WhatsappAssistantSettingsSection token={token} channelConfigured={configured} />
 
       <WhatsappMessagesPanel token={token} />
 

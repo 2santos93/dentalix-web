@@ -306,7 +306,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
       {
         href: '/settings/recordatorios',
         label: 'Recordatorios',
-        description: 'Recordatorios por correo antes de cada cita, por sede.',
+        description: 'Avisos antes de cada cita por correo o WhatsApp, y el asistente que contesta en WhatsApp, por sede.',
         icon: BellRing,
         visible: canManageReminders,
       },

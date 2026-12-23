@@ -2,7 +2,7 @@
 import * as React from 'react';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { CheckCircle2, Pencil, RotateCcw } from 'lucide-react';
+import { CheckCircle2, MessageCircle, Pencil, RotateCcw } from 'lucide-react';
 import { apiErrorMessage } from '@/lib/api/error-message';
 import { useSedeStamp } from '@/lib/locations/sede-stamp';
 import {
@@ -18,8 +18,10 @@ import {
   type StaffTask,
   type StaffTaskDetail,
 } from '@/lib/tasks/tasks-api';
+import { waDigits } from '@/lib/whatsapp/whatsapp-api';
 import { InlineError } from '@/components/errors/inline-error';
 import { fieldErrorId } from '@/components/shared/form-field';
+import { ExternalLink } from '@/components/shared/external-link';
 import { AsyncSection } from '@/components/shared/async-section';
 import { Button } from '@/components/ui/button';
 import { Callout } from '@/components/ui/callout';
@@ -46,6 +48,12 @@ export const taskDetailCopy = {
   byAt: (who: string | null, when: string) => `${who ?? 'Persona retirada'} · ${when}`,
   // DX-171: la crea la encuesta de satisfacción (nota de 6 o menos), sin autor.
   bySurvey: (when: string) => `Encuesta de satisfacción · ${when}`,
+  // DX-575: la abre el asistente de WhatsApp al pasar la conversación, sin autor.
+  byAssistant: (when: string) => `Asistente de WhatsApp · ${when}`,
+  contact: 'WhatsApp',
+  contactReply: 'Contestar por WhatsApp',
+  contactReplyLabel: (phone: string) => `Contestar por WhatsApp a ${phone}`,
+  contactMessage: 'Lo que escribió',
   notes: 'Notas',
   notesEmpty: 'Sin notas todavía.',
   notesHint: 'Las notas no se editan ni se borran: quedan en el hilo con su autor y su hora.',
@@ -170,6 +178,7 @@ export function StaffTaskDetailDialog({
 
   const due = task?.dueOn ? stamp.civilDate(task.dueOn, task.locationId) : copy.noDue;
   const dueTag = task && task.status === 'OPEN' ? dueStateLabel(task.dueState) : null;
+  const contactDigits = waDigits(task?.contactPhone);
   const length = note.trim().length;
 
   return (
@@ -218,10 +227,35 @@ export function StaffTaskDetailDialog({
                       {stamp.dateTime(task.appointmentStart, task.locationId)}
                     </DescriptionItem>
                   ) : null}
+                  {task.contactPhone ? (
+                    <DescriptionItem label={copy.contact} numeric>
+                      <span className="flex flex-wrap items-center gap-2">
+                        <span>{task.contactPhone}</span>
+                        {contactDigits ? (
+                          <Button asChild variant="secondary" size="sm">
+                            <ExternalLink
+                              href={`https://wa.me/${contactDigits}`}
+                              aria-label={copy.contactReplyLabel(task.contactPhone)}
+                            >
+                              <MessageCircle aria-hidden />
+                              {copy.contactReply}
+                            </ExternalLink>
+                          </Button>
+                        ) : null}
+                      </span>
+                    </DescriptionItem>
+                  ) : null}
+                  {task.contactMessage ? (
+                    <DescriptionItem label={copy.contactMessage}>
+                      <span className="whitespace-pre-line break-words">{task.contactMessage}</span>
+                    </DescriptionItem>
+                  ) : null}
                   <DescriptionItem label={copy.createdBy} numeric>
                     {task.origin === 'SATISFACTION_SURVEY'
                       ? copy.bySurvey(stamp.dateTime(task.createdAt, task.locationId))
-                      : copy.byAt(task.createdByName, stamp.dateTime(task.createdAt, task.locationId))}
+                      : task.origin === 'WHATSAPP_ASSISTANT'
+                        ? copy.byAssistant(stamp.dateTime(task.createdAt, task.locationId))
+                        : copy.byAt(task.createdByName, stamp.dateTime(task.createdAt, task.locationId))}
                   </DescriptionItem>
                   {task.doneAt ? (
                     <DescriptionItem label={copy.doneBy} numeric>

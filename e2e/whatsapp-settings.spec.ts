@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { registerClinicViaApi, type ApiSession } from './support/api';
 import { loginAs } from './support/auth';
+import { axeInBothThemes } from './support/axe';
 import { expectDialogInsideViewport, expectNoHorizontalScroll } from './support/layout';
 import { shot } from './support/qa-shot';
 import { API_URL, tenantOrigin } from './support/urls';
@@ -12,7 +13,8 @@ import { API_URL, tenantOrigin } from './support/urls';
  * configurar» y el panel «Mensajes» vacío; da de alta el canal (los secretos no
  * se vuelven a mostrar, solo los 4 últimos del token); activa la sede con su
  * tope; el panel enseña su skeleton y su error con reintento; todo en
- * escritorio y a 390 px sin scroll horizontal.
+ * escritorio y a 390 px sin scroll horizontal. DX-575: activa el asistente de
+ * la sede (opciones, días, bienvenida) y se conserva al recargar.
  *
  * Necesita la API de la rama (endpoints /whatsapp): la E2E del PR corre contra
  * la de main, así que este spec se verifica en local (informe de DX-126).
@@ -114,6 +116,48 @@ for (const width of [1440, 390]) {
     await expect(sedes.getByText(width === 390 ? '300 al mes' : '500 al mes')).toBeVisible();
     await expectNoHorizontalScroll(page);
     await shot(page, 'whatsapp-configured', width);
+  });
+}
+
+// DX-575: el asistente de la sede, con el canal ya configurado.
+for (const width of [1440, 390]) {
+  test(`activa el asistente de WhatsApp de la sede y se conserva al recargar (${width} px)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    await loginAs(page, origin, admin.email, password);
+    await page.goto(`${origin}/settings/recordatorios`);
+    const section = page.getByRole('region', { name: 'Asistente de WhatsApp' });
+    const row = section.getByRole('button', { name: /Configurar el asistente de Sede principal/ });
+    await row.click({ timeout: 15_000 });
+    const dialog = page.getByRole('dialog');
+    await expectDialogInsideViewport(page, dialog);
+    await dialog.getByLabel('Contestar automáticamente').check();
+    await dialog.getByLabel('Cambiar mi cita').check();
+    // Una clínica nueva no tiene la reserva online encendida.
+    await dialog.getByLabel('Pedir una cita').check();
+    await expect(dialog.getByText('La reserva online está apagada')).toBeVisible();
+    await shot(page, 'whatsapp-assistant-dialog', width);
+    const violations = await axeInBothThemes(page, dialog);
+    expect(violations.light, 'axe en claro').toEqual([]);
+    expect(violations.dark, 'axe en oscuro').toEqual([]);
+
+    // Sin días: el error junto a los días y no se guarda.
+    const days = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+    for (const day of days) await dialog.getByLabel(day, { exact: true }).uncheck();
+    await dialog.getByRole('button', { name: 'Guardar' }).click();
+    await expect(dialog.getByRole('alert')).toContainText('Elige al menos un día de atención.');
+    await dialog.getByLabel('Sábado', { exact: true }).check();
+    await dialog.getByLabel('Mensaje de bienvenida (opcional)').fill('Hola, gracias por escribirnos.');
+    await dialog.getByRole('button', { name: 'Guardar' }).click();
+    await expect(dialog).toBeHidden();
+
+    await page.reload();
+    await expect(section.getByText('Activo', { exact: true })).toBeVisible({ timeout: 15_000 });
+    await expect(section.getByText('Confirmar mi cita, Cambiar mi cita, Pedir una cita')).toBeVisible();
+    await expect(section.getByText(/^Sábado, /)).toBeVisible();
+    await expectNoHorizontalScroll(page);
+    await shot(page, 'whatsapp-assistant', width);
+    await row.click();
+    await expect(dialog.getByLabel('Mensaje de bienvenida (opcional)')).toHaveValue('Hola, gracias por escribirnos.');
   });
 }
 

@@ -691,4 +691,18 @@ describe("configChangeItems: sillones y edición de sede (DX-512)", () => {
     ).toBeNull();
     expect(configChangeItems({ reason: "CHAIR_DEACTIVATED", params: { id: "c-1" } })).toBeNull();
   });
+
+  it("DX-575: el asistente de WhatsApp, con opciones, días y horas en palabras y sin el texto de la bienvenida", () => {
+    const items = configChangeItems({
+      reason: "WHATSAPP_ASSISTANT_SETTINGS_UPDATED",
+      changedFields: ["assistantEnabled", "assistantOptions", "assistantDays", "assistantUntilMinute", "assistantWelcomeText"],
+      configChange: {
+        before: { assistantEnabled: false, assistantOptions: ["CONFIRM"], assistantDays: [1, 2], assistantUntilMinute: 1110 },
+        after: { assistantEnabled: true, assistantOptions: ["CONFIRM", "BOOK"], assistantDays: [1, 6], assistantUntilMinute: 1440 },
+      },
+    });
+    expect(configChangeText(items!)).toBe(
+      "Asistente activado: No → Sí · Opciones del asistente: Confirmar mi cita → Confirmar mi cita, Pedir una cita · Días en que atiende recepción: lunes, martes → lunes, sábado · Recepción atiende hasta: 18:30 → medianoche · Bienvenida del asistente: cambió",
+    );
+  });
 });

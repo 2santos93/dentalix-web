@@ -235,6 +235,8 @@ const ORIGIN_LABELS: Record<AuditOrigin, string> = {
   SEDE_QR: 'con el QR de la sede',
   // DX-126: respuesta al recordatorio automático por WhatsApp.
   WHATSAPP: 'por WhatsApp',
+  // DX-575: el paciente con el asistente de WhatsApp.
+  ASSISTANT: 'con el asistente de WhatsApp',
 };
 
 /**
@@ -275,9 +277,11 @@ const PATIENT_CONFIRMATION_REASONS = new Set([
  * DX-361: y su respuesta al enlace de confirmación de la cita.
  * DX-572: y la apertura y la descarga de la orden con su enlace.
  * DX-265: y su «Ya llegué» (enlace de la cita o QR de la sede).
+ * DX-575: y todo lo que hace con el asistente de WhatsApp.
  */
 export function isPatientOptOut(metadata: AuditMetadata): boolean {
   return (
+    metadata.origin === 'ASSISTANT' ||
     metadata.reason === 'REMINDER_OPT_OUT' ||
     metadata.reason === 'ANAMNESIS_SUBMITTED' ||
     metadata.reason === 'ANAMNESIS_LINK' ||
@@ -441,6 +445,8 @@ const STAFF_TASK_REASONS: Record<string, string> = {
   STAFF_TASK_REOPENED: 'Tarea interna reabierta',
   STAFF_TASK_LIST: 'Tareas internas consultadas',
   STAFF_TASK_VIEWED: 'Tarea interna consultada',
+  // DX-575: el asistente pasó la conversación a recepción.
+  WHATSAPP_ASSISTANT_HANDOFF: 'El asistente de WhatsApp pasó la conversación a recepción',
 };
 
 /** DX-201: el paso de la tarea interna, o null si no es de ella. */
@@ -998,6 +1004,8 @@ const CONFIRMATION_LINK_ORIGINS: Partial<Record<AuditOrigin, string>> = {
   PUBLIC_LINK: 'desde el enlace del paciente',
   // DX-126: los botones del recordatorio de WhatsApp.
   WHATSAPP: 'por WhatsApp',
+  // DX-575: el menú del asistente.
+  ASSISTANT: 'con el asistente de WhatsApp',
 };
 
 /**

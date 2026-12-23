@@ -1,6 +1,5 @@
-import { hasAnyMessage, monthLabel, pageCount } from './whatsapp-api';
+import { hasAnyMessage, monthLabel, pageCount, waDigits } from './whatsapp-api';
 import { confirmationIndicator } from '@/lib/appointments/confirmation-message';
-import { waDigits } from '@/components/whatsapp/whatsapp-reply-notice';
 import { parseLeadList } from '@/components/whatsapp/whatsapp-location-modal';
 import type { Appointment } from '@/lib/appointments/appointments-api';
 
