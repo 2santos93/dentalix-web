@@ -6,6 +6,7 @@ import {
   listConsentTemplates,
   updateConsentTemplate,
 } from '@/lib/consents/consents-api';
+import { listCatalogItems, type DentalCatalogItem } from '@/lib/odontogram/catalog-api';
 import { notifyError } from '@/components/errors/notify';
 import { ApiError } from '@/lib/api/client';
 import { setupUser } from '@/lib/test/user';
@@ -18,6 +19,10 @@ jest.mock('../../lib/consents/consents-api', () => ({
 }));
 jest.mock('../../lib/locations/locations-api', () => ({
   listLocations: jest.fn().mockResolvedValue([jest.requireActual('../../lib/test/sede-clock').utcSede()]),
+}));
+jest.mock('../../lib/odontogram/catalog-api', () => ({
+  ...jest.requireActual('../../lib/odontogram/catalog-api'),
+  listCatalogItems: jest.fn(),
 }));
 jest.mock('../errors/notify', () => ({ notifyError: jest.fn() }));
 
@@ -32,6 +37,7 @@ const exo = {
   body: 'Yo, {{paciente}}, autorizo.',
   active: true,
   version: 1,
+  procedures: [],
   createdAt: '2026-10-01T00:00:00.000Z',
   updatedAt: '2026-10-01T00:00:00.000Z',
 };
@@ -40,6 +46,10 @@ describe('ConsentTemplatesManager', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockedList.mockResolvedValue([exo]);
+    jest.mocked(listCatalogItems).mockResolvedValue([
+      { id: 'c-exo', code: 'EXO', labelEs: 'Exodoncia simple' },
+      { id: 'c-endo', code: 'ENDO', labelEs: 'Endodoncia' },
+    ] as DentalCatalogItem[]);
   });
 
   it('solo ADMIN: otro rol ve el aviso y no se pide nada', () => {
@@ -90,6 +100,7 @@ describe('ConsentTemplatesManager', () => {
     expect(mockedCreate).toHaveBeenCalledWith('tok', {
       title: 'Endodoncia',
       body: 'Autoriza {{paciente}}',
+      procedureIds: [],
     });
     await waitFor(() => expect(screen.getAllByText('Endodoncia').length).toBeGreaterThan(0));
   });
@@ -118,6 +129,30 @@ describe('ConsentTemplatesManager', () => {
     expect(dialog).toHaveTextContent(/ya firmados no cambian/i);
     await user.click(within(dialog).getByRole('button', { name: 'Guardar cambios' }));
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(/ya existe una plantilla/i);
+  });
+
+  it('DX-421-bis: marca los procedimientos que cubre y conserva el que salió del catálogo', async () => {
+    const user = setupUser();
+    const retired = { catalogItemId: 'c-old', code: 'OLD', name: 'Exodoncia antigua' };
+    mockedList.mockResolvedValue([{ ...exo, procedures: [retired] }]);
+    mockedUpdate.mockResolvedValue(exo);
+    render(<ConsentTemplatesManager token="tok" allowed />);
+    const table = await screen.findByRole('table');
+    await user.click(within(table).getByRole('button', { name: 'Acciones de «Exodoncia»' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Editar' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Editar plantilla' });
+    const group = within(dialog).getByRole('group', { name: 'Procedimientos que cubre (opcional)' });
+    expect(await within(group).findByRole('checkbox', { name: /Exodoncia antigua/ })).toBeChecked();
+    // El ya elegido, el primero.
+    expect(within(group).getAllByRole('checkbox')[0]).toBeChecked();
+    await user.click(within(group).getByRole('checkbox', { name: /Exodoncia simple/ }));
+    expect(within(group).getByText('2 elegidos')).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Guardar cambios' }));
+    expect(mockedUpdate).toHaveBeenCalledWith('tok', 'tpl-1', {
+      title: exo.title,
+      body: exo.body,
+      procedureIds: ['c-old', 'c-exo'],
+    });
   });
 
   it('desactiva; si falla avisa con un toast con reintento', async () => {

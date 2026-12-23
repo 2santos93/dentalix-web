@@ -10,6 +10,7 @@ const plan: SignaturePlanOption = {
   optionLabel: null,
   createdAt: '2026-09-01T15:00:00.000Z',
   procedures: ['Endodoncia', 'Corona', 'Implante dental'],
+  mismatchedTemplateIds: [],
   procedureCount: 5,
   total: 810.49,
   currency: 'USD',

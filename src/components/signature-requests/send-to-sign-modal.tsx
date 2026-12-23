@@ -5,6 +5,7 @@ import { Mail } from 'lucide-react';
 import { apiErrorMessage } from '@/lib/api/error-message';
 import { ApiError } from '@/lib/api/client';
 import { CONSENT_PROFESSIONAL_NOT_ELIGIBLE, consentProfessionalNotEligibleCopy } from '@/lib/consents/consents-api';
+import { expectedProceduresWarning } from '@/lib/consents/expected-procedures';
 import { planOptionLabel, type SignaturePlanOption } from '@/lib/signature-requests/plan-option-label';
 import {
   createSignatureRequest,
@@ -362,6 +363,11 @@ export function SendToSignModal({ open, onOpenChange, token, patientId, userId, 
             {template?.usesTreatment && !planId ? (
               <Callout tone="warning" role="status" className="py-2">
                 {copy.noPlanWarning}
+              </Callout>
+            ) : null}
+            {template && options.plans.find((p) => p.id === planId)?.mismatchedTemplateIds.includes(template.id) ? (
+              <Callout tone="warning" role="status" className="py-2">
+                {expectedProceduresWarning(template.expectedProcedures)}
               </Callout>
             ) : null}
 
