@@ -519,6 +519,8 @@ const ACQUISITION_REASONS: Record<string, string> = {
   ACQUISITION_REPORT: 'Informe de captación de pacientes',
   PATIENT_SOURCE_CREATED: 'Origen de pacientes: fuente añadida',
   PATIENT_SOURCE_UPDATED: 'Origen de pacientes: fuente cambiada',
+  // DX-557: la fuente, el mes y el importe van en el cambio.
+  ACQUISITION_SPEND_SAVED: 'Captación: inversión anotada',
 };
 
 /** DX-172: el paso de la captación del paciente o de su catálogo, o null si no es de ellos. */

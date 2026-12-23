@@ -554,6 +554,21 @@ describe("DX-172: «¿Cómo nos conoció?» en la auditoría", () => {
       ),
     ).toBe("Activa: Sí → No");
   });
+
+  it("DX-557: la inversión en captación, con su fuente, mes e importe", () => {
+    expect(
+      configChangeText(
+        configChangeItems({
+          reason: "ACQUISITION_SPEND_SAVED",
+          changedFields: ["acquisitionSpend"],
+          configChange: {
+            before: { acquisitionSpend: "Instagram · 2026-10 · 300.00 USD" },
+            after: { acquisitionSpend: "Instagram · 2026-10 · 350.00 USD" },
+          },
+        })!,
+      ),
+    ).toBe("Inversión en captación: Instagram · 2026-10 · 300.00 USD → Instagram · 2026-10 · 350.00 USD");
+  });
 });
 
 describe("configChangeItems: sillones y edición de sede (DX-512)", () => {
