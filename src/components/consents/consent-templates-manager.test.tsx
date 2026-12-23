@@ -143,6 +143,8 @@ describe('ConsentTemplatesManager', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Editar plantilla' });
     const group = within(dialog).getByRole('group', { name: 'Procedimientos que cubre (opcional)' });
     expect(await within(group).findByRole('checkbox', { name: /Exodoncia antigua/ })).toBeChecked();
+    // El ya elegido, el primero.
+    expect(within(group).getAllByRole('checkbox')[0]).toBeChecked();
     await user.click(within(group).getByRole('checkbox', { name: /Exodoncia simple/ }));
     expect(within(group).getByText('2 elegidos')).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Guardar cambios' }));

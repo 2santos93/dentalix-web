@@ -36,18 +36,19 @@ interface ProcedureOption {
   retired: boolean;
 }
 
-/** Los procedimientos activos del catálogo y, al final, los elegidos que ya no están. */
+/** Primero los que ya estaban elegidos (se ve cuáles son en un catálogo largo) y después el resto. */
 function procedureOptions(
   catalog: readonly DentalCatalogItem[],
   current: readonly ChosenProcedure[],
 ): ProcedureOption[] {
-  const options: ProcedureOption[] = catalog.map((c) => ({ id: c.id, code: c.code, name: c.labelEs, retired: false }));
-  for (const t of current) {
-    if (!options.some((o) => o.id === t.catalogItemId)) {
-      options.push({ id: t.catalogItemId, code: t.code, name: t.name, retired: true });
-    }
-  }
-  return options;
+  const active = new Set(catalog.map((c) => c.id));
+  const chosen = new Set(current.map((p) => p.catalogItemId));
+  return [
+    ...current.map((p) => ({ id: p.catalogItemId, code: p.code, name: p.name, retired: !active.has(p.catalogItemId) })),
+    ...catalog
+      .filter((c) => !chosen.has(c.id))
+      .map((c) => ({ id: c.id, code: c.code, name: c.labelEs, retired: false })),
+  ];
 }
 
 function matches(option: ProcedureOption, query: string): boolean {
