@@ -196,3 +196,31 @@ export function backdateTimedAppointment(
     },
   );
 }
+
+/**
+ * DX-391: el enlace del aviso de recall para reservar, como lo deja el barrido
+ * al mandar el email (que corre a la hora de aviso de cada sede). La BD solo
+ * guarda el hash; el token lo pone el test y va en la URL.
+ */
+export function insertRecallBookingLink(link: { patientId: string; appointmentTypeId: string; tokenHash: string }): void {
+  if (!E2E_DATABASE_URL) throw new Error('E2E_DATABASE_URL no definido');
+  execFileSync(
+    'psql',
+    [
+      E2E_DATABASE_URL,
+      '-v',
+      'ON_ERROR_STOP=1',
+      '-v',
+      `p=${link.patientId}`,
+      '-v',
+      `t=${link.appointmentTypeId}`,
+      '-v',
+      `h=${link.tokenHash}`,
+    ],
+    {
+      input: `INSERT INTO recall_booking_links ("id", "tenantId", "patientId", "recallId", "locationId", "appointmentTypeId", "tokenHash", "createdAt", "expiresAt")
+SELECT gen_random_uuid(), r."tenantId", r."patientId", r."id", r."locationId", :'t'::uuid, :'h', timezone('UTC', now()), timezone('UTC', now()) + interval '14 days'
+FROM patient_recalls r WHERE r."patientId" = :'p'::uuid;`,
+    },
+  );
+}

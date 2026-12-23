@@ -42,6 +42,12 @@ export type FamilyBlockConflictRef = components['schemas']['FamilyBlockConflictI
 /** Las citas que nombra un 409 `SCHEDULE_AFFECTS_APPOINTMENTS` (DX-267). */
 export type AffectedAppointmentsRef = components['schemas']['ScheduleAffectedAppointmentsDto'];
 
+/** DX-391: cómo contactar con la sede cuando el enlace del aviso de recall ya no vale. */
+export interface SedeContactRef {
+  phone: string | null;
+  whatsappUrl: string | null;
+}
+
 export class ApiError extends Error {
   /**
    * Los mensajes que dio el servidor, tal cual: uno, varios (el array de
@@ -118,6 +124,8 @@ export class ApiError extends Error {
    * datos del paciente nuevo (su ficha ya se creó). Solo vive en memoria.
    */
   public readonly sessionToken: string | null;
+  /** DX-391: el contacto de la sede en el 404 `RECALL_LINK_INVALID`. */
+  public readonly contact: SedeContactRef | null;
   /** DX-556: el paciente o prospecto que ya tiene el teléfono (`LEAD_PHONE_TAKEN`). */
   public readonly existingRecord: ExistingRecordRef | null;
   /** DX-556: los pacientes entre los que elegir al convertir (`LEAD_AMBIGUOUS_PATIENTS`). */
@@ -163,6 +171,7 @@ export class ApiError extends Error {
       lineId?: string | null;
       lockedThrough?: string | null;
       sessionToken?: string | null;
+      contact?: SedeContactRef | null;
       existingRecord?: ExistingRecordRef | null;
       candidates?: readonly CandidateRef[] | null;
       seriesConflicts?: readonly SeriesConflictRef[] | null;
@@ -190,6 +199,7 @@ export class ApiError extends Error {
     this.lineId = details.lineId ?? null;
     this.lockedThrough = details.lockedThrough ?? null;
     this.sessionToken = details.sessionToken ?? null;
+    this.contact = details.contact ?? null;
     this.existingRecord = details.existingRecord ?? null;
     this.candidates = details.candidates ?? null;
     this.seriesConflicts = details.seriesConflicts ?? null;

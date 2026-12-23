@@ -24,6 +24,7 @@ function links(overrides: Partial<LivePublicLinks> = {}): LivePublicLinks {
     externalOrderCopies: 0,
     paymentLinks: 0,
     patientAccessLinks: 0,
+    recallBookingLinks: 0,
     ...overrides,
   };
   return {
@@ -38,7 +39,8 @@ function links(overrides: Partial<LivePublicLinks> = {}): LivePublicLinks {
       base.certificateCopies +
       base.externalOrderCopies +
       base.paymentLinks +
-      base.patientAccessLinks,
+      base.patientAccessLinks +
+      base.recallBookingLinks,
   };
 }
 

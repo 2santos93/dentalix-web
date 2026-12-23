@@ -354,6 +354,11 @@ export function apiErrorFromBody(
         : null,
     // DX-016: la sesión de reintento del 409 de la reserva online.
     sessionToken: text(data.sessionToken),
+    // DX-391: el enlace del aviso de recall que ya no vale trae el contacto de la sede.
+    contact:
+      data.code === 'RECALL_LINK_INVALID'
+        ? { phone: text(data.phone), whatsappUrl: whatsAppLink(data.whatsappUrl) }
+        : null,
     // DX-556: el 409 del teléfono repetido y el de la conversión con varios pacientes.
     existingRecord: parseExistingRecord(data.existing),
     candidates: parseCandidates(data.candidates),
@@ -430,6 +435,12 @@ function parseCandidates(value: unknown): CandidateRef[] | null {
 /** Un texto no vacío del cuerpo de error, o `null`. */
 function text(value: unknown): string | null {
   return typeof value === 'string' && value ? value : null;
+}
+
+/** Solo un enlace de WhatsApp: va a un `href`. */
+function whatsAppLink(value: unknown): string | null {
+  const url = text(value);
+  return url?.startsWith('https://wa.me/') ? url : null;
 }
 
 /** Un índice (entero ≥ 0) del cuerpo de error, o `null`. */

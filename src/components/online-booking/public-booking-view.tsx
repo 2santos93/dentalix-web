@@ -7,11 +7,14 @@ import {
   CalendarOff,
   Clock,
   MapPin,
+  MessageCircle,
+  Phone,
   Stethoscope,
   UserRound,
   type LucideIcon,
 } from 'lucide-react';
 import { ApiError } from '@/lib/api/client';
+import type { SedeContactRef } from '@/lib/api/api-error';
 import { apiErrorMessage } from '@/lib/api/error-message';
 import { zoneCityLabel } from '@/lib/format/date';
 import { longAppointmentDay } from '@/lib/appointments/confirmation-message';
@@ -21,6 +24,7 @@ import {
   createPublicBooking,
   FORM_MIN_FILL_SECONDS,
   getPublicBookingConfig,
+  openRecallBookingLink,
   type AntiBotFields,
   type OnlinePatientKind,
   type PublicBookingConfig,
@@ -38,6 +42,8 @@ import {
 } from '@/lib/online-booking/booking-flow';
 import { useClinicBranding } from '@/components/brand/branding-context';
 import { ClinicBrand } from '@/components/brand/clinic-brand';
+import { ExternalLink } from '@/components/shared/external-link';
+import { telHref } from '@/lib/receivables/presentation';
 import { PublicNotice } from '@/components/shared/public-page';
 import { SectionError } from '@/components/errors/section-error';
 import { Button } from '@/components/ui/button';
@@ -63,6 +69,14 @@ export const publicBookingCopy = {
   emptyMessage: 'Ahora mismo la clínica no ofrece citas online. Llámala para pedir tu cita.',
   fallbackClinic: 'Reserva tu cita',
   lead: 'Elige el tratamiento, el día y la hora. Solo te pedimos tus datos al final.',
+  recallLead: (type: string, location: string) =>
+    `${type} en ${location}. Elige cuándo te viene bien: no hace falta que te identifiques.`,
+  recallDetailsTitle: 'Confirma tu cita',
+  recallInvalidTitle: 'Este enlace ya no sirve',
+  recallInvalidMessage: 'Puede que ya tengas tu cita o que el enlace haya caducado. Contacta con la clínica para pedirla.',
+  recallExpired: 'Pasó demasiado tiempo desde que abriste el enlace. Recarga la página y vuelve a elegir tu hora.',
+  whatsapp: 'Escribir por WhatsApp',
+  call: (phone: string) => `Llamar al ${phone}`,
   stepOf: (n: number, total: number) => `Paso ${n} de ${total}`,
   back: 'Atrás',
   next: 'Continuar',
@@ -111,6 +125,7 @@ type LoadState =
   | { kind: 'loading' }
   | { kind: 'error'; message: string }
   | { kind: 'unavailable' }
+  | { kind: 'recallInvalid'; contact: SedeContactRef | null }
   | { kind: 'ready'; config: PublicBookingConfig; loadedAt: number };
 
 function sleep(ms: number): Promise<void> {
@@ -143,8 +158,12 @@ function SummaryList({ rows }: { rows: { icon: LucideIcon; label: string; value:
  * cliente HTTP manda `X-Tenant-Host`) y la marca, del layout raíz (white-label).
  * La sesión del paciente existente (o la de reintento tras un 409) vive solo en
  * el estado de esta página: nunca en `localStorage`.
+ *
+ * Con `recallToken` (DX-391, `/reservar/aviso/:token`) el enlace del aviso de
+ * recall da la sesión, la sede y el tratamiento: se empieza por el profesional
+ * o la hora y no se piden datos.
  */
-export function PublicBookingView() {
+export function PublicBookingView({ recallToken = null }: { recallToken?: string | null }) {
   const branding = useClinicBranding();
   const [load, setLoad] = useState<LoadState>({ kind: 'loading' });
   const [reloadKey, setReloadKey] = useState(0);
@@ -171,14 +190,36 @@ export function PublicBookingView() {
 
   useEffect(() => {
     let cancelled = false;
-    getPublicBookingConfig()
-      .then((config) => {
+    // El enlace primero: si no vale, su 404 trae el contacto de la sede.
+    const open = recallToken ? openRecallBookingLink(recallToken) : Promise.resolve(null);
+    open
+      .then(async (recall) => ({ recall, config: await getPublicBookingConfig() }))
+      .then(({ recall, config }) => {
         if (cancelled) return;
+        if (recall && !typesAt(config, recall.locationId).some((t) => t.id === recall.appointmentTypeId)) {
+          // Dejó de ofrecerse justo entre las dos lecturas.
+          setLoad({ kind: 'unavailable' });
+          return;
+        }
         setLoad({ kind: 'ready', config, loadedAt: Date.now() });
+        if (recall) {
+          setLocationId(recall.locationId);
+          setTypeId(recall.appointmentTypeId);
+          setKind('EXISTING');
+          setSessionToken(recall.sessionToken);
+          // Aún es la carga: el foco no salta al título.
+          firstRender.current = true;
+          setStep(providersFor(config, recall.locationId, recall.appointmentTypeId).length > 1 ? 'provider' : 'slot');
+          return;
+        }
         if (config.locations.length === 1) setLocationId(config.locations[0].id);
       })
       .catch((err: unknown) => {
         if (cancelled) return;
+        if (err instanceof ApiError && err.code === 'RECALL_LINK_INVALID') {
+          setLoad({ kind: 'recallInvalid', contact: err.contact });
+          return;
+        }
         setLoad(
           err instanceof ApiError && err.status === 404
             ? { kind: 'unavailable' }
@@ -188,7 +229,7 @@ export function PublicBookingView() {
     return () => {
       cancelled = true;
     };
-  }, [reloadKey]);
+  }, [reloadKey, recallToken]);
 
   // Foco gestionado: al cambiar de paso, al título del paso (no en la carga).
   useEffect(() => {
@@ -211,7 +252,9 @@ export function PublicBookingView() {
   const clock = location ? bookingClock(location) : null;
   const today = location ? sedeToday(location.timeZone) : null;
   const mode = config && kind ? modeOf(config, kind) : 'REQUEST';
-  const steps: Exclude<Step, 'done'>[] = skipProvider ? ['service', 'slot', 'details'] : ['service', 'provider', 'slot', 'details'];
+  const steps = (['service', 'provider', 'slot', 'details'] as const).filter(
+    (s) => !(s === 'provider' && skipProvider) && !(s === 'service' && recallToken),
+  );
   const stepIndex = step === 'done' ? steps.length : steps.indexOf(step);
 
   /** Campos anti-bots de cada POST; espera lo que falte de los 4 s mínimos. */
@@ -309,11 +352,19 @@ export function PublicBookingView() {
           go('slot');
           break;
         case 'session':
+          // El enlace sigue vivo: recargar abre otra sesión (aquí no hay datos que pedir).
+          if (recallToken) {
+            setReloadNotice(copy.recallExpired);
+            break;
+          }
           setSessionToken(null);
           setSubmitError(outcome.text);
           break;
         case 'reload':
           setReloadNotice(outcome.text);
+          break;
+        case 'recallLink':
+          setLoad({ kind: 'recallInvalid', contact: outcome.contact });
           break;
         case 'unavailable':
           setLoad({ kind: 'unavailable' });
@@ -328,7 +379,8 @@ export function PublicBookingView() {
   }
 
   const clinicName = branding.name ?? config?.clinicName ?? copy.fallbackClinic;
-  const stepTitle = step === 'done' ? null : copy.steps[step];
+  const stepTitle =
+    step === 'done' ? null : step === 'details' && recallToken ? copy.recallDetailsTitle : copy.steps[step];
 
   const summaryRows = (when: { start: string; end: string }, providerName: string | null) =>
     location && type
@@ -372,6 +424,8 @@ export function PublicBookingView() {
           <PublicNotice icon={CalendarOff} title={copy.unavailableTitle} message={copy.unavailableMessage} />
         )}
 
+        {load.kind === 'recallInvalid' && <RecallLinkInvalid contact={load.contact} />}
+
         {config && config.locations.length === 0 && (
           <PublicNotice icon={CalendarOff} title={copy.emptyTitle} message={copy.emptyMessage} />
         )}
@@ -395,6 +449,9 @@ export function PublicBookingView() {
             {step !== 'done' ? (
               <div className="flex flex-col gap-2">
                 {step === 'service' ? <p className="text-sm text-muted">{copy.lead}</p> : null}
+                {recallToken && stepIndex === 0 && location && type ? (
+                  <p className="text-sm text-muted">{copy.recallLead(type.name, location.name)}</p>
+                ) : null}
                 <div className="flex items-center gap-3">
                   {stepIndex > 0 ? (
                     <Button type="button" variant="ghost" size="sm" className="-ml-2 max-sm:min-h-11" onClick={back}>
@@ -554,6 +611,11 @@ export function PublicBookingView() {
                     : null
                 }
                 onUnavailable={(message) => setReloadNotice(message)}
+                onSessionExpired={() => {
+                  if (recallToken) setReloadNotice(copy.recallExpired);
+                  // Sin ella se vuelven a pedir las horas; los datos se piden al reservar.
+                  else setSessionToken(null);
+                }}
               />
             )}
 
@@ -630,6 +692,29 @@ export function PublicBookingView() {
           </section>
         )}
       </main>
+    </div>
+  );
+}
+
+/** El enlace del aviso de recall ya no vale: por qué puede ser y cómo pedir la cita. */
+function RecallLinkInvalid({ contact }: { contact: SedeContactRef | null }) {
+  return (
+    <div className="flex flex-col gap-4" data-testid="booking-recall-invalid">
+      <PublicNotice icon={CalendarOff} title={copy.recallInvalidTitle} message={copy.recallInvalidMessage} />
+      {contact?.whatsappUrl ? (
+        <Button asChild size="lg" className="h-12 w-full">
+          <ExternalLink href={contact.whatsappUrl}>
+            <MessageCircle aria-hidden /> {copy.whatsapp}
+          </ExternalLink>
+        </Button>
+      ) : null}
+      {contact?.phone ? (
+        <Button asChild size="lg" variant="secondary" className="h-12 w-full">
+          <a href={telHref(contact.phone)}>
+            <Phone aria-hidden /> {copy.call(contact.phone)}
+          </a>
+        </Button>
+      ) : null}
     </div>
   );
 }

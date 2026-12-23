@@ -121,6 +121,7 @@ const NO_LINKS = {
   externalOrderCopies: 0,
   paymentLinks: 0,
   patientAccessLinks: 0,
+  recallBookingLinks: 0,
   total: 0,
 };
 

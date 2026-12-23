@@ -4375,6 +4375,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/booking/recall-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Abrir el enlace del aviso de recall (sesión de 30 minutos)
+         * @description Identifica al paciente sin código, solo para la sede y el tipo de cita de su recall. Abrirlo no lo gasta; reservar, sí. Caduca a los 14 días.
+         */
+        post: operations["PublicBookingController_recallLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/booking/verification": {
         parameters: {
             query?: never;
@@ -14741,6 +14761,8 @@ export interface components {
             externalOrderCopies: number;
             /** @description Enlaces de acceso del paciente (citas, presupuestos y cuenta) sin revocar ni caducar (DX-101) */
             patientAccessLinks: number;
+            /** @description Enlaces de autorreserva del aviso de recall sin usar, anular ni caducar (DX-391) */
+            recallBookingLinks: number;
             /** @description Suma de todos los tipos */
             total: number;
         };
@@ -22170,6 +22192,37 @@ export interface components {
             durationMinutes: number;
             slots: components["schemas"]["PublicSlotDto"][];
             truncated: boolean;
+        };
+        OpenRecallBookingLinkDto: {
+            /** @description El token del enlace del aviso. */
+            token: string;
+        };
+        RecallBookingSessionDto: {
+            /** @description Va en la cabecera X-Booking-Session de los huecos y de la reserva. */
+            sessionToken: string;
+            /** Format: date-time */
+            expiresAt: string;
+            /**
+             * Format: uuid
+             * @description La única sede para la que vale esta sesión.
+             */
+            locationId: string;
+            /**
+             * Format: uuid
+             * @description El único tipo de cita para el que vale esta sesión.
+             */
+            appointmentTypeId: string;
+        };
+        RecallLinkInvalidDto: {
+            /** @example 404 */
+            statusCode: number;
+            /** @example RECALL_LINK_INVALID */
+            code: string;
+            message: string;
+            /** @description Teléfono de la sede del enlace, si se conoce. */
+            phone: string | null;
+            /** @description WhatsApp de la sede del enlace, si tiene móvil. */
+            whatsappUrl: string | null;
         };
         RequestBookingCodeDto: {
             /** @description Campo trampa: SIEMPRE vacío (oculto para las personas). */
@@ -50946,6 +50999,45 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Demasiadas solicitudes. La cabecera Retry-After indica los segundos de espera. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PublicBookingController_recallLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpenRecallBookingLinkDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecallBookingSessionDto"];
+                };
+            };
+            /** @description `RECALL_LINK_INVALID`: usado, caducado, desconocido, con la cita ya pedida o sin reserva online (la misma respuesta), con el contacto de la sede si se conoce. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecallLinkInvalidDto"];
+                };
             };
             /** @description Demasiadas solicitudes. La cabecera Retry-After indica los segundos de espera. */
             429: {

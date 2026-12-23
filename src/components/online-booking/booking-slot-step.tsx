@@ -63,6 +63,7 @@ export function BookingSlotStep({
   onPick,
   onAnyProvider,
   onUnavailable,
+  onSessionExpired,
 }: {
   locationId: string;
   appointmentTypeId: string;
@@ -82,6 +83,8 @@ export function BookingSlotStep({
   /** Sin huecos con un profesional concreto: probar con cualquiera. */
   onAnyProvider: (() => void) | null;
   onUnavailable: (message: string | null) => void;
+  /** La sesión del paciente caducó (30 min): reintentar con ella no sirve. */
+  onSessionExpired: () => void;
 }) {
   const [from, setFrom] = useState(today);
   const [loaded, setLoaded] = useState<SlotsState>({ kind: 'loading' });
@@ -110,12 +113,16 @@ export function BookingSlotStep({
           onUnavailable(apiErrorMessage(err, slotStepCopy.loadError));
           return;
         }
+        if (err instanceof ApiError && err.status === 401) {
+          onSessionExpired();
+          return;
+        }
         setLoaded({ kind: 'error', message: apiErrorMessage(err, slotStepCopy.loadError), key: requestKey });
       });
     return () => {
       cancelled = true;
     };
-    // `onUnavailable` es de quien llama; un cambio suyo no debe repetir la lectura.
+    // Los avisos son de quien llama; un cambio suyo no debe repetir la lectura.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [requestKey]);
 
@@ -234,7 +241,8 @@ export function BookingSlotStep({
                   data-testid={`booking-day-${d.day}`}
                   onClick={() => setChosenDay(d.day)}
                   className={cn(
-                    'flex min-h-16 min-w-16 shrink-0 flex-col items-center justify-center rounded-lg border px-2 py-2 text-center transition-colors',
+                    // `relative`: sin él, el texto sr-only (absoluto) ensancha la página.
+                    'relative flex min-h-16 min-w-16 shrink-0 flex-col items-center justify-center rounded-lg border px-2 py-2 text-center transition-colors',
                     'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-text',
                     active
                       ? 'border-primary-border bg-primary-subtle text-primary-subtle-text'

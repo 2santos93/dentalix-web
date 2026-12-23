@@ -55,7 +55,7 @@ export const patientStepCopy = {
   resent: 'Te enviamos un código nuevo si los datos coinciden.',
   changeData: 'Cambiar mis datos',
   verifiedTitle: 'Ya comprobamos que eres tú',
-  verifiedLead: 'Puedes reservar la nueva hora sin volver a escribir tus datos.',
+  verifiedLead: 'Puedes reservar esta hora sin escribir más datos.',
   retryTitle: 'Tus datos ya están guardados',
   retryLead: 'Solo falta reservar la nueva hora.',
 };
