@@ -93,7 +93,7 @@ describe('FormModal en el teléfono', () => {
     expect(dialog).toHaveAttribute('data-fullscreen-mobile', 'true');
     expect(dialog).toHaveClass('max-sm:h-dvh', 'max-sm:rounded-none');
     const footer = dialog.querySelector('[data-slot="form-modal-footer"]');
-    expect(footer).toHaveClass('max-sm:sticky', 'max-sm:bottom-0');
+    expect(footer).toHaveClass('max-sm:sticky', 'max-sm:-bottom-4');
   });
 
   it('fullScreenOnMobile={false} lo deja flotante', () => {

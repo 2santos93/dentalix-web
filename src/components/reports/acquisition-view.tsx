@@ -1,6 +1,7 @@
 'use client';
 import * as React from 'react';
 import { useEffect, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Building2, Download, Lock, Megaphone } from 'lucide-react';
 import { ApiError } from '@/lib/api/client';
@@ -37,7 +38,7 @@ import { DataList, type DataListColumn } from '@/components/ui/data-list';
 import { DateRangePicker } from '@/components/ui/date-picker';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Skeleton } from '@/components/ui/skeleton';
-import { AsyncSection, TableSkeleton } from '@/components/shared/async-section';
+import { AsyncSection, SectionSkeleton, TableSkeleton } from '@/components/shared/async-section';
 import { Disclosure } from '@/components/shared/disclosure';
 import { EmptyState } from '@/components/shared/empty-state';
 import { FormField } from '@/components/shared/form-field';
@@ -45,6 +46,12 @@ import { cn } from '@/lib/utils';
 import { HowCalculated } from './how-calculated';
 import { RankedBars } from './ranked-bars';
 import { Stat, StatGroup } from './stat-group';
+
+// DX-557: solo la ve ADMIN; el resto no descarga su código.
+const AcquisitionReturnSection = dynamic(
+  () => import('./acquisition-return-section').then((m) => m.AcquisitionReturnSection),
+  { loading: () => <SectionSkeleton /> },
+);
 
 /** Como `ACQUISITION_MAX_MONTHS` en la API: 24 meses por calendario. */
 const MAX_MONTHS = PRODUCTION_MAX_PERIOD_MONTHS;
@@ -325,7 +332,8 @@ function AcquisitionSkeleton() {
  * por moneda (sin convertir), una barra por fuente, «Sin dato» para los que no
  * lo dijeron y los pacientes que más recomiendan (enlace a su ficha). La sede
  * es la de CAPTACIÓN (la de la primera cita). Período y sede en la URL
- * (`?periodo=`, `?desde=`, `?hasta=`, `?sede=`). El CSV, solo ADMIN.
+ * (`?periodo=`, `?desde=`, `?hasta=`, `?sede=`). El CSV y lo invertido en cada
+ * fuente con su retorno (DX-557), solo ADMIN.
  */
 export function AcquisitionView({ token, isAdmin }: { token: string; isAdmin: boolean }) {
   const router = useRouter();
@@ -582,6 +590,17 @@ export function AcquisitionView({ token, isAdmin }: { token: string; isAdmin: bo
           ) : null}
         </AsyncSection>
       )}
+
+      {/* Fuera del estado vacío: también interesa si se invirtió y no llegó nadie. */}
+      {isAdmin && filters && data && fmt && today && !zoneError ? (
+        <AcquisitionReturnSection
+          token={token}
+          filters={filters}
+          locations={data.options.locations}
+          today={today}
+          fmt={fmt}
+        />
+      ) : null}
     </div>
   );
 }
