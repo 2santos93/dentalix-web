@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { PerioReportPrintView } from './perio-report-print-view';
 import { getPerioExam, listPerioExams, type PerioExamDetail } from '@/lib/perio/perio-api';
+import { getPerioDiagnosis, type PerioDiagnosis } from '@/lib/perio/perio-diagnosis-api';
 import { getPatient } from '@/lib/patients/patients-api';
 import { fetchClinicName } from '@/lib/clinic-branding';
 import { listLocations } from '@/lib/locations/locations-api';
@@ -12,6 +13,7 @@ jest.mock('../../lib/perio/perio-api', () => ({
   getPerioExam: jest.fn(),
   listPerioExams: jest.fn(),
 }));
+jest.mock('../../lib/perio/perio-diagnosis-api', () => ({ getPerioDiagnosis: jest.fn() }));
 jest.mock('../../lib/patients/patients-api', () => ({
   ...jest.requireActual('../../lib/patients/patients-api'),
   getPatient: jest.fn(),
@@ -21,6 +23,7 @@ jest.mock('../../lib/locations/locations-api', () => ({ listLocations: jest.fn()
 
 const mockedGet = getPerioExam as jest.MockedFunction<typeof getPerioExam>;
 const mockedList = listPerioExams as jest.MockedFunction<typeof listPerioExams>;
+const mockedDiagnosis = getPerioDiagnosis as jest.MockedFunction<typeof getPerioDiagnosis>;
 const mockedPatient = getPatient as jest.MockedFunction<typeof getPatient>;
 const mockedClinic = fetchClinicName as jest.MockedFunction<typeof fetchClinicName>;
 const mockedLocations = listLocations as jest.MockedFunction<typeof listLocations>;
@@ -77,6 +80,7 @@ describe('PerioReportPrintView (DX-066)', () => {
     mockedLocations.mockResolvedValue([clinicLocation({ locale: 'es-VE', hourCycle: 'h12' })]);
     mockedPatient.mockResolvedValue({ firstName: 'Ana', lastName: 'Pérez' } as never);
     mockedClinic.mockResolvedValue('Clínica Dental Caracas');
+    mockedDiagnosis.mockResolvedValue({ current: null } as PerioDiagnosis);
   });
 
   it('semáforo por sextante y comparación con el FINAL anterior, sin notas clínicas', async () => {
@@ -120,6 +124,26 @@ describe('PerioReportPrintView (DX-066)', () => {
     render(<PerioReportPrintView token="tok" patientId="p1" examId="e1" />);
     expect(await screen.findByText(/Es tu primer examen/)).toBeInTheDocument();
     expect(mockedGet).toHaveBeenCalledTimes(1);
+  });
+
+  it('DX-573: cuenta el diagnóstico confirmado en lenguaje llano; sin confirmar no dice nada', async () => {
+    const only = exam('e1', '2026-03-01', { sites: [site(11, 2)] });
+    mockedList.mockResolvedValue([only]);
+    mockedGet.mockResolvedValue(only);
+    const { unmount } = render(<PerioReportPrintView token="tok" patientId="p1" examId="e1" />);
+    await screen.findByText(/Es tu primer examen/);
+    expect(screen.queryByRole('heading', { name: 'Tu diagnóstico' })).not.toBeInTheDocument();
+    unmount();
+    mockedDiagnosis.mockResolvedValue({
+      current: { condition: 'PERIODONTITIS', stage: 'II', extent: 'LOCALIZED', grade: 'B' },
+    } as PerioDiagnosis);
+    render(<PerioReportPrintView token="tok" patientId="p1" examId="e1" />);
+    expect(await screen.findByRole('heading', { name: 'Tu diagnóstico' })).toBeInTheDocument();
+    expect(screen.getByText(/y es moderada\. Avanza a un ritmo moderado\./)).toBeInTheDocument();
+    // El examen de hoy está bien, pero no se le dice que está sano.
+    expect(screen.queryByText(/Tus encías están sanas/)).not.toBeInTheDocument();
+    expect(screen.getByText(/En este examen no hay bolsas/)).toBeInTheDocument();
+    expect(screen.getByText('(Periodontitis estadio II, localizada, grado B)')).toBeInTheDocument();
   });
 
   it('un borrador no se imprime', async () => {

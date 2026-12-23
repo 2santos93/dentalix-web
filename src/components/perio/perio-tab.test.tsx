@@ -9,6 +9,9 @@ import { listLocations } from '@/lib/locations/locations-api';
 import { clinicLocation } from '@/lib/test/locations';
 import { regionalFormat } from '@/lib/format/regional-format';
 
+// DX-573: el bloque «Diagnóstico» tiene su propia prueba.
+jest.mock('./perio-diagnosis-section', () => ({ PerioDiagnosisSection: () => <p>Bloque de diagnóstico</p> }));
+
 jest.mock('../../lib/perio/perio-api', () => ({
   ...jest.requireActual('../../lib/perio/perio-api'),
   listPerioExams: jest.fn(),

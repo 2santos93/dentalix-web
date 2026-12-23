@@ -1,6 +1,7 @@
 'use client';
 import * as React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { ArrowLeft, CheckCircle2, FileText, Save, Trash2 } from 'lucide-react';
 import { ApiError } from '@/lib/api/client';
 import {
@@ -33,7 +34,7 @@ import {
   type ToothValues,
 } from '@/lib/perio/perio-grid';
 import type { SedePainters } from '@/lib/locations/sede-stamp';
-import { AsyncSection } from '@/components/shared/async-section';
+import { AsyncSection, SectionSkeleton } from '@/components/shared/async-section';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 import { InlineError } from '@/components/errors/inline-error';
@@ -51,6 +52,12 @@ import type { RegionalFormat } from '@/lib/format/regional-format';
 import { readyFormat, type SedeFormatState } from '@/lib/locations/use-sede-format';
 import { perioPercent } from '@/lib/perio/perio-percent';
 import { SedeConfigError } from '@/components/locations/sede-config-error';
+
+// DX-573: solo en un examen finalizado; llega en su propio trozo.
+const PerioDiagnosisSection = dynamic(
+  () => import('./perio-diagnosis-section').then((m) => m.PerioDiagnosisSection),
+  { ssr: false, loading: () => <SectionSkeleton /> },
+);
 
 const copy = {
   back: 'Volver al histórico',
@@ -536,6 +543,10 @@ export function PerioExamEditor({
                 <PerioKeyboardHelp />
               </>
             )}
+
+            {readOnly ? (
+              <PerioDiagnosisSection token={token} patientId={patientId} examId={exam.id} stamp={stamp} />
+            ) : null}
 
             <div aria-live="polite" className="text-sm">
               {dirty ? (
