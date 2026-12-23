@@ -415,6 +415,13 @@ describe('planItemAttributionDetail (DX-050)', () => {
     expect(planItemAttributionDetail({ reason: 'PLAN_ITEM_DONE_REVERTED' }, CLOCK)).toBe('Se quitó «Realizado»');
   });
 
+  it('DX-217: un retratamiento dice solo eso, y si fue sin cobro fuera de garantía', () => {
+    expect(planItemAttributionDetail({ reason: 'REDO' }, CLOCK)).toBe('Retratamiento registrado');
+    expect(planItemAttributionDetail({ reason: 'REDO_COURTESY' }, CLOCK)).toBe(
+      'Retratamiento sin cobro fuera de garantía',
+    );
+  });
+
   it('DX-354: las fechas con la zona y el formato de la sede de la pantalla; sin él, «—»', () => {
     const reverted: AuditMetadata = {
       reason: 'PLAN_ITEM_DONE_REVERTED',

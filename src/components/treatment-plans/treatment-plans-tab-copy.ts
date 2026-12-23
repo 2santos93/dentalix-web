@@ -132,6 +132,13 @@ export const copy = {
   markDoneSubject: (procedure: string, tooth: string) => `${procedure} · diente ${tooth}`,
   // DX-455: la evolución que se abre tras marcar hecho un procedimiento con plantilla.
   evolutionSaved: 'Evolución guardada en la historia clínica.',
+  // DX-217: garantías y retratamientos.
+  warrantiesLoadError: 'No pudimos cargar las garantías',
+  warrantiesRetry: 'Reintentar las garantías',
+  redoSavedFree: 'Retratamiento registrado sin cobro.',
+  redoSavedCharged: 'Retratamiento registrado: se cobra al precio de hoy.',
+  redoSavedElsewhere: 'Quedó en otro plan: el del tratamiento original ya no admite ítems nuevos.',
+  redoViewPlan: 'Ver plan',
   addItemHeading: 'Agregar ítem',
   invalidToothNumber: 'Número de diente inválido. Usa la notación FDI (ej. 11, 26, 55).',
   procedureLabel: 'Procedimiento',
@@ -334,7 +341,7 @@ export interface ItemRef {
   position: number | null;
 }
 
-function itemRefText({ tooth, procedure, position }: ItemRef): string {
+export function itemRefText({ tooth, procedure, position }: ItemRef): string {
   return `ítem${position === null ? '' : ` ${position}`}${tooth ? ` del diente ${tooth}` : ''} · ${procedure}`;
 }
 

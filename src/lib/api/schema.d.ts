@@ -5197,6 +5197,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/treatment-plans/{id}/warranties": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Garantía de los ítems realizados y origen de los retratamientos */
+        get: operations["PlanItemRedoController_warranties"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/treatment-plans/{id}/items/{itemId}/redo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Registrar el retratamiento de un ítem realizado
+         * @description Crea un ítem con el mismo procedimiento, diente y superficies. Con la garantía vigente, sin cobro; si no, al precio de hoy (convenio → lista → catálogo). Va al mismo plan o, si sus ítems están congelados, al plan abierto más reciente del paciente en la misma moneda o a uno nuevo en borrador: `planId` dice cuál.
+         */
+        post: operations["PlanItemRedoController_redo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/discount-policy": {
         parameters: {
             query?: never;
@@ -6915,6 +6952,46 @@ export interface paths {
          * @description Para el período, la sede y el profesional: espera en sala (sillón − máx(llegada, hora programada)), retraso de inicio (sillón − hora programada) y duración real (listo para cobrar − sillón) frente a la programada (fin − inicio), con media y p90, por profesional, por tipo de cita (con el aviso de los tipos que se exceden > 20 % en ≥ 10 citas) y por semana; y la ocupación histórica por profesional y semana (atendidas ÷ disponibles, con citadas, atendidas, no-show y libres; disponibles = horario DX-233 − festivos − bloqueos DX-122). Solo citas completadas y vivas, por su hora programada en la zona de su sede (semanas de lunes a domingo). Las que no tienen las tres horas del panel «En clínica» (`withoutTimes`) o las tienen fuera de los umbrales de `thresholds` (`incoherent`) se excluyen de medias y p90 y se cuentan aparte. Las definiciones van en `definitions`, para mostrarlas tal cual. Solo agregados de agenda, sin pacientes ni datos clínicos. Solo las sedes que ve quien consulta (DX-089). ADMIN ve todo el equipo (scope CLINIC); un DENTIST, solo lo suyo (scope OWN); recepción y asistente, 403. Las mismas tablas que la pantalla (por profesional con el total, por tipo, por semana, ocupación por profesional y por semana), con el período, los filtros y las definiciones en la cabecera. UTF-8 con BOM; celdas protegidas contra fórmulas. Auditado (EXPORT).
          */
         get: operations["TimingController_csv"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/redos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Retratamientos por profesional y por tratamiento
+         * @description De los tratamientos REALIZADOS en el período (días civiles de la sede donde se realizaron), los que tienen un retratamiento registrado, en cualquier fecha y en un plan que no esté cancelado ni rechazado. Cuentan para quien realizó el original. El valor no cobrado va por moneda, sin convertir. Sin datos de pacientes.
+         */
+        get: operations["RedosController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/redos.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Retratamientos en CSV (mismos filtros)
+         * @description De los tratamientos REALIZADOS en el período (días civiles de la sede donde se realizaron), los que tienen un retratamiento registrado, en cualquier fecha y en un plan que no esté cancelado ni rechazado. Cuentan para quien realizó el original. El valor no cobrado va por moneda, sin convertir. Sin datos de pacientes. UTF-8 con BOM; celdas protegidas contra fórmulas.
+         */
+        get: operations["RedosController_csv"];
         put?: never;
         post?: never;
         delete?: never;
@@ -15569,6 +15646,10 @@ export interface components {
             postOpCheckAfterDays: number;
             /** @description DX-283-bis: duración del procedimiento en minutos (múltiplo de 5 entre 5 y 480); null = sin duración. «Agendar visita» suma la de los ítems de la visita para sugerir la del hueco. */
             durationMinutes?: number | null;
+            /** @description DX-217: garantía en meses desde que se realiza el procedimiento; null o 0 = sin garantía. Con ella vigente, repetirlo no se cobra. */
+            warrantyMonths?: number | null;
+            /** @description DX-217: condiciones de la garantía; se leen junto a su vencimiento en el plan. */
+            warrantyConditions?: string | null;
             /** @default true */
             active: boolean;
             /**
@@ -15601,6 +15682,10 @@ export interface components {
             postOpCheckAfterDays: number;
             /** @description DX-283-bis: duración del procedimiento en minutos (múltiplo de 5); null = sin duración. */
             durationMinutes: number | null;
+            /** @description DX-217: garantía en meses desde que se realiza el procedimiento; null o 0 = sin garantía. */
+            warrantyMonths: number | null;
+            /** @description DX-217: condiciones de la garantía; null = sin texto. */
+            warrantyConditions: string | null;
             /** @description DX-560: descripción para el paciente por idioma, el español primero y luego en orden alfabético. Vacía = sin descripción: el paciente lee el nombre del catálogo en su idioma. */
             patientDescription: components["schemas"]["PatientDescriptionDto"][];
             /** @description DX-502-ter: moneda del `defaultPrice`, la del catálogo de la clínica; null si no se sabe. Solo la traen las lecturas (`GET /catalog/items`); es la misma en todos los ítems. */
@@ -15650,6 +15735,10 @@ export interface components {
             postOpCheckAfterDays?: number;
             /** @description DX-283-bis: duración del procedimiento en minutos (múltiplo de 5 entre 5 y 480); null = sin duración. «Agendar visita» suma la de los ítems de la visita para sugerir la del hueco. */
             durationMinutes?: number | null;
+            /** @description DX-217: garantía en meses desde que se realiza el procedimiento; null o 0 = sin garantía. Con ella vigente, repetirlo no se cobra. */
+            warrantyMonths?: number | null;
+            /** @description DX-217: condiciones de la garantía; se leen junto a su vencimiento en el plan. */
+            warrantyConditions?: string | null;
             active?: boolean;
             /**
              * Format: uuid
@@ -23023,6 +23112,13 @@ export interface components {
              * @description SEC-050: el ítem es el cargo vigente por inasistencia o cancelación tardía de esta cita (DX-291). Su precio, descuento y estado no cambian ni se quita del plan (409 a todo rol): se anula con `POST /appointments/{id}/cancellation-fee/void`, con motivo. null en cualquier otro ítem.
              */
             cancellationFeeAppointmentId: string | null;
+            /**
+             * Format: uuid
+             * @description DX-217: el ítem ya realizado que este repite (retratamiento); null en cualquier otro ítem.
+             */
+            redoOfItemId: string | null;
+            /** @description DX-217: lo que no se cobra por el retratamiento, en la moneda del plan. Con él, el precio y el descuento son 0 y no cambian (409). null si el ítem se cobra. */
+            redoWaivedAmount: number | null;
             notes: string | null;
             /** Format: date-time */
             createdAt: string;
@@ -23354,6 +23450,13 @@ export interface components {
              * @description SEC-050: el ítem es el cargo vigente por inasistencia o cancelación tardía de esta cita (DX-291). Su precio, descuento y estado no cambian ni se quita del plan (409 a todo rol): se anula con `POST /appointments/{id}/cancellation-fee/void`, con motivo. null en cualquier otro ítem.
              */
             cancellationFeeAppointmentId: string | null;
+            /**
+             * Format: uuid
+             * @description DX-217: el ítem ya realizado que este repite (retratamiento); null en cualquier otro ítem.
+             */
+            redoOfItemId: string | null;
+            /** @description DX-217: lo que no se cobra por el retratamiento, en la moneda del plan. Con él, el precio y el descuento son 0 y no cambian (409). null si el ítem se cobra. */
+            redoWaivedAmount: number | null;
             notes: string | null;
             /** Format: date-time */
             createdAt: string;
@@ -23726,17 +23829,17 @@ export interface components {
             changed: boolean;
         };
         /**
-         * @description NOT_PROPOSED: aceptado, realizado o descartado. CANCELLATION_FEE: cargo vigente por inasistencia. NO_CURRENT_PRICE: el procedimiento no tiene precio vigente (o es 0, o ya no está en el catálogo): no se pone a 0. NO_RATE: el precio vigente está en otra moneda y no hay tasa de hoy (`currency`).
+         * @description NOT_PROPOSED: aceptado, realizado o descartado. CANCELLATION_FEE: cargo vigente por inasistencia. WAIVED_REDO: retratamiento sin coste (DX-217). NO_CURRENT_PRICE: el procedimiento no tiene precio vigente (o es 0, o ya no está en el catálogo): no se pone a 0. NO_RATE: el precio vigente está en otra moneda y no hay tasa de hoy (`currency`).
          * @enum {string}
          */
-        RepricingSkipReason: "NOT_PROPOSED" | "CANCELLATION_FEE" | "NO_CURRENT_PRICE" | "NO_RATE";
+        RepricingSkipReason: "NOT_PROPOSED" | "CANCELLATION_FEE" | "WAIVED_REDO" | "NO_CURRENT_PRICE" | "NO_RATE";
         RepricingSkipDto: {
             /** Format: uuid */
             itemId: string;
             /** Format: uuid */
             catalogItemId: string;
             toothNumber: string;
-            /** @description NOT_PROPOSED: aceptado, realizado o descartado. CANCELLATION_FEE: cargo vigente por inasistencia. NO_CURRENT_PRICE: el procedimiento no tiene precio vigente (o es 0, o ya no está en el catálogo): no se pone a 0. NO_RATE: el precio vigente está en otra moneda y no hay tasa de hoy (`currency`). */
+            /** @description NOT_PROPOSED: aceptado, realizado o descartado. CANCELLATION_FEE: cargo vigente por inasistencia. WAIVED_REDO: retratamiento sin coste (DX-217). NO_CURRENT_PRICE: el procedimiento no tiene precio vigente (o es 0, o ya no está en el catálogo): no se pone a 0. NO_RATE: el precio vigente está en otra moneda y no hay tasa de hoy (`currency`). */
             reason: components["schemas"]["RepricingSkipReason"];
             /** @description Con NO_RATE, la moneda sin tasa; null en el resto. */
             currency: string | null;
@@ -24021,6 +24124,71 @@ export interface components {
             /** @description Los ítems creados, en el orden de la plantilla */
             createdItems: components["schemas"]["TreatmentPlanItemDto"][];
             skipped: components["schemas"]["SkippedTemplateLineDto"][];
+        };
+        ItemWarrantyDto: {
+            /** Format: uuid */
+            itemId: string;
+            /**
+             * Format: date
+             * @description Último día cubierto, inclusive (día civil de la sede donde se realizó): fecha de realización + los meses del catálogo. null = sin garantía
+             */
+            warrantyUntil: string | null;
+            /** @description ¿Sigue vigente hoy en esa sede? */
+            warrantyActive: boolean;
+            warrantyConditions: string | null;
+            /**
+             * Format: uuid
+             * @description Su retratamiento vivo, si ya tiene uno
+             */
+            redoItemId: string | null;
+            /** Format: uuid */
+            redoPlanId: string | null;
+        };
+        /**
+         * @description null para RECEPTION: es dato clínico
+         * @enum {string}
+         */
+        RedoReason: "FAILURE" | "FRACTURE" | "DEBONDING" | "PATIENT_DISSATISFIED" | "OTHER";
+        RedoOriginalDto: {
+            /** Format: uuid */
+            itemId: string;
+            /** Format: uuid */
+            planId: string;
+            /** @example Corona */
+            procedureName: string;
+            /** Format: date */
+            completedOn: string | null;
+            performedByName: string | null;
+        };
+        ItemRedoDto: {
+            /** Format: uuid */
+            itemId: string;
+            /** @description null para RECEPTION: es dato clínico */
+            reason: components["schemas"]["RedoReason"] | null;
+            /** @description null sin nota o para RECEPTION */
+            reasonNote: string | null;
+            /** @description Sin cobro y sin garantía vigente, por decisión de un ADMIN */
+            courtesy: boolean;
+            original: components["schemas"]["RedoOriginalDto"];
+        };
+        PlanWarrantiesDto: {
+            /** Format: uuid */
+            planId: string;
+            /** @description Uno por ítem realizado del plan */
+            items: components["schemas"]["ItemWarrantyDto"][];
+            /** @description Los ítems del plan que repiten otro tratamiento */
+            redos: components["schemas"]["ItemRedoDto"][];
+        };
+        RegisterRedoDto: {
+            /**
+             * @description Por qué se repite el tratamiento. OTHER exige nota (400)
+             * @enum {string}
+             */
+            reason: "FAILURE" | "FRACTURE" | "DEBONDING" | "PATIENT_DISSATISFIED" | "OTHER";
+            /** @description Nota del motivo (hasta 300 caracteres). Dato clínico: no sale en la auditoría, en emails ni en notificaciones */
+            reasonNote?: string;
+            /** @description No cobrarlo aunque no haya garantía vigente: solo ADMIN (403) y con nota (400). Con la garantía vigente no hace falta y no cuenta como cortesía. Si se omite, false */
+            waive?: boolean;
         };
         DiscountMaxPercentByRoleDto: {
             /** @description Administración (por defecto 100) */
@@ -28917,6 +29085,76 @@ export interface components {
             definitions: components["schemas"]["TimingDefinitionDto"][];
             /** @description false = «Sin datos en el período»: ni citas atendidas ni profesionales con horario o citas */
             hasData: boolean;
+        };
+        RedosFiltersDto: {
+            /** Format: uuid */
+            locationId: string | null;
+            locationName: string | null;
+            /** Format: uuid */
+            professionalId: string | null;
+            professionalName: string | null;
+        };
+        RedosOptionsDto: {
+            locations: components["schemas"]["ProductionLocationOptionDto"][];
+            professionals: components["schemas"]["ProductionProfessionalOptionDto"][];
+        };
+        RedoWaivedAmountDto: {
+            /** @description Código ISO 4217 de 3 letras. */
+            currency: string;
+            amount: number;
+        };
+        RedoProfessionalRowDto: {
+            /** @description Tratamientos realizados en el período */
+            done: number;
+            /** @description De ellos, los que tienen un retratamiento registrado (en cualquier fecha) */
+            redone: number;
+            /** @description Rehechos ÷ realizados, en % (1 decimal); null sin realizados */
+            ratePercent: number | null;
+            /** @description Valor no cobrado de esos retratamientos, por moneda y sin convertir */
+            waived: components["schemas"]["RedoWaivedAmountDto"][];
+            /** Format: uuid */
+            professionalId: string | null;
+            professionalName: string | null;
+        };
+        RedoProcedureRowDto: {
+            /** @description Tratamientos realizados en el período */
+            done: number;
+            /** @description De ellos, los que tienen un retratamiento registrado (en cualquier fecha) */
+            redone: number;
+            /** @description Rehechos ÷ realizados, en % (1 decimal); null sin realizados */
+            ratePercent: number | null;
+            /** @description Valor no cobrado de esos retratamientos, por moneda y sin convertir */
+            waived: components["schemas"]["RedoWaivedAmountDto"][];
+            /** Format: uuid */
+            catalogItemId: string;
+            /** @example D2740 */
+            code: string;
+            /** @example Corona */
+            label: string;
+        };
+        RedoFiguresDto: {
+            /** @description Tratamientos realizados en el período */
+            done: number;
+            /** @description De ellos, los que tienen un retratamiento registrado (en cualquier fecha) */
+            redone: number;
+            /** @description Rehechos ÷ realizados, en % (1 decimal); null sin realizados */
+            ratePercent: number | null;
+            /** @description Valor no cobrado de esos retratamientos, por moneda y sin convertir */
+            waived: components["schemas"]["RedoWaivedAmountDto"][];
+        };
+        RedosReportDto: {
+            /** @example 2026-10-01 */
+            from: string;
+            /** @example 2026-10-31 */
+            to: string;
+            filters: components["schemas"]["RedosFiltersDto"];
+            options: components["schemas"]["RedosOptionsDto"];
+            /** @description Por quien realizó el tratamiento ORIGINAL; solo quien tiene rehechos */
+            byProfessional: components["schemas"]["RedoProfessionalRowDto"][];
+            /** @description Por tratamiento; solo los que tienen rehechos */
+            byProcedure: components["schemas"]["RedoProcedureRowDto"][];
+            /** @description Todo lo realizado en el período, también lo no rehecho */
+            total: components["schemas"]["RedoFiguresDto"];
         };
         /**
          * @description Las secciones que ve el rol: ADMIN las tres, DENTIST EVOLUTION y TREATMENT, RECEPTION OUTCOME
@@ -52655,6 +52893,98 @@ export interface operations {
             };
         };
     };
+    PlanItemRedoController_warranties: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanWarrantiesDto"];
+                };
+            };
+            /** @description Plan no encontrado en esta clínica */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PlanItemRedoController_redo: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description DX-574: UUID estable por intento de guardado (reintento tras un corte de red, doble clic). Repetir la MISMA petición con la misma clave devuelve el registro original sin crear otro ni volver a auditarlo; la misma clave con otros datos es 422 `IDEMPOTENCY_KEY_REUSED`. Por clínica; vive con el registro. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterRedoDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TreatmentPlanItemDto"];
+                };
+            };
+            /** @description Ítem no realizado, sin nota donde hace falta o sin precio */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Rol sin permiso, o `waive` sin garantía y sin ser ADMIN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El ítem no es de este plan */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Ya tiene un retratamiento, el plan cambió a la vez o la sede no tiene una zona horaria válida */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description DISCOUNT_REFERENCE_RATE_MISSING: se cobra y el catálogo está en otra moneda sin tasa de hoy. `IDEMPOTENCY_KEY_REUSED`: la Idempotency-Key ya guardó otro registro con otros datos. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     DiscountPolicyController_get: {
         parameters: {
             query?: never;
@@ -56853,6 +57183,91 @@ export interface operations {
             };
             /** @description LOCATION_TIMEZONE_REQUIRED: una sede con citas no tiene zona horaria */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RedosController_get: {
+        parameters: {
+            query: {
+                /** @description Primer día del período (AAAA-MM-DD, en la zona de la sede donde se realizó). Como mucho 24 meses por calendario («to» anterior a «from» + 24 meses); las dos fechas entre 2000-01-01 y 2100-12-31 (400 si no). */
+                from: string;
+                /** @description Último día (inclusive) */
+                to: string;
+                /** @description Solo lo realizado en esta sede (403 si no es de las del usuario o no es de la clínica: la misma respuesta, sin decir qué sedes existen). Sin él, todas las sedes que ve. La cabecera X-Location-Id no acota. */
+                locationId?: string;
+                /** @description Solo lo que realizó este profesional (usuario). Un DENTIST solo puede pedir el suyo (403 si no); sin él, ve igualmente solo lo suyo. */
+                professionalId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RedosReportDto"];
+                };
+            };
+            /** @description Período inválido o de más de 24 meses */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Solo la administración ve el informe de retratamientos. / sede fuera de las del usuario */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RedosController_csv: {
+        parameters: {
+            query: {
+                /** @description Primer día del período (AAAA-MM-DD, en la zona de la sede donde se realizó). Como mucho 24 meses por calendario («to» anterior a «from» + 24 meses); las dos fechas entre 2000-01-01 y 2100-12-31 (400 si no). */
+                from: string;
+                /** @description Último día (inclusive) */
+                to: string;
+                /** @description Solo lo realizado en esta sede (403 si no es de las del usuario o no es de la clínica: la misma respuesta, sin decir qué sedes existen). Sin él, todas las sedes que ve. La cabecera X-Location-Id no acota. */
+                locationId?: string;
+                /** @description Solo lo que realizó este profesional (usuario). Un DENTIST solo puede pedir el suyo (403 si no); sin él, ve igualmente solo lo suyo. */
+                professionalId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Fichero CSV */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            /** @description Período inválido o de más de 24 meses */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Solo la administración ve el informe de retratamientos. / sede fuera de las del usuario */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

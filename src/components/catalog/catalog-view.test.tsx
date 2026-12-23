@@ -1077,6 +1077,80 @@ describe('CatalogView · duración del procedimiento (DX-283-bis)', () => {
   });
 });
 
+describe('CatalogView · garantía del procedimiento (DX-217)', () => {
+  const admin = tokenFor('ADMIN', 'u-admin');
+  const withWarranty = { ...item1, warrantyMonths: 12, warrantyConditions: 'Con controles al día.' };
+
+  beforeEach(() => {
+    mockedList.mockReset().mockResolvedValue(page([item1]));
+    mockedUpdate.mockReset().mockResolvedValue(item1);
+    mockedCreate.mockReset().mockResolvedValue(item1);
+    mockedLocations.mockReset().mockResolvedValue(clinicIn('VE'));
+    (listCatalogItems as jest.Mock).mockReset().mockResolvedValue([withWarranty]);
+    window.localStorage.clear();
+  });
+
+  it('en el alta es opcional; con meses se piden también las condiciones', async () => {
+    const user = setupUser();
+    render(<CatalogView token={admin} />);
+    await screen.findByRole('table', { name: /catálogo/i });
+    await user.click(screen.getByRole('button', { name: /agregar ítem/i }));
+    await user.type(await screen.findByLabelText('Nombre'), 'Resina');
+    await user.type(screen.getByLabelText('Código'), 'RES-2');
+    expect(screen.queryByLabelText('Condiciones de la garantía')).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText('Garantía (meses)'), '24');
+    await user.type(screen.getByLabelText('Condiciones de la garantía'), 'Sin bruxismo.');
+    await user.click(screen.getByRole('button', { name: 'Crear' }));
+    await waitFor(() =>
+      expect(mockedCreate).toHaveBeenCalledWith(
+        admin,
+        expect.objectContaining({ warrantyMonths: 24, warrantyConditions: 'Sin bruxismo.' }),
+      ),
+    );
+  });
+
+  it('al editar, sin tocarla no se manda; vaciarla quita los meses y las condiciones', async () => {
+    const user = setupUser();
+    const { unmount } = render(<CatalogView token={admin} initialItemId="c1" />);
+    expect(await screen.findByLabelText('Garantía (meses)')).toHaveValue(12);
+    expect(screen.getByLabelText('Condiciones de la garantía')).toHaveValue('Con controles al día.');
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => expect(mockedUpdate).toHaveBeenCalledTimes(1));
+    expect(mockedUpdate.mock.calls[0][2]).not.toHaveProperty('warrantyMonths');
+    expect(mockedUpdate.mock.calls[0][2]).not.toHaveProperty('warrantyConditions');
+    unmount();
+
+    render(<CatalogView token={admin} initialItemId="c1" />);
+    await user.clear(await screen.findByLabelText('Garantía (meses)'));
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => expect(mockedUpdate).toHaveBeenCalledTimes(2));
+    expect(mockedUpdate.mock.calls[1][2]).toEqual(
+      expect.objectContaining({ warrantyMonths: null, warrantyConditions: null }),
+    );
+  });
+
+  it.each(['121', '1.5', '-1'])('«%s» no guarda y avisa junto al campo', async (value) => {
+    const user = setupUser();
+    render(<CatalogView token={admin} initialItemId="c1" />);
+    const months = await screen.findByLabelText('Garantía (meses)');
+    await user.clear(months);
+    await user.type(months, value);
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+    expect(
+      await screen.findByText('Escribe un número entero de meses entre 0 y 120, o déjalo vacío.'),
+    ).toBeInTheDocument();
+    expect(months).toHaveFocus();
+    expect(mockedUpdate).not.toHaveBeenCalled();
+  });
+
+  it('un diagnóstico no ofrece garantía', async () => {
+    (listCatalogItems as jest.Mock).mockResolvedValue([{ ...item1, kind: 'DIAGNOSIS' }]);
+    render(<CatalogView token={admin} initialItemId="c1" />);
+    await screen.findByRole('dialog');
+    expect(screen.queryByLabelText('Garantía (meses)')).not.toBeInTheDocument();
+  });
+});
+
 describe('CatalogView · plantilla de evolución del procedimiento (DX-455)', () => {
   const inactiveResin = { ...resinTemplate, active: false };
 

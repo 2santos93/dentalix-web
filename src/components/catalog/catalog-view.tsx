@@ -24,6 +24,7 @@ import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { NativeSelect } from '@/components/ui/native-select';
 import { DataList, type DataListColumn } from '@/components/ui/data-list';
+import { Textarea } from '@/components/ui/textarea';
 import { FormField, fieldErrorId } from '@/components/shared/form-field';
 import { MoneyInput } from '@/components/shared/money-input';
 import { moneyInputText, parseMoneyInput } from '@/lib/format/money';
@@ -119,6 +120,12 @@ const copy = {
   durationHint:
     'Opcional. Lo que suele tomar, en múltiplos de 5 (de 5 a 480). Al agendar una visita se suma la de sus procedimientos.',
   durationInvalid: 'Escribe un múltiplo de 5 entre 5 y 480, o déjalo vacío.',
+  // DX-217: la garantía del procedimiento, desde el día en que se realiza.
+  warrantyLabel: 'Garantía (meses)',
+  warrantyHint: 'Opcional, hasta 120. Mientras esté vigente, repetir el tratamiento no se cobra.',
+  warrantyInvalid: 'Escribe un número entero de meses entre 0 y 120, o déjalo vacío.',
+  warrantyConditionsLabel: 'Condiciones de la garantía',
+  warrantyConditionsHint: 'Opcional. Se ven en la ficha del paciente junto a la garantía. Hasta 600 caracteres.',
   submit: 'Crear',
   editSubmit: 'Guardar',
   retry: 'Reintentar',
@@ -206,6 +213,20 @@ export function parseDurationMinutes(text: string): number | null | undefined {
   if (!/^\d{1,3}$/.test(trimmed)) return undefined;
   const n = Number(trimmed);
   return n >= 5 && n <= 480 && n % 5 === 0 ? n : undefined;
+}
+
+/** DX-217: el 400 de la API sobre los meses de garantía. */
+function isWarrantyError(err: unknown): boolean {
+  return err instanceof ApiError && err.status === 400 && /garantía/i.test(apiErrorMessage(err, ''));
+}
+
+/** DX-217: los meses de garantía, de 0 a 120; `null` si va vacía o es 0; `undefined` si no es válida. */
+export function parseWarrantyMonths(text: string): number | null | undefined {
+  const trimmed = text.trim();
+  if (trimmed === '') return null;
+  if (!/^\d{1,3}$/.test(trimmed)) return undefined;
+  const n = Number(trimmed);
+  return n > 120 ? undefined : n || null;
 }
 
 function isTemplateLinkError(err: unknown): boolean {
@@ -337,6 +358,11 @@ export function CatalogView({ token, initialItemId = null }: CatalogViewProps) {
   const [duration, setDuration] = useState('');
   const [durationError, setDurationError] = useState<string | null>(null);
   const durationRef = React.useRef<HTMLInputElement>(null);
+  // DX-217: garantía en meses, como texto ('' = sin garantía), y sus condiciones.
+  const [warranty, setWarranty] = useState('');
+  const [warrantyConditions, setWarrantyConditions] = useState('');
+  const [warrantyError, setWarrantyError] = useState<string | null>(null);
+  const warrantyRef = React.useRef<HTMLInputElement>(null);
   // DX-455: '' = sin plantilla.
   const [templateLink, setTemplateLink] = useState('');
   const [templateError, setTemplateError] = useState<string | null>(null);
@@ -516,6 +542,9 @@ export function CatalogView({ token, initialItemId = null }: CatalogViewProps) {
     setPostOpDaysError(null);
     setDuration('');
     setDurationError(null);
+    setWarranty('');
+    setWarrantyConditions('');
+    setWarrantyError(null);
     description.reset([]);
   }
 
@@ -540,6 +569,9 @@ export function CatalogView({ token, initialItemId = null }: CatalogViewProps) {
     setPostOpDaysError(null);
     setDuration(item.durationMinutes == null ? '' : String(item.durationMinutes));
     setDurationError(null);
+    setWarranty(item.warrantyMonths ? String(item.warrantyMonths) : '');
+    setWarrantyConditions(item.warrantyConditions ?? '');
+    setWarrantyError(null);
     setTemplateLink(item.clinicalNoteTemplateId ?? '');
     setTemplateError(null);
     description.reset(item.patientDescription);
@@ -579,6 +611,7 @@ export function CatalogView({ token, initialItemId = null }: CatalogViewProps) {
     defaultPrice: number | undefined,
     afterDays: number | null,
     durationMinutes: number | null,
+    warrantyMonths: number | null,
   ): CreateCatalogItemInput {
     const trimmedCategory = category.trim();
     return {
@@ -593,6 +626,7 @@ export function CatalogView({ token, initialItemId = null }: CatalogViewProps) {
       ...(kind === 'PROCEDURE' ? { requiresPostOpCheck } : {}),
       ...(kind === 'PROCEDURE' && requiresPostOpCheck && afterDays !== null ? { postOpCheckAfterDays: afterDays } : {}),
       ...durationPatch(durationMinutes),
+      ...warrantyPatch(warrantyMonths),
       ...(defaultPrice !== undefined ? { defaultPrice } : {}),
       ...(trimmedCategory ? { category: trimmedCategory } : {}),
       ...templateLinkPatch(),
@@ -610,6 +644,21 @@ export function CatalogView({ token, initialItemId = null }: CatalogViewProps) {
     if (!editingItem) return durationMinutes === null ? {} : { durationMinutes };
     const stored = editingItem.durationMinutes ?? null;
     return durationMinutes === stored ? {} : { durationMinutes };
+  }
+
+  /**
+   * DX-217: como la duración: en el alta, si se escribió; en la edición, si
+   * cambió (`null` la quita). Sin meses no hay condiciones que guardar.
+   */
+  function warrantyPatch(months: number | null): Pick<CreateCatalogItemInput, 'warrantyMonths' | 'warrantyConditions'> {
+    if (kind !== 'PROCEDURE') return {};
+    const conditions = months === null ? null : warrantyConditions.trim() || null;
+    const storedMonths = editingItem?.warrantyMonths || null;
+    const storedConditions = editingItem?.warrantyConditions ?? null;
+    return {
+      ...(months === storedMonths ? {} : { warrantyMonths: months }),
+      ...(conditions === storedConditions ? {} : { warrantyConditions: conditions }),
+    };
   }
 
   /**
@@ -635,6 +684,13 @@ export function CatalogView({ token, initialItemId = null }: CatalogViewProps) {
     if (durationMinutes === undefined) {
       setDurationError(copy.durationInvalid);
       durationRef.current?.focus();
+      return;
+    }
+    setWarrantyError(null);
+    const warrantyMonths = kind === 'PROCEDURE' ? parseWarrantyMonths(warranty) : null;
+    if (warrantyMonths === undefined) {
+      setWarrantyError(copy.warrantyInvalid);
+      warrantyRef.current?.focus();
       return;
     }
     const afterDays = kind === 'PROCEDURE' && requiresPostOpCheck ? parsePostOpDays(postOpDays) : null;
@@ -670,7 +726,7 @@ export function CatalogView({ token, initialItemId = null }: CatalogViewProps) {
     }
     setSaving(true);
     try {
-      const payload = buildPayload(parsedPrice?.ok ? parsedPrice.value : undefined, afterDays, durationMinutes);
+      const payload = buildPayload(parsedPrice?.ok ? parsedPrice.value : undefined, afterDays, durationMinutes, warrantyMonths);
       if (editingItem) {
         await updateCatalogItem(token, editingItem.id, payload);
       } else {
@@ -694,6 +750,10 @@ export function CatalogView({ token, initialItemId = null }: CatalogViewProps) {
         // DX-283-bis: el 400 de la duración va junto a su campo.
         setDurationError(apiErrorMessage(err, fallback));
         durationRef.current?.focus();
+      } else if (kind === 'PROCEDURE' && isWarrantyError(err)) {
+        // DX-217: el 400 de la garantía va junto a su campo.
+        setWarrantyError(apiErrorMessage(err, fallback));
+        warrantyRef.current?.focus();
       } else if (isPostOpCheckError(err)) {
         // DX-566: el 400 del control va junto a su campo (los días o la casilla).
         const message = apiErrorMessage(err, fallback);
@@ -1024,6 +1084,46 @@ export function CatalogView({ token, initialItemId = null }: CatalogViewProps) {
                 }}
                 aria-invalid={durationError ? true : undefined}
                 className="tabular-nums"
+              />
+            </FormField>
+          ) : null}
+
+          {/* DX-217: la garantía; las condiciones, solo con meses escritos. */}
+          {kind === 'PROCEDURE' ? (
+            <FormField
+              htmlFor="catalog-warranty"
+              label={copy.warrantyLabel}
+              hint={copy.warrantyHint}
+              error={warrantyError}
+              className="sm:max-w-56"
+            >
+              <Input
+                ref={warrantyRef}
+                id="catalog-warranty"
+                // Sin min/max nativos: el aviso es el nuestro, en español y junto al campo.
+                type="number"
+                inputMode="numeric"
+                value={warranty}
+                onChange={(e) => {
+                  setWarranty(e.target.value);
+                  setWarrantyError(null);
+                }}
+                aria-invalid={warrantyError ? true : undefined}
+                className="tabular-nums"
+              />
+            </FormField>
+          ) : null}
+          {kind === 'PROCEDURE' && parseWarrantyMonths(warranty) ? (
+            <FormField
+              htmlFor="catalog-warranty-conditions"
+              label={copy.warrantyConditionsLabel}
+              hint={copy.warrantyConditionsHint}
+            >
+              <Textarea
+                id="catalog-warranty-conditions"
+                maxLength={600}
+                value={warrantyConditions}
+                onChange={(e) => setWarrantyConditions(e.target.value)}
               />
             </FormField>
           ) : null}
