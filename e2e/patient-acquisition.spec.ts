@@ -19,7 +19,9 @@ import { moneyWithCode } from '../src/lib/format/sede-number';
  *     fuente, «Sin dato», el top de referentes enlazado y el CSV; axe en
  *     claro y oscuro.
  *  3. Lo mismo a 390 px: tarjetas apiladas y sin scroll horizontal.
- *  4. ADMIN, Ajustes › Origen de pacientes: añade una fuente y la desactiva.
+ *  4. DX-557: ADMIN anota 100 USD de inversión en Instagram y ve el coste por
+ *     paciente (50 USD) y el retorno (0,40), a 1440 y a 390 px.
+ *  5. ADMIN, Ajustes › Origen de pacientes: añade una fuente y la desactiva.
  *
  * Datos por la API: la referente, dos de Instagram (una con un abono de 40 USD
  * hoy, con la hora actual, nunca «ahora + N») y uno sin fuente.
@@ -210,6 +212,42 @@ test('390 px ADMIN: la captación en tarjetas apiladas, sin scroll horizontal', 
   expect(found.light, 'axe en claro').toEqual([]);
   expect(found.dark, 'axe en oscuro').toEqual([]);
 });
+
+for (const width of [1440, 390]) {
+  test(`${width} px ADMIN: anota la inversión del mes y ve el coste por paciente y el retorno`, async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width, height: 900 });
+    await openReport(page);
+    const section = page.getByRole('region', { name: 'Inversión y retorno' });
+    await section.getByRole('button', { name: 'Anotar inversión' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Anotar inversión en captación' });
+    const instagram = dialog.getByLabel('Instagram', { exact: true });
+    // El segundo ancho encuentra lo que guardó el primero y lo cambia.
+    await expect(instagram).toHaveValue(width === 1440 ? '' : '100', { timeout: 30_000 });
+    await instagram.fill(width === 1440 ? '100' : '80');
+    await dialog.getByLabel('Moneda de Instagram').selectOption('USD');
+    await dialog.screenshot({ path: test.info().outputPath(`dx557-anotar-${width}.png`), animations: 'disabled' });
+    await dialog.getByRole('button', { name: 'Guardar inversión' }).click();
+    await expect(section.getByText('Inversión guardada.')).toBeVisible({ timeout: 30_000 });
+    await section.getByLabel('Ver en').selectOption('USD');
+
+    // 2 pacientes de Instagram y 40 USD cobrados.
+    const list = section.getByRole(width === 1440 ? 'table' : 'list', { name: 'Inversión y retorno por fuente' });
+    const row = list.getByRole(width === 1440 ? 'row' : 'listitem').filter({ hasText: 'Instagram' });
+    await expect(row).toContainText(usd(width === 1440 ? 100 : 80), { timeout: 30_000 });
+    await expect(row).toContainText(usd(width === 1440 ? 50 : 40));
+    await expect(row).toContainText(fmt.number(width === 1440 ? 0.4 : 0.5, { min: 2, max: 2 }));
+    await expect(section.getByTestId('acquisition-cost')).toContainText(usd(width === 1440 ? 50 : 40));
+
+    await expectNoHorizontalScroll(page);
+    await expectNoHorizontalScrollIn(page);
+    const found = await axeInBothThemes(page, page.getByRole('main'), (scheme) =>
+      shot(page, `dx557-retorno-${width}-${scheme}`),
+    );
+    expect(found.light, 'axe en claro').toEqual([]);
+    expect(found.dark, 'axe en oscuro').toEqual([]);
+  });
+}
 
 test('ADMIN: Ajustes › Origen de pacientes añade una fuente y la desactiva', async ({ page }) => {
   test.setTimeout(120_000);

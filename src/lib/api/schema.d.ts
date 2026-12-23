@@ -6780,6 +6780,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/acquisition-return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Retorno de la captación por fuente (solo ADMIN)
+         * @description Los pacientes nuevos y sus abonos son los de `GET /reports/acquisition`, en UNA moneda: cada abono con su tasa congelada o la guardada de su día; la inversión de un mes, con la guardada más reciente de su última semana (hasta hoy en el mes en curso). Lo que no tiene tasa no se suma y se avisa. La inversión es mensual: cuenta entera la de cada mes que toca el período. Nunca se pide una tasa al proveedor.
+         */
+        get: operations["AcquisitionReturnController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reports/professional-productivity": {
         parameters: {
             query?: never;
@@ -11495,6 +11515,27 @@ export interface paths {
          */
         get: operations["PatientAcquisitionController_acquisition"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/acquisition-spends": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Inversión en captación de un mes, por fuente (solo ADMIN) */
+        get: operations["AcquisitionSpendsController_read"];
+        /**
+         * Guardar la inversión en captación de un mes (solo ADMIN)
+         * @description Todas las líneas o ninguna. Una fuente que no viene se queda como está; importe 0 = sin inversión. Devuelve el mes ya guardado.
+         */
+        put: operations["AcquisitionSpendsController_save"];
         post?: never;
         delete?: never;
         options?: never;
@@ -28777,6 +28818,67 @@ export interface components {
             /** @description Algún paciente nuevo en el período. */
             hasActivity: boolean;
         };
+        AcquisitionSpendMonthsDto: {
+            /** @example 2026-10 */
+            from: string;
+            /** @example 2026-10 */
+            to: string;
+        };
+        AcquisitionReturnRowDto: {
+            /** @description Lo invertido; null = sin inversión anotada (o sin tasa). */
+            invested: number | null;
+            /** @description Prospectos del período cuyo canal corresponde a la fuente. Los de WhatsApp, teléfono y web, que no dicen de dónde vienen, en «Sin dato». */
+            leads: number;
+            newPatients: number;
+            /** @description Abonos no anulados del período de los pacientes nuevos, convertidos. */
+            collected: number;
+            /** @description Invertido ÷ pacientes nuevos. En el total, solo de las fuentes con inversión. null sin inversión, sin pacientes o si falta una tasa. */
+            costPerNewPatient: number | null;
+            /** @description Cobrado ÷ invertido (1 = se recupera lo invertido). En el total, solo de las fuentes con inversión. null sin inversión o si falta una tasa. */
+            returnRatio: number | null;
+            /** @description Parte de lo invertido no tiene tasa guardada: no está sumada. */
+            spendWithoutRate: boolean;
+            /** @description Algún abono no tiene tasa: no está sumado. */
+            collectedWithoutRate: boolean;
+            /**
+             * Format: uuid
+             * @description null = «Sin dato».
+             */
+            sourceId: string | null;
+            /** @example Instagram */
+            name: string;
+            isActive: boolean | null;
+        };
+        AcquisitionReturnFiguresDto: {
+            /** @description Lo invertido; null = sin inversión anotada (o sin tasa). */
+            invested: number | null;
+            /** @description Prospectos del período cuyo canal corresponde a la fuente. Los de WhatsApp, teléfono y web, que no dicen de dónde vienen, en «Sin dato». */
+            leads: number;
+            newPatients: number;
+            /** @description Abonos no anulados del período de los pacientes nuevos, convertidos. */
+            collected: number;
+            /** @description Invertido ÷ pacientes nuevos. En el total, solo de las fuentes con inversión. null sin inversión, sin pacientes o si falta una tasa. */
+            costPerNewPatient: number | null;
+            /** @description Cobrado ÷ invertido (1 = se recupera lo invertido). En el total, solo de las fuentes con inversión. null sin inversión o si falta una tasa. */
+            returnRatio: number | null;
+            /** @description Parte de lo invertido no tiene tasa guardada: no está sumada. */
+            spendWithoutRate: boolean;
+            /** @description Algún abono no tiene tasa: no está sumado. */
+            collectedWithoutRate: boolean;
+        };
+        AcquisitionReturnReportDto: {
+            period: components["schemas"]["AcquisitionPeriodDto"];
+            /** @description Los meses cuya inversión cuenta, enteros. */
+            spendMonths: components["schemas"]["AcquisitionSpendMonthsDto"];
+            /** @description false: el período no son meses completos y la inversión cubre más días que él. */
+            wholeMonths: boolean;
+            /** @description ISO 4217 */
+            currency: string;
+            /** @description Hay inversión de «toda la clínica» que no se incluye porque se mira una sede (o quien consulta no las ve todas). */
+            clinicWideExcluded: boolean;
+            rows: components["schemas"]["AcquisitionReturnRowDto"][];
+            totals: components["schemas"]["AcquisitionReturnFiguresDto"];
+        };
         ProfessionalReportFiltersDto: {
             /** Format: uuid */
             locationId: string | null;
@@ -36676,6 +36778,54 @@ export interface components {
             referredByPatient: components["schemas"]["PatientAcquisitionReferrerDto"] | null;
             referredByName: string | null;
             referrals: components["schemas"]["PatientAcquisitionReferralsDto"];
+        };
+        AcquisitionSpendItemDto: {
+            /** Format: uuid */
+            sourceId: string;
+            /** @example Instagram */
+            name: string;
+            isActive: boolean;
+            /** @description null = nada anotado ese mes. */
+            amount: number | null;
+            currency: string | null;
+        };
+        AcquisitionSpendMonthDto: {
+            /** @example 2026-10 */
+            month: string;
+            /**
+             * Format: uuid
+             * @description null = toda la clínica.
+             */
+            locationId: string | null;
+            /** @description La moneda por defecto de una línea nueva: la de la sede o, sin ella, la de la principal. */
+            currency: string;
+            /** @description Las fuentes activas y las desactivadas con algo anotado ese mes. */
+            items: components["schemas"]["AcquisitionSpendItemDto"][];
+        };
+        AcquisitionSpendLineDto: {
+            /** Format: uuid */
+            sourceId: string;
+            /**
+             * @description 0 = sin inversión ese mes.
+             * @example 300
+             */
+            amount: number;
+            /** @description ISO 4217 */
+            currency: string;
+        };
+        SaveAcquisitionSpendsDto: {
+            /**
+             * @description Mes AAAA-MM.
+             * @example 2026-10
+             */
+            month: string;
+            /**
+             * Format: uuid
+             * @description La sede; sin ella (o null), toda la clínica.
+             */
+            locationId?: string | null;
+            /** @description Las fuentes que se guardan, cada una una sola vez. Las que no vienen se quedan como están. */
+            items: components["schemas"]["AcquisitionSpendLineDto"][];
         };
         CommissionProfessionalDto: {
             /** Format: uuid */
@@ -57364,6 +57514,55 @@ export interface operations {
             };
         };
     };
+    AcquisitionReturnController_get: {
+        parameters: {
+            query: {
+                /** @description Primer día del período (AAAA-MM-DD, en la zona de la sede de captación del paciente o de la sede del abono). Como mucho 24 meses por calendario; las dos fechas entre 2000-01-01 y 2100-12-31 (400 si no). */
+                from: string;
+                /** @description Último día (inclusive) */
+                to: string;
+                /** @description Solo los pacientes captados en esta sede (la de su primera cita) y sus abonos en ella (403 si no es de las del usuario o no es de la clínica). Sin él, todas las sedes que ve. La cabecera X-Location-Id no acota. */
+                locationId?: string;
+                /** @description Moneda del informe (ISO 4217). Sin ella, la de la sede elegida o, sin sede, la de la principal. */
+                currency?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcquisitionReturnReportDto"];
+                };
+            };
+            /** @description El período no es válido: usa fechas AAAA-MM-DD con «desde» anterior o igual a «hasta». / El período admite como mucho 24 meses. / Esa moneda no está en la lista de monedas admitidas. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Solo la administración ve la inversión en captación y su retorno. / No tienes acceso a esta sede. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description LOCATION_TIMEZONE_REQUIRED: una sede con abonos no tiene zona horaria. LOCATION_REQUIRED: la clínica no tiene ninguna sede activa */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     ProfessionalReportsController_getProductivity: {
         parameters: {
             query: {
@@ -70069,6 +70268,95 @@ export interface operations {
             };
             /** @description Paciente inexistente en la clínica */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AcquisitionSpendsController_read: {
+        parameters: {
+            query: {
+                /** @description Mes AAAA-MM. */
+                month: string;
+                /** @description La inversión de esa sede. Sin él, la de toda la clínica (403 a quien no ve todas las sedes). */
+                locationId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcquisitionSpendMonthDto"];
+                };
+            };
+            /** @description month debe ser un mes AAAA-MM entre 2000-01 y 2100-12. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Solo la administración ve y cambia la inversión en captación. / No tienes acceso a esta sede. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description LOCATION_REQUIRED: la clínica no tiene ninguna sede activa. LOCATION_TIMEZONE_REQUIRED: la sede no tiene zona horaria */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AcquisitionSpendsController_save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveAcquisitionSpendsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcquisitionSpendMonthDto"];
+                };
+            };
+            /** @description month debe ser un mes AAAA-MM entre 2000-01 y 2100-12. / Cada fuente puede ir una sola vez en el mes. / Esa moneda no está en la lista de monedas admitidas. / Alguna de las fuentes no existe en la clínica. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Solo la administración ve y cambia la inversión en captación. / No tienes acceso a esta sede. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description LOCATION_REQUIRED: la clínica no tiene ninguna sede activa. LOCATION_TIMEZONE_REQUIRED: la sede no tiene zona horaria */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

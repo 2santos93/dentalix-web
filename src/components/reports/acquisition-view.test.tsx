@@ -34,6 +34,12 @@ jest.mock('../../lib/reports/acquisition-api', () => ({
   getAcquisitionReport: jest.fn(),
   downloadAcquisitionCsv: jest.fn(),
 }));
+// DX-557: la inversión y su retorno tienen su propia prueba.
+jest.mock('./acquisition-return-section', () => ({
+  AcquisitionReturnSection: ({ filters }: { filters: object }) => (
+    <div data-testid="return-section">{JSON.stringify(filters)}</div>
+  ),
+}));
 jest.mock('../../lib/files/save-csv', () => ({ saveCsv: jest.fn() }));
 jest.mock('../errors/notify', () => ({ notifyError: jest.fn() }));
 jest.mock('../../lib/locations/use-sede-time-zone', () => ({
@@ -146,6 +152,18 @@ describe('AcquisitionView (DX-172)', () => {
     search = new URLSearchParams('tab=captacion');
     jest.mocked(useSedeFormat).mockReturnValue({ status: 'ready', fmt } as ReturnType<typeof useSedeFormat>);
     mockedGet.mockResolvedValue(report());
+  });
+
+  it('DX-557: la inversión y su retorno, solo para ADMIN y también sin pacientes nuevos', async () => {
+    mockedGet.mockResolvedValue(report({ hasActivity: false, rows: [] }));
+    const { unmount } = render(<AcquisitionView token="t" isAdmin />);
+    expect(await screen.findByTestId('return-section')).toHaveTextContent(JSON.stringify(NOV));
+    expect(screen.getByText('Sin pacientes nuevos en el período')).toBeInTheDocument();
+    unmount();
+
+    render(<AcquisitionView token="t" isAdmin={false} />);
+    expect(await screen.findByText('Sin pacientes nuevos en el período')).toBeInTheDocument();
+    expect(screen.queryByTestId('return-section')).not.toBeInTheDocument();
   });
 
   it('pide este mes de la sede y pinta el resumen, las barras por fuente y la tabla con una columna por moneda', async () => {

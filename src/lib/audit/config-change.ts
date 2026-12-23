@@ -40,6 +40,8 @@ export type ConfigChangeItem = { field: string; label: string } & (
  */
 const FIELD_LABELS: Record<string, string> = {
   name: "Nombre",
+  // DX-557: «Instagram · 2026-10 · 300.00 USD».
+  acquisitionSpend: "Inversión en captación",
   title: "Título",
   host: "Dominio",
   durationMinutes: "Duración",
