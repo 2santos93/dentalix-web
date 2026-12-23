@@ -34,7 +34,10 @@ interface Job {
   steps: Step[];
 }
 
-const wf = yaml.load(readFileSync(WORKFLOW, 'utf8')) as { jobs: Record<string, Job> };
+const wf = yaml.load(readFileSync(WORKFLOW, 'utf8')) as {
+  on: Record<string, { inputs?: Record<string, { required?: boolean; type?: string }>; secrets?: unknown } | null>;
+  jobs: Record<string, Job>;
+};
 const shardJob = wf.jobs.playwright;
 const mergeJob = wf.jobs['playwright-merge'];
 
@@ -108,6 +111,32 @@ describe('e2e.yml: la matriz de shards (DX-457)', () => {
     const perl = (s: string) => /perl -ne '[^']+'/.exec(s)?.[0];
     expect(perl(step(mergeJob, 'all-specs').run!)).toBe(perl(step(shardJob, 'shard-specs').run!));
     expect(step(mergeJob, 'all-specs').run).not.toContain('--shard');
+  });
+});
+
+describe('e2e.yml: llamado desde la CI de la API (DX-130)', () => {
+  const steps = [...shardJob.steps, ...mergeJob.steps];
+
+  it('recibe el commit de la API y el sha de la web, y ningún secreto', () => {
+    const call = wf.on.workflow_call!;
+    expect(call.inputs).toMatchObject({
+      api_ref: { required: true, type: 'string' },
+      web_sha: { required: true, type: 'string' },
+    });
+    expect(call.secrets).toBeUndefined();
+    expect(readFileSync(WORKFLOW, 'utf8')).not.toMatch(/\$\{\{[^}]*\bsecrets\./);
+  });
+
+  it('cada checkout nombra su repositorio: en la llamada, el de por defecto es la API', () => {
+    const checkouts = steps.filter((s) => s.uses?.startsWith('actions/checkout@'));
+    expect(checkouts).toHaveLength(4);
+    for (const c of checkouts) expect(c.with?.repository).toBe(`2santos93/${c.with?.path}`);
+  });
+
+  it('la tendencia de flaky solo cuenta las runs de la web', () => {
+    const mainOnly = steps.filter((s) => s.if?.includes("github.ref == 'refs/heads/main'"));
+    expect(mainOnly).toHaveLength(2);
+    for (const s of mainOnly) expect(s.if).toContain("github.repository == '2santos93/dentalix-web'");
   });
 });
 
