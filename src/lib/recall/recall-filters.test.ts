@@ -24,6 +24,9 @@ describe('filtros de la lista de recall en la URL (DX-465)', () => {
     expect(query).toBe('tipo=t-perio&ventana=proximos&orden=menos&intentos=agotados&page=3');
     expect(parseRecallFilters(new URLSearchParams(query))).toEqual(filters);
     expect(parseRecallFilters(new URLSearchParams('intentos=contactados')).attempts).toBe('contacted');
+    const notices = { ...DEFAULT_RECALL_FILTERS, attempts: 'notices' as const };
+    expect(recallFiltersQuery(notices)).toBe('intentos=avisos');
+    expect(parseRecallFilters(new URLSearchParams('intentos=avisos'))).toEqual(notices);
     expect(parseRecallFilters(new URLSearchParams('vista=sin-recall')).view).toBe('unconfigured');
   });
 
@@ -35,5 +38,6 @@ describe('filtros de la lista de recall en la URL (DX-465)', () => {
     expect(attemptsQuery('due')).toEqual({});
     expect(attemptsQuery('contacted')).toEqual({ includeContacted: true });
     expect(attemptsQuery('exhausted')).toEqual({ exhausted: true });
+    expect(attemptsQuery('notices')).toEqual({ pendingNotice: true });
   });
 });

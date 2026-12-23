@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Lock, MailCheck } from 'lucide-react';
 import { apiErrorMessage } from '@/lib/api/error-message';
 import { regionalFormat, type RegionalFormat } from '@/lib/format/regional-format';
+import { windowHourLabel } from '@/lib/format/window-hour';
 import { locationFormat } from '@/lib/locations/location-settings';
 import { useLocationsState } from '@/lib/locations/use-locations-state';
 import {
@@ -15,7 +16,7 @@ import { AsyncSection, TableSkeleton } from '@/components/shared/async-section';
 import { EmptyState } from '@/components/shared/empty-state';
 import { Badge } from '@/components/ui/badge';
 import { DataList, type DataListColumn } from '@/components/ui/data-list';
-import { followUpHourLabel, QuoteFollowUpSettingsModal } from './quote-follow-up-settings-modal';
+import { QuoteFollowUpSettingsModal } from './quote-follow-up-settings-modal';
 
 export const quoteFollowUpManagerCopy = {
   count: (n: number) => (n === 1 ? '1 sede' : `${n} sedes`),
@@ -143,8 +144,8 @@ export function QuoteFollowUpSettingsManager({ token, allowed }: { token: string
         const fmt = fmtFor(row.locationId);
         return copy.when(
           offsetsLabel(row.offsetsDays),
-          followUpHourLabel(row.sendFromHour, fmt),
-          followUpHourLabel(row.sendUntilHour, fmt),
+          windowHourLabel(row.sendFromHour, fmt),
+          windowHourLabel(row.sendUntilHour, fmt),
         );
       },
     },

@@ -19,7 +19,7 @@ import { addCivilDays } from '@/lib/time/wall-clock';
 import { typeDate } from '@/components/patients/date-test-utils';
 import { selectionBarCopy } from './recall-selection-bar';
 import { batchContactCopy } from './recall-batch-contact-dialog';
-import { createRecallContactsBatch } from '@/lib/recall/recall-attempts-api';
+import { countPendingRecallNotices, createRecallContactsBatch } from '@/lib/recall/recall-attempts-api';
 import { WORK_QUEUES_CHANGED_EVENT } from '@/components/work-queues/work-queues-context';
 import { RecallView, recallCopy } from './recall-view';
 import { recallUnconfiguredCopy } from './recall-unconfigured-list';
@@ -52,7 +52,10 @@ jest.mock('./recall-schedule-dialog', () => ({
     </div>
   ),
 }));
-jest.mock('../../lib/recall/recall-attempts-api', () => ({ createRecallContactsBatch: jest.fn() }));
+jest.mock('../../lib/recall/recall-attempts-api', () => ({
+  createRecallContactsBatch: jest.fn(),
+  countPendingRecallNotices: jest.fn().mockResolvedValue(0),
+}));
 jest.mock('../../lib/recall/recall-api', () => ({
   listRecallDue: jest.fn(),
   listRecallTypes: jest.fn(),
@@ -105,6 +108,7 @@ const item = (over: Partial<RecallDueItem> = {}): RecallDueItem => ({
   hiddenUntil: null,
   callbackOn: null,
   phoneReview: false,
+  whatsappNotice: null,
   ...over,
 });
 const page = (items: RecallDueItem[]): RecallDuePage => ({ items, total: items.length, page: 1, pageSize: 20 });
@@ -113,6 +117,65 @@ const page = (items: RecallDueItem[]): RecallDuePage => ({ items, total: items.l
 const afterTestCleanups: Array<() => void> = [];
 afterEach(() => {
   while (afterTestCleanups.length) afterTestCleanups.pop()!();
+});
+
+describe('RecallView · avisos por WhatsApp (DX-391)', () => {
+  const mockedCount = jest.mocked(countPendingRecallNotices);
+  const waiting = item({ daysOverdue: -5, whatsappNotice: { stage: 0, since: '2026-10-05T13:17:00Z' } });
+
+  beforeEach(() => {
+    mockedList.mockReset();
+    mockedTypes.mockReset();
+    mockedTypes.mockResolvedValue(TYPES);
+    jest.mocked(listLocations).mockResolvedValue([clinicLocation({ id: 'l1' })]);
+    window.history.replaceState(null, '', '/recall?ventana=proximos');
+  });
+  afterEach(() => {
+    mockedCount.mockReset();
+    mockedCount.mockResolvedValue(0);
+    jest.mocked(createRecallContact).mockReset();
+  });
+
+  it('dice cuántos esperan y «Ver avisos» los pide sin la ventana; registrar parte de WhatsApp y vuelve a contar', async () => {
+    const user = userEvent.setup();
+    mockedCount.mockResolvedValue(1);
+    mockedList.mockResolvedValue(page([waiting]));
+    jest.mocked(createRecallContact).mockResolvedValue({ outcome: 'LEFT_MESSAGE' } as never);
+    render(<RecallView token="tok" />);
+    expect(await screen.findByText(recallCopy.noticesTitle(1))).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: recallCopy.noticesShow }));
+    await waitFor(() =>
+      expect(mockedList).toHaveBeenLastCalledWith('tok', { pendingNotice: true, sort: 'MOST_OVERDUE', page: 1 }),
+    );
+    expect(window.location.search).toContain('intentos=avisos');
+    expect(screen.getByLabelText(recallCopy.windowLabel)).toBeDisabled();
+    expect(screen.queryByRole('button', { name: recallCopy.noticesShow })).toBeNull();
+
+    const row = (await screen.findByText(recallCopy.noticeBadge)).closest('tr')!;
+    // Aún no ha vencido: el texto de WhatsApp dice «Pronto», no «Ya».
+    const href = within(row).getByRole('link', { name: /por WhatsApp/ }).getAttribute('href')!;
+    expect(decodeURIComponent(href)).toContain('Pronto te toca tu control');
+
+    await user.click(within(row).getByRole('button', { name: /^Acciones/ }));
+    await user.click(await screen.findByRole('menuitem', { name: recallCopy.register }));
+    const dialog = await screen.findByRole('dialog', { name: 'Registrar intento' });
+    expect(within(dialog).getByLabelText('Canal')).toHaveValue('WHATSAPP_LINK');
+    await user.selectOptions(within(dialog).getByLabelText('Resultado'), 'LEFT_MESSAGE');
+    mockedCount.mockResolvedValue(0);
+    mockedList.mockResolvedValue(page([]));
+    await user.click(within(dialog).getByRole('button', { name: 'Guardar intento' }));
+    expect(await screen.findByText(recallCopy.emptyNoticesTitle)).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText(recallCopy.noticesTitle(1))).toBeNull());
+  });
+
+  it('sin avisos, o si no se pueden contar, no anuncia nada y la lista sigue', async () => {
+    mockedCount.mockRejectedValue(new ApiError(500, 'boom'));
+    mockedList.mockResolvedValue(page([item()]));
+    render(<RecallView token="tok" />);
+    expect(await screen.findByRole('table', { name: recallCopy.listLabel })).toBeInTheDocument();
+    expect(screen.queryByText(/su aviso por WhatsApp/)).toBeNull();
+    expect(screen.queryByText(recallCopy.noticeBadge)).toBeNull();
+  });
 });
 
 describe('RecallView (DX-015)', () => {

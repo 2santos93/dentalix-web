@@ -43,6 +43,12 @@ export function createRecallContactsBatch(
   return apiFetch<RecallContactsBatch>('/recall/contacts/batch', { token, method: 'POST', body: input });
 }
 
+/** `GET /recall/due/count?pendingNotice=true` (DX-391): cuántos esperan en la sede activa su aviso por WhatsApp. */
+export async function countPendingRecallNotices(token: string): Promise<number> {
+  const { total } = await apiFetch<Schemas['RecallDueCountDto']>('/recall/due/count?pendingNotice=true', { token });
+  return total;
+}
+
 /** Ajustes de intentos por sede: solo ADMIN (la API responde 403 a los demás, también al leer). */
 export function canManageRecallSettings(role: ClinicRole | null): boolean {
   return role === 'ADMIN';

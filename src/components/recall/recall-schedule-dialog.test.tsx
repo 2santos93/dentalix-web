@@ -58,6 +58,7 @@ const item: RecallDueItem = {
   hiddenUntil: null,
   callbackOn: null,
   phoneReview: false,
+  whatsappNotice: null,
 };
 
 describe('RecallScheduleDialog (DX-015-bis-4, D21–D22)', () => {

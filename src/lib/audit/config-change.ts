@@ -3,6 +3,7 @@ import { payerTypeLabel } from "@/components/payers/payer-labels";
 import { CLINIC_LANGUAGE_LABEL, languageName } from "@/lib/patients/patient-languages";
 import { MOVEMENT_TYPE_LABELS } from "@/components/inventory/movement-format";
 import { weekdayName, type RegionalFormat } from "@/lib/format/regional-format";
+import { windowHourLabel } from "@/lib/format/window-hour";
 import { sedeNumber } from "@/lib/format/sede-number";
 import { FORMER_PROVIDER, type StaffNames } from "@/lib/audit/audit-labels";
 import { DOC_TYPES, genericDocTypeName } from "@/lib/patients/doc-type";
@@ -155,6 +156,9 @@ const FIELD_UNITS: Record<string, string> = {
   minLeadMinutes: "min",
   defaultIntervalMonths: "meses",
   warrantyMonths: "meses",
+  daysBefore: "días antes",
+  repeatEveryDays: "días",
+  maxMonthsOverdue: "meses",
 };
 
 /** Lo que dice un `null` que no es «sin valor» (DX-448: el de la instalación). */
@@ -222,6 +226,26 @@ const QUOTE_FOLLOW_UP_LABELS: Record<string, string> = {
 };
 const QUOTE_FOLLOW_UP_ORDER = Object.keys(QUOTE_FOLLOW_UP_LABELS);
 
+/** DX-391: los avisos automáticos de recall de una sede; también por su `reason`. */
+const RECALL_NOTICE_REASON = "RECALL_NOTICE_SETTINGS_UPDATED";
+const RECALL_NOTICE_LABELS: Record<string, string> = {
+  enabled: "Avisos automáticos de recall activados",
+  daysBefore: "Primer aviso",
+  repeatEveryDays: "Repetir cada",
+  maxNotices: "Tope de avisos",
+  maxMonthsOverdue: "Dejar de avisar a los",
+  sendFromHour: "Desde",
+  sendUntilHour: "Hasta",
+};
+const RECALL_NOTICE_ORDER = Object.keys(RECALL_NOTICE_LABELS);
+
+/** Una hora de la franja de envío (0–24) en palabras; `null` si no es suya. */
+function windowHourValue(field: string, value: ConfigValue | undefined, fmt: RegionalFormat | null): string | null {
+  if (field !== "sendFromHour" && field !== "sendUntilHour") return null;
+  if (typeof value !== "number" || !Number.isInteger(value) || value < 0 || value > 24) return null;
+  return windowHourLabel(value, fmt);
+}
+
 function quoteFollowUpValue(
   field: string,
   value: ConfigValue | undefined,
@@ -229,11 +253,7 @@ function quoteFollowUpValue(
 ): string | null {
   if (field === "offsetsDays" && Array.isArray(value))
     return value.length === 0 ? null : `${value.join(", ")} días`;
-  if ((field === "sendFromHour" || field === "sendUntilHour") && typeof value === "number" && Number.isInteger(value)) {
-    if (value === 24) return "medianoche";
-    if (value >= 0 && value <= 23) return fmt ? fmt.clock(value, 0) : `${value} h`;
-  }
-  return null;
+  return windowHourValue(field, value, fmt);
 }
 
 /** DX-172: el tipo de una fuente de «¿Cómo nos conoció?». */
@@ -363,6 +383,7 @@ function byOrder(order: readonly string[]) {
 }
 const byDigestOrder = byOrder(WEEKLY_DIGEST_ORDER);
 const byQuoteFollowUpOrder = byOrder(QUOTE_FOLLOW_UP_ORDER);
+const byRecallNoticeOrder = byOrder(RECALL_NOTICE_ORDER);
 
 function byScreenOrder(a: string, b: string): number {
   const rank = (f: string) => {
@@ -391,7 +412,14 @@ export function configChangeItems(
   const after = change?.after;
   const digest = metadata.reason === WEEKLY_DIGEST_REASON;
   const followUp = metadata.reason === QUOTE_FOLLOW_UP_REASON;
-  const order = digest ? byDigestOrder : followUp ? byQuoteFollowUpOrder : byScreenOrder;
+  const recallNotice = metadata.reason === RECALL_NOTICE_REASON;
+  const order = digest
+    ? byDigestOrder
+    : followUp
+      ? byQuoteFollowUpOrder
+      : recallNotice
+        ? byRecallNoticeOrder
+        : byScreenOrder;
   const acquisition = metadata.reason === ACQUISITION_REASON;
   const fields = [
     ...new Set([...Object.keys(before ?? {}), ...Object.keys(after ?? {})]),
@@ -402,9 +430,16 @@ export function configChangeItems(
     (PROVIDER_FIELDS.has(field) ? providerName(value, staff) : null) ??
     (digest ? weeklyDigestValue(field, value, fmt) : null) ??
     (followUp ? quoteFollowUpValue(field, value, fmt) : null) ??
+    (recallNotice ? windowHourValue(field, value, fmt) : null) ??
     bare(field, value, fmt);
   const labelOf = (field: string) =>
-    (digest ? WEEKLY_DIGEST_LABELS[field] : followUp ? QUOTE_FOLLOW_UP_LABELS[field] : undefined) ??
+    (digest
+      ? WEEKLY_DIGEST_LABELS[field]
+      : followUp
+        ? QUOTE_FOLLOW_UP_LABELS[field]
+        : recallNotice
+          ? RECALL_NOTICE_LABELS[field]
+          : undefined) ??
     fieldLabel(field);
 
   const items: ConfigChangeItem[] = fields.map((field) => {

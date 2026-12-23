@@ -1,7 +1,7 @@
 import { ApiError } from '@/lib/api/api-error';
 import { apiErrorMessage } from '@/lib/api/error-message';
 import { addCivilDays } from '@/lib/time/wall-clock';
-import type { RecallContactOutcome } from './recall-api';
+import type { RecallAttemptOutcome } from './recall-api';
 import { OUTCOME_ORDER } from './presentation';
 
 /**
@@ -13,7 +13,7 @@ import { OUTCOME_ORDER } from './presentation';
 /** DX-465: «Llamar luego» admite de hoy a 90 días en la sede del paciente (igual que la API). */
 export const RECALL_CALLBACK_MAX_DAYS = 90;
 /** DX-465: los desenlaces del lote: todos menos «Agendó», que exige la cita de cada paciente. */
-export const BATCH_OUTCOME_ORDER: readonly RecallContactOutcome[] = OUTCOME_ORDER.filter((o) => o !== 'BOOKED');
+export const BATCH_OUTCOME_ORDER: readonly RecallAttemptOutcome[] = OUTCOME_ORDER.filter((o) => o !== 'BOOKED');
 
 /** DX-465: «2 de 3»: intentos del ciclo frente al tope de la sede del paciente. */
 export function attemptsLabel(attempts: number, maxAttempts: number): string {

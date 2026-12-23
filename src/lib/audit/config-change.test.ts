@@ -25,6 +25,19 @@ describe("configChangeItems (DX-360)", () => {
     );
   });
 
+  it("DX-391: los avisos automáticos de recall, con sus unidades y la franja", () => {
+    const items = configChangeItems({
+      reason: "RECALL_NOTICE_SETTINGS_UPDATED",
+      configChange: {
+        before: { sendUntilHour: 19, daysBefore: 14, enabled: false, repeatEveryDays: 60, maxMonthsOverdue: 24 },
+        after: { sendUntilHour: 24, daysBefore: 7, enabled: true, repeatEveryDays: 30, maxMonthsOverdue: 12 },
+      },
+    });
+    expect(configChangeText(items!)).toBe(
+      "Avisos automáticos de recall activados: No → Sí · Primer aviso: 14 → 7 días antes · Repetir cada: 60 → 30 días · Dejar de avisar a los: 24 → 12 meses · Hasta: 19:00 → medianoche",
+    );
+  });
+
   it("DX-568: el resumen semanal, con día, hora y cuántos destinatarios (no sus ids)", () => {
     const items = configChangeItems({
       reason: "WEEKLY_DIGEST_SETTINGS",

@@ -4,9 +4,9 @@ import { useState } from 'react';
 import { ShieldAlert } from 'lucide-react';
 import {
   createRecallContact,
+  type RecallAttemptOutcome,
   type RecallContact,
   type RecallContactChannel,
-  type RecallContactOutcome,
 } from '@/lib/recall/recall-api';
 import { CHANNEL_LABELS, CHANNEL_ORDER, OUTCOME_LABELS, OUTCOME_ORDER, RECALL_NOTE_MAX } from '@/lib/recall/presentation';
 import { callbackError, callbackRange, recallWriteError } from '@/lib/recall/attempts-presentation';
@@ -56,6 +56,7 @@ export function RecallContactDialog({
   onSaved,
   onBook,
   timeZone = null,
+  defaultChannel,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -67,9 +68,11 @@ export function RecallContactDialog({
   onBook?: (draft: { channel: RecallContactChannel; note: string }) => void;
   /** Zona de la sede del paciente: el «hoy» de «Llamar luego». */
   timeZone?: string | null;
+  /** DX-391: el canal ya elegido (WhatsApp, si se responde a un aviso pendiente). */
+  defaultChannel?: RecallContactChannel;
 }) {
-  const [channel, setChannel] = useState<RecallContactChannel | ''>('');
-  const [outcome, setOutcome] = useState<RecallContactOutcome | ''>('');
+  const [channel, setChannel] = useState<RecallContactChannel | ''>(defaultChannel ?? '');
+  const [outcome, setOutcome] = useState<RecallAttemptOutcome | ''>('');
   const [note, setNote] = useState('');
   const [callbackOn, setCallbackOn] = useState<string | null>(null);
   const [errors, setErrors] = useState<{ channel?: string; outcome?: string; note?: string; callbackOn?: string }>(
@@ -83,7 +86,7 @@ export function RecallContactDialog({
   if (open !== prevOpen) {
     setPrevOpen(open);
     if (open) {
-      setChannel('');
+      setChannel(defaultChannel ?? '');
       setOutcome('');
       setNote('');
       setCallbackOn(null);
@@ -160,7 +163,7 @@ export function RecallContactDialog({
           <NativeSelect
             id="rc-outcome"
             value={outcome}
-            onChange={(e) => setOutcome(e.target.value as RecallContactOutcome | '')}
+            onChange={(e) => setOutcome(e.target.value as RecallAttemptOutcome | '')}
             aria-invalid={errors.outcome ? true : undefined}
             aria-describedby={
               cn(outcome === 'BOOKED' && 'rc-outcome-booked', errors.outcome && fieldErrorId('rc-outcome')) || undefined
