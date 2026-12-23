@@ -179,6 +179,19 @@ distintos. Para pasar a 4 shards hay que cambiar el `[1, 2, 3]` de
 `matrix.shard`, el `[3]` de `matrix.total` y el `|| 3` del `SHARD_TOTAL` del
 job de fusión; `scripts/workflows-e2e-shards.test.ts` exige que coincidan.
 
+### La E2E en cada push de la API (DX-130)
+
+`e2e.yml` es también un workflow reutilizable (`workflow_call`): la CI de
+`dentalix-api` lo llama en cada push a su `main` («E2E de la web»,
+`.github/workflows/e2e-web.yml` de aquel repo) con el commit de la API y el sha
+de la web que toque. Los jobs, sus checks y los artefactos quedan en la run de la
+API. No usa secretos ni tokens: los dos repos son públicos.
+
+Al cambiar `e2e.yml`, recuerda que en esa llamada `github.repository`,
+`github.sha` y `github.event_name` son los de la API. Lo que deba correr solo en
+este repo (la tendencia de flaky) lleva su condición, y los checkouts nombran su
+repositorio.
+
 ### La E2E en otra zona horaria (DX-336)
 
 `.github/workflows/e2e-otra-zona.yml` («E2E otra zona») corre un subconjunto de

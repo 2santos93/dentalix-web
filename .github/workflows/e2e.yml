@@ -36,6 +36,23 @@ on:
         required: false
         default: ''
 
+  # DX-130 (TST-014): la CI de dentalix-api llama a este workflow en cada push a
+  # su main, con el commit de la API en `api_ref` y el sha de la web a probar en
+  # `web_sha` (.github/workflows/e2e-web.yml de aquel repo). Corre dentro de la
+  # run de la API: `github.*` (repositorio, sha, evento) es el de la API, no el
+  # de la web. Por eso los checkouts nombran su repositorio y `web_sha` es
+  # obligatorio aquí. No recibe secretos.
+  workflow_call:
+    inputs:
+      api_ref:
+        description: Commit de dentalix-api contra el que probar
+        required: true
+        type: string
+      web_sha:
+        description: Commit (sha completo) de dentalix-web a probar
+        required: true
+        type: string
+
 # Solo un push nuevo a un PR cancela la ejecución anterior del PR. Ni en main
 # ni en un lanzamiento manual (DX-292, TST-033; DX-494, TST-061): cada merge
 # tiene su E2E completa y un relanzamiento no cancela a otro. Su grupo es
@@ -141,7 +158,7 @@ jobs:
             exit 1
           fi
 
-      # DX-494: `web_sha` (solo workflow_dispatch) prueba ese commit de la web
+      # DX-494: `web_sha` (workflow_dispatch o workflow_call) prueba ese commit de la web
       # en vez del de la ref del run. El YAML del workflow es el de la ref con
       # la que se lanza (main); solo los archivos del checkout (scripts/e2e-ci.sh,
       # specs, package-lock) son los de `web_sha`. Por eso un sha anterior a las
@@ -149,6 +166,7 @@ jobs:
       # desconocida».
       - uses: actions/checkout@v5
         with:
+          repository: 2santos93/dentalix-web
           ref: ${{ inputs.web_sha || github.sha }}
           path: dentalix-web
           persist-credentials: false
@@ -547,6 +565,7 @@ jobs:
 
       - uses: actions/checkout@v5
         with:
+          repository: 2santos93/dentalix-web
           ref: ${{ inputs.web_sha || github.sha }}
           path: dentalix-web
           persist-credentials: false
@@ -857,9 +876,10 @@ jobs:
       # en el push a main (los PR y los relanzamientos no escriben ni cuentan en
       # el historial). Lista (1 llamada) y descarga los artefactos `e2e-flaky`
       # de las anteriores, de unos cientos de bytes; si GitHub no responde,
-      # avisa y sigue. Ver scripts/check-e2e-flaky-trend.mjs.
+      # avisa y sigue. Ver scripts/check-e2e-flaky-trend.mjs. DX-130: solo en este
+      # repo; llamado desde la API, el push y el historial serían los de la API.
       - name: Tendencia de flaky en main (3 de las últimas 10 runs)
-        if: ${{ !cancelled() && needs.playwright.result != 'cancelled' && github.event_name == 'push' && github.ref == 'refs/heads/main' && hashFiles('dentalix-web/e2e-flaky.json') != '' }}
+        if: ${{ !cancelled() && needs.playwright.result != 'cancelled' && github.repository == '2santos93/dentalix-web' && github.event_name == 'push' && github.ref == 'refs/heads/main' && hashFiles('dentalix-web/e2e-flaky.json') != '' }}
         timeout-minutes: 2
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -868,7 +888,7 @@ jobs:
       # Los flaky de esta run, para la tendencia de las siguientes (DX-452).
       # `overwrite`: un relanzamiento de la misma run sustituye el suyo.
       - name: Subir los flaky de la run (tendencia)
-        if: ${{ !cancelled() && needs.playwright.result != 'cancelled' && github.event_name == 'push' && github.ref == 'refs/heads/main' && hashFiles('dentalix-web/e2e-flaky.json') != '' }}
+        if: ${{ !cancelled() && needs.playwright.result != 'cancelled' && github.repository == '2santos93/dentalix-web' && github.event_name == 'push' && github.ref == 'refs/heads/main' && hashFiles('dentalix-web/e2e-flaky.json') != '' }}
         timeout-minutes: 2
         uses: actions/upload-artifact@v4
         with:
