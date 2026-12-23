@@ -65,6 +65,8 @@ export interface Appointment {
    */
   whatsappReplyAt?: string | null;
   whatsappReplyText?: string | null;
+  /** DX-575: última vez que el paciente la gestionó con el asistente de WhatsApp. */
+  whatsappAssistantAt?: string | null;
   /**
    * DX-210: «Adelantar si hay hueco» — sale como candidata en «Ocupar este
    * hueco» y se apaga al adelantarla.

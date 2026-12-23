@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { MessageCircle } from 'lucide-react';
 import type { Appointment } from '@/lib/appointments/appointments-api';
 import { apiErrorMessage } from '@/lib/api/error-message';
-import { getWhatsappReplyContact, resolveWhatsappReply, type WhatsappReplyContact } from '@/lib/whatsapp/whatsapp-api';
+import { getWhatsappReplyContact, resolveWhatsappReply, waDigits, type WhatsappReplyContact } from '@/lib/whatsapp/whatsapp-api';
 import { FieldError } from '@/components/errors/field-error';
 import { notifyError } from '@/components/errors/notify';
 import { ExternalLink } from '@/components/shared/external-link';
@@ -24,12 +24,6 @@ const copy = {
   resolveLabel: 'Marcar como atendida la respuesta por WhatsApp',
   resolveError: 'No pudimos marcar la respuesta como atendida.',
 };
-
-/** Dígitos del número internacional («+58 414-1234567» → «584141234567»). */
-export function waDigits(international: string | null | undefined): string | null {
-  const digits = international?.replace(/\D/g, '') ?? '';
-  return digits.length >= 8 ? digits : null;
-}
 
 /** DX-126-ter: a quién se contesta o, sin móvil válido, por qué no hay enlace. */
 function ReplyContactHint({ contact }: { contact: WhatsappReplyContact | null | undefined }) {

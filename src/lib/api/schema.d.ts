@@ -12117,6 +12117,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/whatsapp/assistant": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Asistente de WhatsApp de cada sede */
+        get: operations["WhatsappAssistantSettingsController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/whatsapp/assistant/{locationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Reemplaza el asistente de WhatsApp de una sede
+         * @description Activarlo exige el canal de la clínica (409). Auditado como REMINDER_SETTINGS (WHATSAPP_ASSISTANT_SETTINGS_UPDATED) con el antes y el después, sin el texto de la bienvenida; sin evento si nada cambia.
+         */
+        put: operations["WhatsappAssistantSettingsController_save"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/whatsapp/webhook": {
         parameters: {
             query?: never;
@@ -13022,7 +13059,7 @@ export interface components {
          * @description DX-128: de dónde salió un cambio de canal, opt-in o baja de recordatorios (en persona, enlace, mensaje del paciente o anotado por el personal). DX-361: en la confirmación de cita por enlace, STAFF = recepción generó o reenvió el enlace; LINK = el paciente respondió desde él.
          * @enum {string}
          */
-        AuditOrigin: "IN_PERSON" | "LINK" | "MESSAGE" | "STAFF" | "JOB" | "PUBLIC_LINK" | "ONLINE_BOOKING" | "PATIENT_LINK" | "SEDE_QR" | "WHATSAPP";
+        AuditOrigin: "IN_PERSON" | "LINK" | "MESSAGE" | "STAFF" | "JOB" | "PUBLIC_LINK" | "ONLINE_BOOKING" | "PATIENT_LINK" | "SEDE_QR" | "WHATSAPP" | "ASSISTANT";
         AuditSearchDto: {
             /** @example LOT-AB12 */
             lot?: string;
@@ -16451,6 +16488,8 @@ export interface components {
             anonymized: boolean;
             /** @description «Sin contactar hace más de 24 h». */
             stale: boolean;
+            /** @description Lo abrió el asistente de WhatsApp. */
+            fromAssistant: boolean;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -16585,6 +16624,8 @@ export interface components {
             anonymized: boolean;
             /** @description «Sin contactar hace más de 24 h». */
             stale: boolean;
+            /** @description Lo abrió el asistente de WhatsApp. */
+            fromAssistant: boolean;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -18223,6 +18264,11 @@ export interface components {
             whatsappReplyAt: string | null;
             /** @description DX-126: lo que escribió el paciente (hasta 1000 caracteres), para contestarle por wa.me. */
             whatsappReplyText: string | null;
+            /**
+             * Format: date-time
+             * @description DX-575: última vez que el paciente gestionó esta cita con el asistente de WhatsApp («Asistente de WhatsApp»); null = nunca.
+             */
+            whatsappAssistantAt: string | null;
             /** @description DX-210: «Adelantar si hay hueco». Se apaga al moverla a un hueco libre. */
             wantsEarlier: boolean;
             /** @description DX-437: franja en la que el paciente quiere adelantar la cita (solo con wantsEarlier). null = cualquiera / lo marcó el personal. */
@@ -18542,6 +18588,11 @@ export interface components {
             whatsappReplyAt: string | null;
             /** @description DX-126: lo que escribió el paciente (hasta 1000 caracteres), para contestarle por wa.me. */
             whatsappReplyText: string | null;
+            /**
+             * Format: date-time
+             * @description DX-575: última vez que el paciente gestionó esta cita con el asistente de WhatsApp («Asistente de WhatsApp»); null = nunca.
+             */
+            whatsappAssistantAt: string | null;
             /** @description DX-210: «Adelantar si hay hueco». Se apaga al moverla a un hueco libre. */
             wantsEarlier: boolean;
             /** @description DX-437: franja en la que el paciente quiere adelantar la cita (solo con wantsEarlier). null = cualquiera / lo marcó el personal. */
@@ -18881,6 +18932,11 @@ export interface components {
             whatsappReplyAt: string | null;
             /** @description DX-126: lo que escribió el paciente (hasta 1000 caracteres), para contestarle por wa.me. */
             whatsappReplyText: string | null;
+            /**
+             * Format: date-time
+             * @description DX-575: última vez que el paciente gestionó esta cita con el asistente de WhatsApp («Asistente de WhatsApp»); null = nunca.
+             */
+            whatsappAssistantAt: string | null;
             /** @description DX-210: «Adelantar si hay hueco». Se apaga al moverla a un hueco libre. */
             wantsEarlier: boolean;
             /** @description DX-437: franja en la que el paciente quiere adelantar la cita (solo con wantsEarlier). null = cualquiera / lo marcó el personal. */
@@ -19043,6 +19099,11 @@ export interface components {
             whatsappReplyAt: string | null;
             /** @description DX-126: lo que escribió el paciente (hasta 1000 caracteres), para contestarle por wa.me. */
             whatsappReplyText: string | null;
+            /**
+             * Format: date-time
+             * @description DX-575: última vez que el paciente gestionó esta cita con el asistente de WhatsApp («Asistente de WhatsApp»); null = nunca.
+             */
+            whatsappAssistantAt: string | null;
             /** @description DX-210: «Adelantar si hay hueco». Se apaga al moverla a un hueco libre. */
             wantsEarlier: boolean;
             /** @description DX-437: franja en la que el paciente quiere adelantar la cita (solo con wantsEarlier). null = cualquiera / lo marcó el personal. */
@@ -19210,6 +19271,11 @@ export interface components {
             whatsappReplyAt: string | null;
             /** @description DX-126: lo que escribió el paciente (hasta 1000 caracteres), para contestarle por wa.me. */
             whatsappReplyText: string | null;
+            /**
+             * Format: date-time
+             * @description DX-575: última vez que el paciente gestionó esta cita con el asistente de WhatsApp («Asistente de WhatsApp»); null = nunca.
+             */
+            whatsappAssistantAt: string | null;
             /** @description DX-210: «Adelantar si hay hueco». Se apaga al moverla a un hueco libre. */
             wantsEarlier: boolean;
             /** @description DX-437: franja en la que el paciente quiere adelantar la cita (solo con wantsEarlier). null = cualquiera / lo marcó el personal. */
@@ -35953,10 +36019,10 @@ export interface components {
         /** @enum {string} */
         StaffTaskPriority: "NORMAL" | "HIGH";
         /**
-         * @description STAFF = la creó alguien de la clínica; SATISFACTION_SURVEY = un paciente puntuó de 0 a 6 (DX-171).
+         * @description STAFF = la creó alguien de la clínica; SATISFACTION_SURVEY = un paciente puntuó de 0 a 6 (DX-171); WHATSAPP_ASSISTANT = el asistente pasó la conversación a recepción (DX-575).
          * @enum {string}
          */
-        StaffTaskOrigin: "STAFF" | "SATISFACTION_SURVEY";
+        StaffTaskOrigin: "STAFF" | "SATISFACTION_SURVEY" | "WHATSAPP_ASSISTANT";
         StaffTaskDto: {
             /** Format: uuid */
             id: string;
@@ -35983,12 +36049,16 @@ export interface components {
             status: components["schemas"]["StaffTaskStatus"];
             /**
              * Format: uuid
-             * @description null = la abrió la encuesta de satisfacción (detractor, DX-171), sin autor.
+             * @description null = sin autor: la abrió la encuesta de satisfacción (detractor, DX-171) o el asistente de WhatsApp (DX-575).
              */
             createdById: string | null;
             createdByName: string | null;
-            /** @description STAFF = la creó alguien de la clínica; SATISFACTION_SURVEY = un paciente puntuó de 0 a 6 (DX-171). */
+            /** @description STAFF = la creó alguien de la clínica; SATISFACTION_SURVEY = un paciente puntuó de 0 a 6 (DX-171); WHATSAPP_ASSISTANT = el asistente pasó la conversación a recepción (DX-575). */
             origin: components["schemas"]["StaffTaskOrigin"];
+            /** @description DX-575: número de WhatsApp (E.164) al que contestar; solo en las del asistente. */
+            contactPhone: string | null;
+            /** @description DX-575: lo que escribió esa persona, una línea por mensaje (hasta 500 caracteres). */
+            contactMessage: string | null;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -36096,12 +36166,16 @@ export interface components {
             status: components["schemas"]["StaffTaskStatus"];
             /**
              * Format: uuid
-             * @description null = la abrió la encuesta de satisfacción (detractor, DX-171), sin autor.
+             * @description null = sin autor: la abrió la encuesta de satisfacción (detractor, DX-171) o el asistente de WhatsApp (DX-575).
              */
             createdById: string | null;
             createdByName: string | null;
-            /** @description STAFF = la creó alguien de la clínica; SATISFACTION_SURVEY = un paciente puntuó de 0 a 6 (DX-171). */
+            /** @description STAFF = la creó alguien de la clínica; SATISFACTION_SURVEY = un paciente puntuó de 0 a 6 (DX-171); WHATSAPP_ASSISTANT = el asistente pasó la conversación a recepción (DX-575). */
             origin: components["schemas"]["StaffTaskOrigin"];
+            /** @description DX-575: número de WhatsApp (E.164) al que contestar; solo en las del asistente. */
+            contactPhone: string | null;
+            /** @description DX-575: lo que escribió esa persona, una línea por mensaje (hasta 500 caracteres). */
+            contactMessage: string | null;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -37478,6 +37552,78 @@ export interface components {
             pageSize: number;
             total: number;
             items: components["schemas"]["WhatsappMessageDto"][];
+        };
+        /**
+         * @description Opciones del menú. «Hablar con recepción» se ofrece siempre. BOOK ofrece lo mismo que la reserva online de la clínica y necesita que esté encendida.
+         * @enum {string}
+         */
+        WhatsappAssistantOption: "CONFIRM" | "RESCHEDULE" | "BOOK";
+        WhatsappAssistantSettingsDto: {
+            /** @description El asistente contesta en esta sede */
+            enabled: boolean;
+            /** @description Bienvenida que precede al menú; null = la de fábrica, con el nombre de la clínica. */
+            welcomeText: string | null;
+            /** @description Opciones del menú. «Hablar con recepción» se ofrece siempre. BOOK ofrece lo mismo que la reserva online de la clínica y necesita que esté encendida. */
+            options: components["schemas"]["WhatsappAssistantOption"][];
+            /**
+             * @description Días en que atiende recepción (0 = domingo … 6 = sábado). Fuera de su horario el asistente lo avisa.
+             * @example [
+             *       1,
+             *       2,
+             *       3,
+             *       4,
+             *       5
+             *     ]
+             */
+            attentionDays: number[];
+            /**
+             * @description Apertura de recepción, en minutos desde las 00:00 de la sede
+             * @example 540
+             */
+            attentionFromMinute: number;
+            /**
+             * @description Cierre de recepción; posterior a la apertura
+             * @example 1080
+             */
+            attentionUntilMinute: number;
+            /** Format: uuid */
+            locationId: string;
+            /** @example Sede Altamira */
+            locationName: string;
+            /**
+             * Format: date-time
+             * @description null = nunca se ha guardado: valores de fábrica, apagado
+             */
+            updatedAt: string | null;
+        };
+        UpdateWhatsappAssistantSettingsDto: {
+            /** @description El asistente contesta en esta sede */
+            enabled: boolean;
+            /** @description Bienvenida que precede al menú; null = la de fábrica, con el nombre de la clínica. */
+            welcomeText: string | null;
+            /** @description Opciones del menú. «Hablar con recepción» se ofrece siempre. BOOK ofrece lo mismo que la reserva online de la clínica y necesita que esté encendida. */
+            options: components["schemas"]["WhatsappAssistantOption"][];
+            /**
+             * @description Días en que atiende recepción (0 = domingo … 6 = sábado). Fuera de su horario el asistente lo avisa.
+             * @example [
+             *       1,
+             *       2,
+             *       3,
+             *       4,
+             *       5
+             *     ]
+             */
+            attentionDays: number[];
+            /**
+             * @description Apertura de recepción, en minutos desde las 00:00 de la sede
+             * @example 540
+             */
+            attentionFromMinute: number;
+            /**
+             * @description Cierre de recepción; posterior a la apertura
+             * @example 1080
+             */
+            attentionUntilMinute: number;
         };
         WhatsappReplyContactDto: {
             /**
@@ -71391,6 +71537,85 @@ export interface operations {
             };
             /** @description Sede no encontrada en esta clínica */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    WhatsappAssistantSettingsController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsappAssistantSettingsDto"][];
+                };
+            };
+            /** @description Solo un administrador puede ver y cambiar el asistente de WhatsApp. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    WhatsappAssistantSettingsController_save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                locationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateWhatsappAssistantSettingsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsappAssistantSettingsDto"];
+                };
+            };
+            /** @description Bienvenida, opciones u horario inválidos (en español) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Solo un administrador puede ver y cambiar el asistente de WhatsApp. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sede no encontrada en esta clínica */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description La clínica no tiene canal de WhatsApp */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

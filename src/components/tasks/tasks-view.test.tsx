@@ -54,6 +54,8 @@ const task = (over: Partial<StaffTask> = {}): StaffTask => ({
   createdById: 'u-recep',
   createdByName: 'Ana Pérez',
   origin: 'STAFF',
+  contactPhone: null,
+  contactMessage: null,
   createdAt: '2027-02-16T14:00:00.000Z',
   doneAt: null,
   doneById: null,
@@ -181,5 +183,29 @@ describe('TasksView (DX-201)', () => {
       }),
     );
     expect(await screen.findByText(copy.created)).toBeInTheDocument();
+  });
+
+  it('DX-575: la tarea del asistente dice quién la abrió, qué escribió y a qué WhatsApp contestar', async () => {
+    const fromAssistant = task({
+      title: 'Contestar por WhatsApp: pide hablar con recepción',
+      patientId: null,
+      patientName: null,
+      createdById: null,
+      createdByName: null,
+      origin: 'WHATSAPP_ASSISTANT',
+      contactPhone: '+584125550123',
+      contactMessage: 'Quiero saber si atienden mañana',
+    });
+    mockedList.mockResolvedValue(page([fromAssistant]));
+    jest.mocked(getStaffTask).mockResolvedValue({ ...fromAssistant, notes: [] });
+    render(<TasksView token={RECEPTION} />);
+    await userEvent.click(await screen.findByText(fromAssistant.title));
+    const dialog = await screen.findByRole('dialog', { name: fromAssistant.title });
+    expect(await within(dialog).findByText('Quiero saber si atienden mañana')).toBeInTheDocument();
+    expect(within(dialog).getByText(/^Asistente de WhatsApp · /)).toBeInTheDocument();
+    expect(within(dialog).getByRole('link', { name: /Contestar por WhatsApp a \+584125550123/ })).toHaveAttribute(
+      'href',
+      'https://wa.me/584125550123',
+    );
   });
 });

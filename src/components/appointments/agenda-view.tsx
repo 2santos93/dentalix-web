@@ -300,6 +300,7 @@ const copy = {
   detailProvider: 'Profesional',
   detailType: 'Tipo',
   detailReason: 'Motivo',
+  detailAssistant: 'Asistente de WhatsApp',
   // DX-122: bloqueos de agenda y pendientes por agendar.
   blockSchedule: 'Bloquear horario',
   blockCreated: 'Horario bloqueado.',
@@ -2254,6 +2255,15 @@ function AgendaScreen({ token, clock }: AgendaViewProps & { clock: AgendaClock }
                   ) : null}
                   {liveDetailAppointment.reason ? (
                     <DescriptionItem label={copy.detailReason}>{liveDetailAppointment.reason}</DescriptionItem>
+                  ) : null}
+                  {/* DX-575: la última vez que el paciente la gestionó con el asistente. */}
+                  {liveDetailAppointment.whatsappAssistantAt ? (
+                    <DescriptionItem label={copy.detailAssistant} numeric>
+                      {stampPainters(clock).dateTime(
+                        liveDetailAppointment.whatsappAssistantAt,
+                        liveDetailAppointment.locationId,
+                      )}
+                    </DescriptionItem>
                   ) : null}
                 </DescriptionList>
                 <CoverageDetailLine
