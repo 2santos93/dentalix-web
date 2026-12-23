@@ -689,6 +689,7 @@ describe('TreatmentPlansTab', () => {
       mockedGetPlan.mockResolvedValue({ ...plan1, items: [done], total: 0 });
       jest.mocked(getPlanWarranties).mockResolvedValue(warranties);
       render(<TreatmentPlansTab patientId="pat-1" token={tok} />);
+      await screen.findByRole('table', { name: /ítems de la visita/i });
       expect((await screen.findAllByText('En garantía hasta 20/10/2027')).length).toBeGreaterThan(0);
       expect(screen.queryByRole('button', { name: /^Registrar retratamiento/ })).not.toBeInTheDocument();
     });

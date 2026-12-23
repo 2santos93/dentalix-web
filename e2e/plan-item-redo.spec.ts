@@ -28,8 +28,16 @@ async function apiAs(request: APIRequestContext, email: string) {
   expect(login.ok(), await login.text()).toBeTruthy();
   const { accessToken } = (await login.json()) as { accessToken: string };
   const headers = { 'X-Tenant-Host': host, Authorization: `Bearer ${accessToken}` };
-  return async function call<T>(method: 'get' | 'post' | 'patch', path: string, data?: object): Promise<T> {
-    const r = await request[method](API_URL + path, { headers, data });
+  return async function call<T>(
+    method: 'get' | 'post' | 'patch',
+    path: string,
+    data?: object,
+    locationId?: string,
+  ): Promise<T> {
+    const r = await request[method](API_URL + path, {
+      headers: locationId ? { ...headers, 'X-Location-Id': locationId } : headers,
+      data,
+    });
     expect(r.ok(), await r.text()).toBeTruthy();
     return (await r.json()) as T;
   };
@@ -91,11 +99,8 @@ for (const [width, theme] of [
       catalogItemId: procedure.id,
     });
     await call('patch', `/treatment-plans/${plan.id}`, { status: 'ACCEPTED' });
-    await call('patch', `/treatment-plans/${plan.id}/items/${item.id}`, {
-      status: 'DONE',
-      performedById: dentist.userId,
-      performedLocationId: norte.id,
-    });
+    const done = { status: 'DONE', performedById: dentist.userId };
+    await call('patch', `/treatment-plans/${plan.id}/items/${item.id}`, done, norte.id);
 
     // 3. La dentista lo ve en garantía y registra el retratamiento.
     const clinic = await browser.newContext({ viewport: { width, height: 900 } });
