@@ -98,4 +98,24 @@ describe('ImplantLotSearch (DX-191)', () => {
     // Sin resultados no hay nada que exportar: el botón no se ofrece.
     expect(screen.queryByRole('button', { name: 'Exportar CSV' })).not.toBeInTheDocument();
   });
+
+  it('DX-296: el estado de cada implante, y del fracasado también la fecha y el motivo; el anulado sigue «Anulado»', async () => {
+    const user = setupUser();
+    mockedSearch.mockResolvedValue([
+      makeLotMatch({ status: 'FAILED', endedOn: '2026-12-15', endReason: 'Falta de osteointegración' }),
+      makeLotMatch({ implantId: 'i2', status: 'LOADED' }),
+      makeLotMatch({ implantId: 'i3', voided: true }),
+    ]);
+    render(<ImplantLotSearch token="t" allowed />);
+    await user.type(screen.getByLabelText('Lote'), 'LOT-AB12');
+    await user.click(screen.getByRole('button', { name: 'Buscar' }));
+    const table = await screen.findByRole('table', { name: 'Pacientes que recibieron el lote o la referencia' });
+    const [failed, loaded, voided] = within(table).getAllByRole('row').slice(1);
+    expect(failed).toHaveTextContent('Motivo: Falta de osteointegración');
+    expect(failed.querySelector('[data-status="FAILED"]')).toHaveTextContent('Fracasado');
+    expect(loaded).toHaveTextContent('Cargado');
+    expect(loaded).not.toHaveTextContent('Motivo');
+    expect(voided).toHaveTextContent('Anulado');
+    expect(voided).not.toHaveTextContent('Colocado');
+  });
 });

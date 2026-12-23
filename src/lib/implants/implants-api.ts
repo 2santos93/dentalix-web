@@ -7,6 +7,11 @@ import { NO_SEDE_FORMAT } from '@/lib/format/sede-number';
 // Registro de implantes (DX-191). Las formas salen del Swagger de la API.
 export type PatientImplant = components['schemas']['PatientImplantDto'];
 export type ImplantKind = PatientImplant['kind'];
+export type ImplantMilestone = components['schemas']['ImplantMilestoneDto'];
+export type ImplantMilestoneKind = ImplantMilestone['kind'];
+export type AddImplantMilestoneInput = components['schemas']['AddImplantMilestoneDto'];
+export type ImplantProsthesisType = components['schemas']['ImplantProsthesisType'];
+export type ImplantLoadingProtocol = components['schemas']['ImplantLoadingProtocol'];
 export type RegisterImplantInput = components['schemas']['RegisterImplantDto'];
 export type ImplantCard = components['schemas']['ImplantCardDto'];
 export type ImplantCardItem = components['schemas']['ImplantCardItemDto'];
@@ -22,6 +27,31 @@ export const IMPLANT_KIND_LABELS: Record<ImplantKind, string> = {
 };
 
 export const IMPLANT_KINDS = Object.keys(IMPLANT_KIND_LABELS) as ImplantKind[];
+
+/** Hitos de un implante (DX-296); los dos últimos son su final. */
+export const IMPLANT_MILESTONE_LABELS: Record<ImplantMilestoneKind, string> = {
+  SECOND_STAGE: 'Segunda fase',
+  LOADING: 'Carga',
+  CONTROL: 'Control',
+  REMOVED: 'Retirado',
+  FAILED: 'Fracasado',
+};
+
+export const IMPLANT_PROSTHESIS_LABELS: Record<ImplantProsthesisType, string> = {
+  SCREW_RETAINED: 'Prótesis atornillada',
+  CEMENT_RETAINED: 'Prótesis cementada',
+  OVERDENTURE: 'Sobredentadura',
+};
+
+export const IMPLANT_PROSTHESIS_TYPES = Object.keys(IMPLANT_PROSTHESIS_LABELS) as ImplantProsthesisType[];
+
+export const IMPLANT_LOADING_LABELS: Record<ImplantLoadingProtocol, string> = {
+  IMMEDIATE: 'Inmediata',
+  EARLY: 'Temprana',
+  DELAYED: 'Diferida',
+};
+
+export const IMPLANT_LOADING_PROTOCOLS = Object.keys(IMPLANT_LOADING_LABELS) as ImplantLoadingProtocol[];
 
 /** Registrar y anular: odontólogo y ADMIN (IMPLANT_WRITE_ROLES en la API). */
 const IMPLANT_WRITE_ROLES: readonly ClinicRole[] = ['DENTIST', 'ADMIN'];
@@ -41,7 +71,7 @@ export function canSearchImplantLots(role: ClinicRole | null): boolean {
 }
 
 /**
- * Anula quien lo registró o un ADMIN, y solo uno vivo. Solo decide qué se
+ * Anula quien lo registró o un ADMIN, y solo uno vivo: un implante o un hito. Solo decide qué se
  * PINTA: la API vuelve a comprobarlo (403/409).
  */
 export function canVoidImplant(
@@ -81,6 +111,32 @@ export function voidImplant(token: string, id: string, reason: string): Promise<
     body: { reason },
     token,
   });
+}
+
+/** `POST /implants/:id/milestones` — devuelve el implante con su línea de tiempo y su estado. */
+export function addImplantMilestone(
+  token: string,
+  id: string,
+  input: AddImplantMilestoneInput,
+): Promise<PatientImplant> {
+  return apiFetch<PatientImplant>(`/implants/${encodeURIComponent(id)}/milestones`, {
+    method: 'POST',
+    body: input,
+    token,
+  });
+}
+
+/** `POST /implants/:id/milestones/:milestoneId/void` — motivo obligatorio; el estado se recalcula. */
+export function voidImplantMilestone(
+  token: string,
+  id: string,
+  milestoneId: string,
+  reason: string,
+): Promise<PatientImplant> {
+  return apiFetch<PatientImplant>(
+    `/implants/${encodeURIComponent(id)}/milestones/${encodeURIComponent(milestoneId)}/void`,
+    { method: 'POST', body: { reason }, token },
+  );
 }
 
 /** `GET /patients/:id/implant-card?date=` — la tarjeta de la intervención de ese día. */

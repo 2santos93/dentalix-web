@@ -6,9 +6,12 @@ import {
   getImplantCatalog,
   IMPLANT_KIND_LABELS,
   IMPLANT_KINDS,
+  IMPLANT_LOADING_LABELS,
+  IMPLANT_LOADING_PROTOCOLS,
   registerImplant,
   type ImplantCatalogEntry,
   type ImplantKind,
+  type ImplantLoadingProtocol,
   type PatientImplant,
 } from '@/lib/implants/implants-api';
 import { FormModal } from '@/components/shared/form-modal';
@@ -34,6 +37,10 @@ const copy = {
   udi: 'UDI (opcional)',
   diameter: 'Diámetro (mm)',
   length: 'Longitud (mm)',
+  torque: 'Torque de inserción (Ncm, opcional)',
+  protocol: 'Carga prevista (opcional)',
+  protocolUnset: 'Sin indicar',
+  invalidTorque: 'El torque se escribe en Ncm, solo con números (por ejemplo 35).',
   sanitaryRegistration: 'Registro sanitario o certificación del producto',
   placedOn: 'Fecha de colocación',
   notes: 'Notas (opcional)',
@@ -57,7 +64,7 @@ interface RegisterImplantModalProps {
 }
 
 /** Vacío → `undefined`; texto que no es un número → `null` (no se envía). */
-function parseMm(text: string): number | undefined | null {
+function parseNumber(text: string): number | undefined | null {
   const normalized = text.trim().replace(',', '.');
   if (normalized === '') return undefined;
   const value = Number(normalized);
@@ -93,6 +100,8 @@ export function RegisterImplantModal({
   const [udi, setUdi] = useState('');
   const [diameter, setDiameter] = useState('');
   const [length, setLength] = useState('');
+  const [torque, setTorque] = useState('');
+  const [protocol, setProtocol] = useState<ImplantLoadingProtocol | ''>('');
   const [sanitaryRegistration, setSanitaryRegistration] = useState('');
   // DX-354b (E9): «hoy» es el de la sede de la pantalla, no el del navegador. `null` = sin tocar: se muestra y se envía el de la sede.
   const zone = useSedeTimeZone(token);
@@ -137,10 +146,17 @@ export function RegisterImplantModal({
     }
     // Una medida mal escrita no se descarta en silencio: es la ficha del
     // implante que se busca cuando el fabricante retira un lote.
-    const diameterMm = parseMm(diameter);
-    const lengthMm = parseMm(length);
+    const diameterMm = parseNumber(diameter);
+    const lengthMm = parseNumber(length);
     if (diameterMm === null || lengthMm === null) {
       setError(copy.invalidSize);
+      return;
+    }
+    // El torque y la carga son del implante: en un pilar o un injerto no se piden ni se envían.
+    const isImplant = kind === 'IMPLANT';
+    const insertionTorqueNcm = isImplant ? parseNumber(torque) : undefined;
+    if (insertionTorqueNcm === null) {
+      setError(copy.invalidTorque);
       return;
     }
     setSubmitting(true);
@@ -156,6 +172,8 @@ export function RegisterImplantModal({
         udi: textOrUndefined(udi),
         diameterMm,
         lengthMm,
+        insertionTorqueNcm,
+        loadingProtocol: isImplant && protocol !== '' ? protocol : undefined,
         sanitaryRegistration: textOrUndefined(sanitaryRegistration),
         notes: textOrUndefined(notes),
         placedOn,
@@ -284,6 +302,34 @@ export function RegisterImplantModal({
             className="t-data"
           />
         </FormField>
+        {kind === 'IMPLANT' ? (
+          <>
+            <FormField htmlFor={id('torque')} label={copy.torque}>
+              <Input
+                id={id('torque')}
+                inputMode="decimal"
+                autoComplete="off"
+                value={torque}
+                onChange={(e) => setTorque(e.target.value)}
+                className="t-data"
+              />
+            </FormField>
+            <FormField htmlFor={id('protocol')} label={copy.protocol}>
+              <NativeSelect
+                id={id('protocol')}
+                value={protocol}
+                onChange={(e) => setProtocol(e.target.value as ImplantLoadingProtocol | '')}
+              >
+                <option value="">{copy.protocolUnset}</option>
+                {IMPLANT_LOADING_PROTOCOLS.map((value) => (
+                  <option key={value} value={value}>
+                    {IMPLANT_LOADING_LABELS[value]}
+                  </option>
+                ))}
+              </NativeSelect>
+            </FormField>
+          </>
+        ) : null}
         <FormField htmlFor={id('sanitary')} label={copy.sanitaryRegistration}>
           <Input
             id={id('sanitary')}
