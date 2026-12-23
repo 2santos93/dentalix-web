@@ -18,6 +18,7 @@ const sede = (over: Partial<LocationRecallSettings> = {}): LocationRecallSetting
   locationName: 'Sede Chacao',
   hideDays: 7,
   maxAttempts: 3,
+  bookingGoalPercent: null,
   updatedAt: null,
   ...over,
 });
@@ -31,7 +32,7 @@ describe('Ajustes › Recall › Intentos de llamada (DX-465)', () => {
   it('una fila por sede con sus días y su tope; sin configurar, «Por defecto»', async () => {
     mockedList.mockResolvedValue([
       sede(),
-      sede({ locationId: 'l2', locationName: 'Sede Maracaibo', hideDays: 1, maxAttempts: 5, updatedAt: '2026-11-10T12:00:00Z' }),
+      sede({ locationId: 'l2', locationName: 'Sede Maracaibo', hideDays: 1, maxAttempts: 5, bookingGoalPercent: 70, updatedAt: '2026-11-10T12:00:00Z' }),
     ]);
     render(<RecallSettingsManager token="tok" />);
     const table = await screen.findByRole('table', { name: copy.tableLabel });
@@ -42,6 +43,8 @@ describe('Ajustes › Recall › Intentos de llamada (DX-465)', () => {
     expect(within(chacao).getByText(copy.isDefault)).toBeInTheDocument();
     expect(maracaibo).toHaveTextContent('1 día');
     expect(maracaibo).toHaveTextContent('5 intentos');
+    expect(chacao).toHaveTextContent('Sin meta');
+    expect(maracaibo).toHaveTextContent('70 %');
     expect(within(maracaibo).queryByText(copy.isDefault)).toBeNull();
   });
 
@@ -77,10 +80,39 @@ describe('Ajustes › Recall › Intentos de llamada (DX-465)', () => {
     await user.clear(max);
     await user.type(max, '1');
     await user.click(within(dialog).getByRole('button', { name: modalCopy.save }));
-    expect(mockedUpdate).toHaveBeenCalledWith('tok', 'l1', { hideDays: 10, maxAttempts: 1 });
+    expect(mockedUpdate).toHaveBeenCalledWith('tok', 'l1', { hideDays: 10, maxAttempts: 1, bookingGoalPercent: null });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(screen.getByRole('table', { name: copy.tableLabel })).toHaveTextContent('10 días');
     expect(screen.getByText(copy.saved('Sede Chacao'))).toBeInTheDocument();
+  });
+
+  it('la meta de reservados (DX-391): entero de 1 a 100; vacía, sin meta; el 400 de la API, junto al campo', async () => {
+    const user = userEvent.setup();
+    mockedList.mockResolvedValue([sede({ bookingGoalPercent: 70 })]);
+    mockedUpdate.mockRejectedValueOnce(new ApiError(400, modalCopy.goalError)).mockResolvedValue(sede());
+    render(<RecallSettingsManager token="tok" />);
+    await user.click(await screen.findByRole('button', { name: /Sede Chacao/ }));
+    const dialog = await screen.findByRole('dialog');
+    const goal = within(dialog).getByLabelText(modalCopy.goal);
+    const save = within(dialog).getByRole('button', { name: modalCopy.save });
+    expect(goal).toHaveValue('70');
+    for (const bad of ['0', '101', '70,5', 'mucho']) {
+      await user.clear(goal);
+      await user.type(goal, bad);
+      await user.click(save);
+      expect(within(dialog).getByText(modalCopy.goalError)).toBeInTheDocument();
+      expect(goal).toHaveFocus();
+    }
+    expect(mockedUpdate).not.toHaveBeenCalled();
+    await user.clear(goal);
+    await user.type(goal, '80');
+    await user.click(save);
+    expect(mockedUpdate).toHaveBeenLastCalledWith('tok', 'l1', { hideDays: 7, maxAttempts: 3, bookingGoalPercent: 80 });
+    await waitFor(() => expect(goal).toHaveAttribute('aria-invalid', 'true'));
+    await user.clear(goal);
+    await user.click(save);
+    expect(mockedUpdate).toHaveBeenLastCalledWith('tok', 'l1', { hideDays: 7, maxAttempts: 3, bookingGoalPercent: null });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
   it('un 400 de la API va junto a su campo', async () => {

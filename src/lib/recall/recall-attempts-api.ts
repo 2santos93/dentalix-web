@@ -25,6 +25,9 @@ export const RECALL_HIDE_DAYS_MIN = 1;
 export const RECALL_HIDE_DAYS_MAX = 90;
 export const RECALL_MAX_ATTEMPTS_MIN = 1;
 export const RECALL_MAX_ATTEMPTS_MAX = 10;
+/** DX-391: la meta de reservados del embudo, en % de los vencidos; `null` = sin meta. */
+export const RECALL_BOOKING_GOAL_MIN = 1;
+export const RECALL_BOOKING_GOAL_MAX = 100;
 /** Lo que trae una sede sin configurar. */
 export const RECALL_DEFAULT_HIDE_DAYS = 7;
 export const RECALL_DEFAULT_MAX_ATTEMPTS = 3;
@@ -59,7 +62,7 @@ export function listRecallSettings(token: string): Promise<LocationRecallSetting
   return apiFetch<LocationRecallSettings[]>('/recall-settings', { token });
 }
 
-/** `PUT /recall-settings/:locationId` (DX-465): reemplaza los dos valores de la sede. */
+/** `PUT /recall-settings/:locationId` (DX-465): reemplaza los valores de la sede; sin `bookingGoalPercent` conserva la meta (DX-391). */
 export function updateRecallSettings(
   token: string,
   locationId: string,

@@ -22,6 +22,7 @@ import { MyProductionSection } from './my-production-section';
 import { OnboardingCard } from './onboarding-card';
 import { PendingSection } from './pending-section';
 import { PeriodResultsSection } from './period-results-section';
+import { RecallFunnelSection } from './recall-funnel-section';
 import { TodaySection } from './today-section';
 
 export const dashboardCopy = {
@@ -191,6 +192,10 @@ export function DashboardView({ token }: DashboardViewProps) {
           )
         ) : null}
         {canSeeBlock('aging', role) ? <AgingSection token={token} scopeKey={scopeKey} fmt={fmt} /> : null}
+        {/* DX-391: el embudo de recall del mes, con la meta de la sede. */}
+        {canSeeBlock('recallFunnel', role) ? (
+          <RecallFunnelSection token={token} today={today} locationId={activeLocationId} fmt={fmt} />
+        ) : null}
         {canSeeBlock('myProduction', role) ? (
           <MyProductionSection token={token} timeZone={timeZone} scopeKey={scopeKey} fmt={fmt} />
         ) : null}

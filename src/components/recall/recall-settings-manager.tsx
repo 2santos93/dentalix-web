@@ -13,11 +13,13 @@ import { RecallSettingsModal } from './recall-settings-modal';
 export const recallSettingsManagerCopy = {
   title: 'Intentos de llamada',
   description:
-    'Por sede: cuántos días sale de la lista un paciente tras un intento y con cuántos intentos sin agendar pasa a «Intentos agotados».',
+    'Por sede: cuántos días sale de la lista un paciente tras un intento y con cuántos intentos sin agendar pasa a «Intentos agotados». También su meta de reservados para el embudo de recall.',
   tableLabel: 'Intentos de llamada por sede',
   colLocation: 'Sede',
   colHide: 'Ocultar tras un intento',
   colMax: 'Tope de intentos',
+  colGoal: 'Meta de reservados',
+  goal: (n: number | null) => (n === null ? 'Sin meta' : `${n} %`),
   days: (n: number) => (n === 1 ? '1 día' : `${n} días`),
   attempts: (n: number) => (n === 1 ? '1 intento' : `${n} intentos`),
   isDefault: 'Por defecto',
@@ -31,7 +33,7 @@ const copy = recallSettingsManagerCopy;
 
 /**
  * Ajustes › Recall › Intentos de llamada (DX-465): una fila por sede con sus
- * días de ocultación y su tope; la fila abre el modal. Patrón del seguimiento
+ * días de ocultación, su tope y su meta de reservados (DX-391); la fila abre el modal. Patrón del seguimiento
  * de presupuestos (DX-561). Solo ADMIN: la página ya lo comprueba.
  */
 export function RecallSettingsManager({ token }: { token: string }) {
@@ -90,6 +92,13 @@ export function RecallSettingsManager({ token }: { token: string }) {
       numeric: true,
       cell: (row) => copy.attempts(row.maxAttempts),
       mobileCell: (row) => `${copy.colMax}: ${row.maxAttempts}`,
+    },
+    {
+      id: 'goal',
+      header: copy.colGoal,
+      numeric: true,
+      cell: (row) => copy.goal(row.bookingGoalPercent),
+      mobileCell: (row) => `${copy.colGoal}: ${copy.goal(row.bookingGoalPercent)}`,
     },
   ];
 
