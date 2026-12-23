@@ -111,7 +111,10 @@ for (const viewport of [
     await expect(form.getByRole('textbox', { name: 'Precio' })).toHaveValue(String(NEW_PRICE));
     await form.getByRole('button', { name: 'Agregar ítem' }).click();
 
-    const planItem = dataListRows(dataList(panel, 'Ítems del plan de tratamiento')).filter({ hasText: editedName });
+    // Tabla por visita en escritorio, tarjetas en el teléfono: la fila es la que lleva la casilla del ítem.
+    const planItem = panel
+      .getByRole(viewport.width === 390 ? 'listitem' : 'row')
+      .filter({ has: page.getByRole('checkbox', { name: `Seleccionar el ítem del diente 11 · ${editedName}` }) });
     await expect(planItem).toBeVisible({ timeout: 10_000 });
     await expect(planItem).toContainText(figure(NEW_PRICE));
     const total = panel
