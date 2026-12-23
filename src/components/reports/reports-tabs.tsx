@@ -11,7 +11,7 @@ import { TabBar } from '@/components/ui/tabs';
  * «Enlaces del paciente» (DX-424: ADMIN) y «Presupuestos» (DX-558: ADMIN,
  * DENTIST, que ve los que elaboró, y FINANCIAL_REPORTS_VIEW) y «Previsión» (DX-567: los mismos, el
  * DENTIST con lo suyo) y «Captación» (DX-172: ADMIN y FINANCIAL_REPORTS_VIEW) y «Profesionales»,
- * «Inasistencias» (DX-304: como «Previsión») y «Cartera» (DX-304: ADMIN) y «Retención» (DX-260: como «Captación») y «Tiempos» (DX-275: ADMIN y DENTIST, con lo suyo) y «Satisfacción» (DX-171: ADMIN) y «Retratamientos» (DX-217: ADMIN) y «Recall» (DX-391: ADMIN). Las siguientes son una línea más en `REPORT_TABS` y su vista en la
+ * «Inasistencias» (DX-304: como «Previsión») y «Cartera» (DX-304: ADMIN) y «Retención» (DX-260: como «Captación») y «Tiempos» (DX-275: ADMIN y DENTIST, con lo suyo) y «Satisfacción» (DX-171: ADMIN) y «Retratamientos» (DX-217: ADMIN) y «Recall» (DX-391: ADMIN) y «Urgencias» (DX-471-bis: ADMIN). Las siguientes son una línea más en `REPORT_TABS` y su vista en la
  * página. Patrón ARIA de pestañas con activación manual, como la Caja: las
  * flechas mueven el foco y Enter/Espacio (o el clic) eligen.
  */
@@ -60,6 +60,8 @@ export const REPORT_TABS = [
   { key: 'retencion', label: 'Retención', roles: ['ADMIN'], permissions: ['FINANCIAL_REPORTS_VIEW'] },
   // DX-391: vencidos, contactados, reservados y atendidos del recall, con su meta; solo ADMIN (`GET /recall/funnel`).
   { key: 'recall', label: 'Recall', roles: ['ADMIN'] },
+  // DX-471-bis: atendidas con y sin cita, señales, plan en 30 días y huecos reservados; solo ADMIN (REPORT_ROLES).
+  { key: 'urgencias', label: 'Urgencias', roles: ['ADMIN'] },
   // DX-399: lo cobrado que aún no cubre ningún ítem; los roles de cobro (UNALLOCATED_PAYMENTS_ROLES).
   {
     key: 'sin-imputar',
