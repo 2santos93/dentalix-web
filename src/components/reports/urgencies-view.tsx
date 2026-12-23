@@ -82,12 +82,13 @@ export const urgenciesCopy = {
     released: 'Liberados',
     lost: 'Perdidos',
   },
+  // Espacio duro: la cifra no se separa de su nombre al partir la línea.
   mobileAttended: (n: number, text: string) => plural(n, text, 'atendida', 'atendidas'),
-  mobileWithout: (n: string) => `${n} sin cita`,
-  mobilePlan: (rate: string) => `Con plan ${rate}`,
-  mobileUsed: (n: string) => `Huecos usados ${n}`,
-  mobileReleased: (n: string) => `Liberados ${n}`,
-  mobileLost: (n: string) => `Perdidos ${n}`,
+  mobileWithout: (n: string) => `${n}\u00a0sin cita`,
+  mobilePlan: (rate: string) => `Con plan\u00a0${rate}`,
+  mobileUsed: (n: string) => `Huecos usados\u00a0${n}`,
+  mobileReleased: (n: string) => `Liberados\u00a0${n}`,
+  mobileLost: (n: string) => `Perdidos\u00a0${n}`,
   loadError: 'No pudimos cargar el informe de urgencias.',
   badRequest: 'El período no es válido. Elige otro mes.',
   forbiddenTitle: 'Tu rol no tiene acceso al informe de urgencias.',
@@ -393,7 +394,7 @@ export function UrgenciesView({ token }: { token: string }) {
       </p>
 
       <div className="grid min-w-0 grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-end">
-        <FormField htmlFor={`${baseId}-month`} label={copy.month} className="min-w-0 sm:w-48">
+        <FormField htmlFor={`${baseId}-month`} label={copy.month} className="col-span-2 sm:col-span-1 sm:w-48">
           <NativeSelect
             id={`${baseId}-month`}
             value={month ?? ''}
@@ -407,7 +408,7 @@ export function UrgenciesView({ token }: { token: string }) {
             ))}
           </NativeSelect>
         </FormField>
-        <FormField htmlFor={`${baseId}-location`} label={copy.location} className="min-w-0 sm:w-48">
+        <FormField htmlFor={`${baseId}-location`} label={copy.location} className="col-span-2 min-w-0 sm:col-span-1 sm:w-48">
           <NativeSelect
             id={`${baseId}-location`}
             value={locationId}

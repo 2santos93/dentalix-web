@@ -164,6 +164,54 @@ for (const width of [1440, 390] as const) {
   });
 }
 
+for (const width of [1440, 390] as const) {
+  test(`QA visual a ${width} px: huecos ya terminados y plazos cumplidos`, async ({ page }) => {
+    // La clínica de la corrida nace hoy y no tiene huecos pasados ni plazos de 30 días cumplidos: sobre la
+    // respuesta real se cambian esas cifras. Cómo se calculan lo prueban las pruebas de la API.
+    await page.route(/\/reports\/urgencies\?/, async (route) => {
+      const response = await route.fetch();
+      const body = (await response.json()) as { totals: object; byLocation: object[] };
+      const figures = {
+        attended: 128,
+        withoutAppointment: 85,
+        withAppointment: 43,
+        plan: { closed: 96, presented: 61, rate: 61 / 96, open: 32, openPresented: 14 },
+        slots: {
+          total: 160,
+          used: 117,
+          usedByOtherType: 12,
+          released: 31,
+          releasedFilled: 22,
+          lost: 12,
+          usedRate: 117 / 160,
+          releasedRate: 31 / 160,
+          lostRate: 12 / 160,
+          pending: 9,
+        },
+      };
+      Object.assign(body.totals, figures);
+      Object.assign(body.byLocation[0], figures);
+      await route.fulfill({ response, json: body });
+    });
+    await page.setViewportSize({ width, height: 900 });
+    await loginAs(page, origin, admin.email, password);
+    await page.goto(`${origin}/reportes?tab=urgencias`);
+    const used = page.getByTestId('urgencies-slots-used');
+    await expect(used).toContainText(/117 · 73\s?%/, { timeout: 30_000 });
+    await expect(page.getByTestId('urgencies-slots-lost')).toContainText('Pasaron vacíos sin liberarse');
+    await expect(page.getByTestId('urgencies-plan-rate')).toContainText('61 de 96 con los 30 días cumplidos');
+    const found = await axeInBothThemes(page, page.locator('main'));
+    for (const scheme of ['light', 'dark'] as const) {
+      expect(found[scheme], `axe (${scheme}) a ${width} px`).toEqual([]);
+    }
+    await expectNoHorizontalScroll(page);
+    await used.scrollIntoViewIfNeeded();
+    await shot(page, 'urgencies-report-slots', width);
+    await dataList(page, 'Urgencias por sede').scrollIntoViewIfNeeded();
+    await shot(page, 'urgencies-report-slots-by-location', width);
+  });
+}
+
 test('recepción no ve la pestaña', async ({ page }) => {
   await loginAs(page, origin, reception.email, password);
   await page.goto(`${origin}/reportes?tab=urgencias`);
