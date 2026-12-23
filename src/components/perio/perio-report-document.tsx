@@ -31,6 +31,9 @@ export const perioReportCopy = {
     treat: 'Hay zonas con bolsas profundas que necesitan tratamiento. Tu dentista te explicará los pasos.',
     none: 'En este examen no se registraron medidas suficientes para dar un resumen.',
   } satisfies Record<SextantStatus, string>,
+  // Con periodontitis diagnosticada, lo de arriba es el examen de hoy, no «estás sano».
+  todayHeading: 'Cómo están hoy tus encías',
+  healthyToday: 'En este examen no hay bolsas y casi no hay sangrado. Sigue con tu cuidado diario y tus revisiones.',
   diagnosisHeading: 'Tu diagnóstico',
   mapHeading: 'Tu boca por zonas',
   mapHint: 'Así se ve tu boca de frente: tu lado derecho queda a la izquierda del dibujo.',
@@ -124,6 +127,7 @@ export function PerioReportDocument({
   const now = sextantSummaries(exam, thresholds);
   const before = previous ? sextantSummaries(previous, thresholds) : null;
   const overall = overallStatus(now);
+  const periodontitis = diagnosis?.condition === 'PERIODONTITIS';
   const idx = exam.indices;
   const prevIdx = previous?.indices ?? null;
   const upper = now.slice(0, 3);
@@ -200,11 +204,11 @@ export function PerioReportDocument({
 
       <section aria-labelledby="perio-report-overall" className={cn('rounded-lg border-2 p-3 print:p-2', STATUS_STYLE[overall].box)}>
         <h2 id="perio-report-overall" className="t-label text-muted">
-          {copy.overallHeading}
+          {periodontitis ? copy.todayHeading : copy.overallHeading}
         </h2>
         <p className={cn('mt-1 flex items-start gap-2 text-base font-semibold', STATUS_STYLE[overall].text)}>
           {React.createElement(STATUS_STYLE[overall].Icon, { 'aria-hidden': true, className: 'mt-0.5 size-5 shrink-0' })}
-          <span>{copy.overall[overall]}</span>
+          <span>{periodontitis && overall === 'healthy' ? copy.healthyToday : copy.overall[overall]}</span>
         </p>
         {diagnosis ? (
           <div className="mt-2 border-t border-border pt-2 print:mt-1 print:pt-1">

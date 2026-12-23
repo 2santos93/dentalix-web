@@ -140,6 +140,9 @@ describe('PerioReportPrintView (DX-066)', () => {
     render(<PerioReportPrintView token="tok" patientId="p1" examId="e1" />);
     expect(await screen.findByRole('heading', { name: 'Tu diagnóstico' })).toBeInTheDocument();
     expect(screen.getByText(/y es moderada\. Avanza a un ritmo moderado\./)).toBeInTheDocument();
+    // El examen de hoy está bien, pero no se le dice que está sano.
+    expect(screen.queryByText(/Tus encías están sanas/)).not.toBeInTheDocument();
+    expect(screen.getByText(/En este examen no hay bolsas/)).toBeInTheDocument();
     expect(screen.getByText('(Periodontitis estadio II, localizada, grado B)')).toBeInTheDocument();
   });
 

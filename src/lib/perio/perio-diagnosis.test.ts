@@ -1,4 +1,4 @@
-import suggestions from './__fixtures__/perio-diagnosis-suggestions.json';
+import suggestions from '@/lib/test/perio-diagnosis-suggestions.json';
 import type { PerioDiagnosisSuggestion, PerioDiagnosisVersion } from './perio-diagnosis-api';
 import {
   CAUTION_TEXT,

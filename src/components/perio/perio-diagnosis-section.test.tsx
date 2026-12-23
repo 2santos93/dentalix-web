@@ -9,7 +9,7 @@ import {
   type PerioDiagnosisSuggestion,
   type PerioDiagnosisVersion,
 } from '@/lib/perio/perio-diagnosis-api';
-import suggestions from '@/lib/perio/__fixtures__/perio-diagnosis-suggestions.json';
+import suggestions from '@/lib/test/perio-diagnosis-suggestions.json';
 import { ApiError } from '@/lib/api/client';
 import { setupUser } from '@/lib/test/user';
 import { testStamp } from '@/lib/test/stamp';

@@ -4,7 +4,7 @@ import type { PerioDiagnosisSuggestion, PerioDiagnosisVersion } from './perio-di
 /**
  * Textos del diagnóstico periodontal (DX-573). El cálculo es de la API; aquí
  * solo se dice en palabras qué propone y por qué. Puro, para probarlo con las
- * mismas sugerencias que la API (`__fixtures__/perio-diagnosis-suggestions.json`).
+ * mismas sugerencias que la API (`src/lib/test/perio-diagnosis-suggestions.json`).
  */
 export type PerioStage = components['schemas']['PerioStage'];
 export type PerioGrade = components['schemas']['PerioGrade'];
