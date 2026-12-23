@@ -84,6 +84,12 @@ const RecallFunnelView = dynamic(
   { ssr: false, loading: () => <SectionSkeleton /> },
 );
 
+// DX-471-bis: «Urgencias», igual.
+const UrgenciesView = dynamic(
+  () => import('@/components/reports/urgencies-view').then((m) => m.UrgenciesView),
+  { ssr: false, loading: () => <SectionSkeleton /> },
+);
+
 // DX-275: «Tiempos», igual.
 const TimingView = dynamic(
   () => import('@/components/reports/timing-view').then((m) => m.TimingView),
@@ -177,6 +183,8 @@ function ReportesRoute() {
       <RetentionView token={accessToken} isAdmin={role === 'ADMIN'} />
     ) : tab === 'recall' ? (
       <RecallFunnelView token={accessToken} />
+    ) : tab === 'urgencias' ? (
+      <UrgenciesView token={accessToken} />
     ) : tab === 'satisfaccion' ? (
       <SatisfactionView token={accessToken} />
     ) : tab === 'retratamientos' ? (
