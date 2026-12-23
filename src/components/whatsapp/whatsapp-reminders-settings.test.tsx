@@ -16,6 +16,8 @@ jest.mock('../../lib/whatsapp/whatsapp-api', () => ({
   getWhatsappStats: jest.fn(),
   saveWhatsappChannel: jest.fn(),
 }));
+// El asistente (DX-575) tiene su propia prueba.
+jest.mock('./whatsapp-assistant-settings', () => ({ WhatsappAssistantSettingsSection: () => null }));
 jest.mock('../../lib/locations/use-sede-format', () => ({ useSedeFormat: () => ({ status: 'loading' }) }));
 
 const empty: WhatsappChannel = {
