@@ -120,6 +120,7 @@ function savedSplit(): SplitPayment {
     tenantId: 't-1',
     treatmentPlanId: 'plan-ves',
     openingBalanceId: null,
+    productSaleId: null,
     patientId: 'pat-1',
     amount,
     currency,

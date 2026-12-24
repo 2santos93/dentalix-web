@@ -81,6 +81,8 @@ const copy = {
     change ? `Recibido ${tendered} · vuelto ${change}` : `Recibido ${tendered}`,
   paymentsLabel: 'Tabla de cobros del turno',
   colDate: 'Fecha',
+  // DX-579: una venta de productos puede no tener paciente.
+  noPatient: 'Venta sin paciente',
   colPatient: 'Paciente',
   colReceipt: 'Recibo',
   colMethod: 'Método',
@@ -425,7 +427,7 @@ export function CashSessionReport({ session, linkSessions = true, titleAs: Title
                       <TableCell className="tabular-nums">
                         {txt.civilDate(p.paidOn)}
                       </TableCell>
-                      <TableCell>{p.patient.fullName}</TableCell>
+                      <TableCell>{p.patient?.fullName ?? copy.noPatient}</TableCell>
                       <TableCell className="tabular-nums">
                         {p.receiptNumber ?? '—'}
                       </TableCell>
@@ -466,7 +468,7 @@ export function CashSessionReport({ session, linkSessions = true, titleAs: Title
                 <li key={p.id} className="cash-report-row flex flex-col gap-1 py-2">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <span className="font-medium">
-                      {p.patient.fullName}
+                      {p.patient?.fullName ?? copy.noPatient}
                       {p.receiptNumber ? <span className="ml-2 text-xs text-muted tabular-nums">{p.receiptNumber}</span> : null}
                     </span>
                     {p.amount === null ? (
@@ -785,7 +787,7 @@ function AdjustmentList({
               )}
             </div>
             <p className="text-xs text-muted">
-              {a.payment ? `${a.payment.patient.fullName}${a.payment.receiptNumber ? ` · ${a.payment.receiptNumber}` : ''} · ` : ''}
+              {a.payment ? `${a.payment.patient?.fullName ?? copy.noPatient}${a.payment.receiptNumber ? ` · ${a.payment.receiptNumber}` : ''} · ` : ''}
               {a.expensePayment ? `${outflowSubject(a.expensePayment)} · ` : ''}
               {a.reason ? `${a.reason} · ` : ''}
               {a.createdBy.fullName ?? '—'} · {txt.dateTime(a.createdAt)}

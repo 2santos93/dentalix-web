@@ -34,6 +34,12 @@ export const itemFormCopy = {
   tracksLotsLabel: 'Controla lotes y caducidad',
   tracksLotsDescription: 'Cada entrada pide número de lote y fecha de caducidad; las salidas descuentan primero el lote que caduca antes.',
   tracksLotsLocked: 'Solo se puede cambiar con el stock a 0.',
+  sellableLabel: 'Se vende en el mostrador',
+  sellableDescription: 'Aparece en «Vender producto» de la Caja y de la ficha. Un lector de códigos de barras lo encuentra por su SKU.',
+  salePriceLabel: 'Precio de venta por unidad',
+  saleNoCurrency: 'Elige la moneda del catálogo en Ajustes para poder poner precio.',
+  salePriceOtherCurrency: (price: string, currency: string) => `El precio actual es ${price}. Si lo cambias, quedará en ${currency}.`,
+  salePriceMissing: 'Para venderlo, indica su precio de venta.',
   notesLabel: 'Notas',
   maxBelowMin: 'El stock máximo no puede ser menor que el stock mínimo.',
   invalidNumber: 'Escribe un número de 0 o más.',
@@ -49,6 +55,8 @@ export interface ItemDraft {
   supplierId: string;
   unitCost: string;
   tracksLots: boolean;
+  sellable: boolean;
+  salePrice: string;
   notes: string;
 }
 
@@ -63,6 +71,8 @@ export function itemDraftFrom(item?: InventoryItem | null): ItemDraft {
       supplierId: '',
       unitCost: '',
       tracksLots: false,
+      sellable: false,
+      salePrice: '',
       notes: '',
     };
   }
@@ -75,6 +85,8 @@ export function itemDraftFrom(item?: InventoryItem | null): ItemDraft {
     supplierId: item.supplierId ?? '',
     unitCost: item.unitCost === undefined || item.unitCost === null ? '' : moneyInputText(item.unitCost),
     tracksLots: item.tracksLots,
+    sellable: item.sellable,
+    salePrice: item.salePrice === null ? '' : moneyInputText(item.salePrice),
     notes: item.notes ?? '',
   };
 }
@@ -84,6 +96,8 @@ type Built<T> = { ok: true; payload: T } | { ok: false; error: string };
 interface BuildOptions {
   canSeeCost: boolean;
   currency: string | null;
+  /** DX-579: la moneda del catálogo, la del precio de venta. */
+  saleCurrency: string | null;
 }
 
 /** Lee los campos numéricos y el coste; el error, con el texto de la API cuando lo hay. */
@@ -102,7 +116,17 @@ function readCommon(draft: ItemDraft, options: BuildOptions) {
     if (!parsed.ok) return { ok: false as const, error: parsed.message };
     unitCost = parsed.value;
   }
-  return { ok: true as const, minStock, maxStock, unitCost };
+  // DX-579: el precio lo pone la administración, como el coste.
+  let salePrice: number | null = null;
+  if (options.canSeeCost && draft.sellable) {
+    if (!options.saleCurrency) return { ok: false as const, error: copy.saleNoCurrency };
+    if (draft.salePrice.trim() === '') return { ok: false as const, error: copy.salePriceMissing };
+    const parsed = parseMoneyInput(draft.salePrice, options.saleCurrency);
+    if (!parsed.ok) return { ok: false as const, error: parsed.message };
+    if (parsed.value <= 0) return { ok: false as const, error: copy.salePriceMissing };
+    salePrice = parsed.value;
+  }
+  return { ok: true as const, minStock, maxStock, unitCost, salePrice };
 }
 
 /** Cuerpo del alta: lo vacío no viaja; el coste, solo si la sesión es ADMIN. */
@@ -123,6 +147,7 @@ export function buildCreateItemPayload(draft: ItemDraft, options: BuildOptions):
       ...(common.maxStock !== null ? { maxStock: common.maxStock } : {}),
       ...(draft.supplierId ? { supplierId: draft.supplierId } : {}),
       ...(options.canSeeCost && common.unitCost !== null ? { unitCost: common.unitCost } : {}),
+      ...(common.salePrice !== null ? { sellable: true, salePrice: common.salePrice } : {}),
     },
   };
 }
@@ -150,7 +175,17 @@ export function buildUpdateItemPayload(
   };
   if (options.canSeeCost && options.currency) payload.unitCost = common.unitCost;
   if (draft.tracksLots !== item.tracksLots) payload.tracksLots = draft.tracksLots;
+  // DX-579: solo lo que cambia: reenviar el precio lo pasaría a la moneda de hoy.
+  if (options.canSeeCost && draft.sellable !== item.sellable) payload.sellable = draft.sellable;
+  if (common.salePrice !== null && common.salePrice !== item.salePrice) payload.salePrice = common.salePrice;
   return { ok: true, payload };
+}
+
+/** DX-579: el precio guardado de un artículo, con su moneda. */
+export function savedSalePrice(item: InventoryItem | null | undefined): { amount: number; currency: string } | null {
+  return item?.salePrice != null && item.salePriceCurrency
+    ? { amount: item.salePrice, currency: item.salePriceCurrency }
+    : null;
 }
 
 interface ItemFormFieldsProps {
@@ -160,6 +195,10 @@ interface ItemFormFieldsProps {
   suppliers: SuppliersState;
   canSeeCost: boolean;
   currency: string | null;
+  /** DX-579: la moneda del catálogo; `undefined` mientras carga. */
+  saleCurrency: string | null | undefined;
+  /** DX-579: en la edición, el precio guardado (puede estar en otra moneda). */
+  savedPrice?: { amount: number; currency: string } | null;
   money: (amount: number, currency: string) => string;
   /** En la edición: el stock actual (cambiar «controla lotes» exige 0). */
   currentStock?: number;
@@ -173,6 +212,8 @@ export function ItemFormFields({
   suppliers,
   canSeeCost,
   currency,
+  saleCurrency,
+  savedPrice = null,
   money,
   currentStock,
 }: ItemFormFieldsProps) {
@@ -275,6 +316,40 @@ export function ItemFormFields({
         disabled={tracksLotsLocked}
         onChange={(e) => set('tracksLots', e.target.checked)}
       />
+
+      {canSeeCost ? (
+        <>
+          <Switch
+            id={id('sellable')}
+            label={copy.sellableLabel}
+            description={saleCurrency === null ? copy.saleNoCurrency : copy.sellableDescription}
+            checked={draft.sellable}
+            disabled={!saleCurrency && !draft.sellable}
+            onChange={(e) => set('sellable', e.target.checked)}
+          />
+          {draft.sellable ? (
+            <FormField
+              htmlFor={id('sale-price')}
+              label={saleCurrency ? `${copy.salePriceLabel} (${saleCurrency})` : copy.salePriceLabel}
+              hint={
+                savedPrice && saleCurrency && savedPrice.currency !== saleCurrency
+                  ? copy.salePriceOtherCurrency(money(savedPrice.amount, savedPrice.currency), saleCurrency)
+                  : undefined
+              }
+            >
+              <MoneyInput
+                id={id('sale-price')}
+                value={draft.salePrice}
+                onValueChange={(text) => set('salePrice', text)}
+                currency={saleCurrency ?? ''}
+                requirePositive
+                disabled={!saleCurrency}
+                money={money}
+              />
+            </FormField>
+          ) : null}
+        </>
+      ) : null}
 
       <FormField htmlFor={id('notes')} label={copy.notesLabel}>
         <Textarea id={id('notes')} rows={3} autoGrow value={draft.notes} onChange={(e) => set('notes', e.target.value)} />

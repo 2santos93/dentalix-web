@@ -549,6 +549,7 @@ describe('cobrar desde el estado de cuenta (DX-067)', () => {
       splitLine: null,
       treatmentPlanId: 'plan-1',
       openingBalanceId: null,
+      productSaleId: null,
       patientId: 'pat-1',
       amount: 50000,
       currency: 'VES',

@@ -79,6 +79,7 @@ function saved(cashChange: unknown) {
     tenantId: 't-1',
     treatmentPlanId: 'plan-usd',
     openingBalanceId: null,
+    productSaleId: null,
     patientId: 'pat-1',
     amount: 45,
     currency: 'USD',

@@ -61,6 +61,7 @@ export const cashChangeCopy = {
     `Quedan ${remainder} sin devolver. Completa el vuelto o súmalos al abono: si superan lo pendiente, quedan como saldo a favor del paciente.`,
   confirmRemainder: (remainder: string) => `Sumar ${remainder} al abono`,
   confirmMissing: 'Confirma que la diferencia se suma al abono, o completa el vuelto.',
+  remainderNotAllowed: 'Falta vuelto por devolver: completa el importe.',
   remainderWithAdjustments:
     'Este medio tiene ajustes sobre el importe: devuelve el vuelto completo o cambia el importe del abono.',
   recorded: (tendered: string, change: string) => ` Recibido ${tendered} · vuelto ${change}.`,
@@ -270,6 +271,8 @@ export function cashChangeBody(
   money: (amount: number, currency: string) => string,
   currency: string,
   idPrefix: string,
+  /** DX-579: `false` en una venta: no hay abono al que sumar la diferencia. */
+  allowCredit = true,
 ): { body: CashChangeBody } | { focus: string } {
   if (!cash.tendered.trim()) return { body: {} };
   const parsed = parseMoneyInput(cash.tendered, currency);
@@ -322,6 +325,10 @@ export function cashChangeBody(
       cash.setConfirmError(copy.remainderWithAdjustments);
       return { focus: `${idPrefix}-tendered` };
     }
+    if (!allowCredit) {
+      cash.setConfirmError(copy.remainderNotAllowed);
+      return { focus: `${idPrefix}-change-1-amount` };
+    }
     if (!cash.confirmRemainder) {
       cash.setConfirmError(copy.confirmMissing);
       return { focus: `${idPrefix}-confirm-remainder` };
@@ -351,9 +358,12 @@ export function CashChangeFields({
   money,
   disabled,
   idPrefix,
+  allowCredit = true,
 }: {
   cash: CashChangeState;
   computed: CashChangeComputed;
+  /** DX-579: `false` en una venta: no ofrece sumar la diferencia al abono. */
+  allowCredit?: boolean;
   /** Los medios activos de la clínica (por los que se puede dar el vuelto). */
   methods: readonly ClinicPaymentMethod[];
   currency: string;
@@ -453,7 +463,7 @@ export function CashChangeFields({
         </fieldset>
       ) : null}
 
-      {remainder > 0 && !computed.hasAdjustments ? (
+      {remainder > 0 && !computed.hasAdjustments && allowCredit ? (
         // `group`, no `status`: lleva una casilla y su error ya se anuncia solo.
         <Callout tone="warning" role="group">
           <div className="flex flex-col gap-2">

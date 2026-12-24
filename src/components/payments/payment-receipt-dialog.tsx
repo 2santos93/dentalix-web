@@ -200,10 +200,13 @@ function ReceiptBody({
             {paymentProofViewerCopy.action}
           </Button>
         ) : null}
-        <Button type="button" variant="secondary" onClick={() => void send()} disabled={sending}>
-          <Mail aria-hidden />
-          {sending ? copy.sending : copy.send}
-        </Button>
+        {/* DX-579: una venta sin paciente no tiene a quién enviarlo. */}
+        {receipt.snapshot.patient ? (
+          <Button type="button" variant="secondary" onClick={() => void send()} disabled={sending}>
+            <Mail aria-hidden />
+            {sending ? copy.sending : copy.send}
+          </Button>
+        ) : null}
         <Button asChild variant="secondary">
           <ExternalLink href={receiptPrintHref(paymentId, '80mm')}>
             <Printer aria-hidden />

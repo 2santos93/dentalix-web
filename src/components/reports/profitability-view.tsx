@@ -25,6 +25,7 @@ import {
   type ProfitabilityFilters,
   type ProfitabilityReport,
   type ProfitabilityRow,
+  type ProfitabilitySide,
 } from '@/lib/reports/profitability-api';
 import { SedeConfigError } from '@/components/locations/sede-config-error';
 import { notifyError } from '@/components/errors/notify';
@@ -149,7 +150,7 @@ function CurrencySection({
     { key: 'total', row: report.total, total: true },
   ];
   const nameOf = (r: SummaryRow) => (r.row.isActive ? r.row.name : `${r.row.name} ${c.inactive}`);
-  const open = (r: SummaryRow, side: 'INCOME' | 'EXPENSE', title: string, category?: string) =>
+  const open = (r: SummaryRow, side: ProfitabilitySide, title: string, category?: string) =>
     onOpen({
       figure: {
         side,
@@ -172,6 +173,23 @@ function CurrencySection({
         strong={r.total}
         label={c.drill(def.incomeLabel.toLowerCase(), r.row.name, currency)}
         onOpen={() => open(r, 'INCOME', def.incomeLabel)}
+      />
+    );
+  };
+  // DX-579: la venta de productos, aparte; sin ventas en la moneda no hay columna.
+  const sellsProducts = rows.some((r) => (currencyOf(r.row, currency)?.productsCount ?? 0) > 0);
+  const products = (r: SummaryRow) => {
+    const m = currencyOf(r.row, currency);
+    if (!m) return <span className="text-muted">{c.noValue}</span>;
+    return (
+      <Figure
+        amount={m.products}
+        count={m.productsCount}
+        currency={currency}
+        fmt={fmt}
+        strong={r.total}
+        label={c.drill(def.productsLabel.toLowerCase(), r.row.name, currency)}
+        onOpen={() => open(r, 'PRODUCTS', def.productsLabel)}
       />
     );
   };
@@ -219,6 +237,18 @@ function CurrencySection({
       cell: income,
       mobileCell: (r) => (currencyOf(r.row, currency) ? c.mobileIncome(def.incomeLabel, income(r)) : null),
     },
+    ...(sellsProducts
+      ? [
+          {
+            id: 'products',
+            header: def.productsLabel,
+            numeric: true,
+            cell: products,
+            mobileCell: (r: SummaryRow) =>
+              currencyOf(r.row, currency) ? c.mobileIncome(def.productsLabel, products(r)) : null,
+          },
+        ]
+      : []),
     {
       id: 'expenses',
       header: def.expensesLabel,
@@ -317,9 +347,9 @@ function CurrencySection({
 
 /**
  * «Rentabilidad por sede» (DX-410), pestaña de Reportes para la
- * administración: ingresos − gastos de cada sede y del grupo en la base que
- * se elija («Caja»: cobrado − gastos pagados, por fecha de pago; «Devengo»:
- * producción realizada − gastos por fecha de factura, pagados o no). La
+ * administración: ingresos (y productos, aparte) − gastos de cada sede y del grupo en la
+ * base que se elija («Caja»: lo cobrado y lo pagado, por fecha de pago; «Devengo»:
+ * producción realizada y gastos por fecha de factura, pagados o no). La
  * definición la manda la API (cabecera y «Cómo se calcula»), la misma que usa
  * el CSV. Una sección por moneda, nunca convertidas; los gastos por categoría
  * y cada importe abre las filas que lo forman. Base, período y sede viven en

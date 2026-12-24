@@ -3,7 +3,7 @@ import * as React from 'react';
 import { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { notifySuccess } from '@/components/errors/notify';
-import { CalendarClock, ChevronDown, FileText, HandCoins, Link2, Lock, Printer, ReceiptText, Wallet } from 'lucide-react';
+import { CalendarClock, ChevronDown, FileText, HandCoins, Link2, Lock, Printer, ReceiptText, ShoppingBag, Wallet } from 'lucide-react';
 import { ApiError } from '@/lib/api/client';
 import {
   accountStatementPrintHref,
@@ -88,12 +88,19 @@ const SendPaymentLinkModal = dynamic(
   { ssr: false },
 );
 
+// DX-579: la venta de productos, igual.
+const SellProductsModal = dynamic(
+  () => import('@/components/product-sales/sell-products-modal').then((m) => m.SellProductsModal),
+  { ssr: false },
+);
+
 // Copy como constantes (i18n-ready), igual que el resto de vistas.
 const copy = {
   title: 'Estado de cuenta',
   description:
     'Lo presupuestado, lo abonado y lo que falta, por moneda. De toda la historia del paciente, en todas las sedes.',
   print: 'Imprimir',
+  sellProduct: 'Vender producto',
   // DX-203: un menor o un paciente sin email.
   addressee: (name: string) => `Sale a nombre de su responsable: ${name}.`,
   recordPayment: 'Registrar abono',
@@ -204,6 +211,8 @@ export function AccountStatementView({ token, patientId, onChanged }: AccountSta
   const [linkModal, setLinkModal] = useState<{ open: boolean; key: number; initial: { key: string; amount: number } | null }>(
     { open: false, key: 0, initial: null },
   );
+  // DX-579: `key` por apertura: cada venta empieza vacía y con clave nueva.
+  const [selling, setSelling] = useState({ open: false, key: 0 });
   const statementClock = readyClock(useSedeClock(token));
   // DX-401: recibo resumen de un periodo (mismos roles que cobrar).
   const [summaryOpen, setSummaryOpen] = useState(false);
@@ -355,6 +364,16 @@ export function AccountStatementView({ token, patientId, onChanged }: AccountSta
                   type="button"
                   variant="secondary"
                   className="w-full max-sm:min-h-11 sm:w-auto"
+                  disabled={!data}
+                  onClick={() => setSelling((s) => ({ open: true, key: s.key + 1 }))}
+                >
+                  <ShoppingBag aria-hidden />
+                  {copy.sellProduct}
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="w-full max-sm:min-h-11 sm:w-auto"
                   onClick={() => setSummaryOpen(true)}
                 >
                   <ReceiptText aria-hidden />
@@ -446,6 +465,19 @@ export function AccountStatementView({ token, patientId, onChanged }: AccountSta
             patientId={patientId}
             onCreated={charged}
           />
+          {data && selling.key > 0 ? (
+            <SellProductsModal
+              key={`sale-${selling.key}`}
+              open={selling.open}
+              onOpenChange={(open) => setSelling((s) => ({ ...s, open }))}
+              token={token}
+              patient={{ id: patientId, fullName: `${data.patient.firstName} ${data.patient.lastName}`.trim() }}
+              onSold={(paymentId) => {
+                setSelling((s) => ({ ...s, open: false }));
+                setReceiptPaymentId(paymentId);
+              }}
+            />
+          ) : null}
           {linkModal.key > 0 ? (
             <SendPaymentLinkModal
               key={linkModal.key}

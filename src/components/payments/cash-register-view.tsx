@@ -2,7 +2,8 @@
 import * as React from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Building2, Lock } from 'lucide-react';
+import dynamic from 'next/dynamic';
+import { Building2, Lock, ShoppingBag } from 'lucide-react';
 import { ApiError } from '@/lib/api/client';
 import { apiErrorMessage } from '@/lib/api/error-message';
 import {
@@ -62,6 +63,12 @@ import { canManagePayments, canRegisterPayments, useEffectivePermissions } from 
 import { cn } from '@/lib/utils';
 import { rateUsedLabel } from '@/lib/payments/payment-rate';
 
+// DX-579: la venta se carga al abrirla.
+const SellProductsModal = dynamic(
+  () => import('@/components/product-sales/sell-products-modal').then((m) => m.SellProductsModal),
+  { ssr: false },
+);
+
 // Copy como constantes (i18n-ready), igual que el resto de vistas.
 const copy = {
   title: 'Caja',
@@ -120,6 +127,10 @@ const copy = {
   colLocation: 'Sede',
   colAmount: 'Monto',
   colActions: 'Acciones',
+  // DX-579: la venta de productos puede no tener paciente.
+  noPatient: 'Sin paciente',
+  productsLabel: (products: string) => `Productos · ${products}`,
+  sellProduct: 'Vender producto',
   voidAction: 'Anular',
   receiptAction: 'Recibo',
   // El «⋯» de cada fila: «Acciones de abono de Ana Gómez».
@@ -231,6 +242,8 @@ export function CashRegisterView({ token, tabs }: CashRegisterViewProps) {
   });
   const [medium, setMedium] = useState<MediumFilter>(ALL_MEDIUMS);
   const [invoice, setInvoice] = useState<InvoiceFilter>('ALL');
+  // DX-579: `key` por apertura: cada venta empieza vacía y con clave nueva.
+  const [selling, setSelling] = useState({ open: false, key: 0 });
   const [invoiceTarget, setInvoiceTarget] = useState<ExternalInvoiceTarget | null>(null);
   // DX-395: todos los medios de la clínica, también los desactivados (sus
   // abonos anteriores siguen en la caja).
@@ -389,14 +402,17 @@ export function CashRegisterView({ token, tabs }: CashRegisterViewProps) {
       id: 'patient',
       header: copy.colPatient,
       mobile: 'primary',
-      cell: (payment) => (
-        <Link
-          href={`/patients/${payment.patient.id}`}
-          className="relative z-10 font-medium text-ink underline-offset-4 hover:text-primary-text hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-text"
-        >
-          {payment.patient.fullName}
-        </Link>
-      ),
+      cell: (payment) =>
+        payment.patient ? (
+          <Link
+            href={`/patients/${payment.patient.id}`}
+            className="relative z-10 font-medium text-ink underline-offset-4 hover:text-primary-text hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-text"
+          >
+            {payment.patient.fullName}
+          </Link>
+        ) : (
+          <span className="text-muted">{copy.noPatient}</span>
+        ),
     },
     {
       id: 'target',
@@ -491,6 +507,14 @@ export function CashRegisterView({ token, tabs }: CashRegisterViewProps) {
               restricted={getTokenAllowedLocationIds(token) !== null}
             />
           ) : null
+        }
+        actions={
+          canCharge ? (
+            <Button type="button" className="max-sm:min-h-11 max-sm:w-full" onClick={() => setSelling((n) => ({ open: true, key: n.key + 1 }))}>
+              <ShoppingBag aria-hidden />
+              {copy.sellProduct}
+            </Button>
+          ) : undefined
         }
       />
 
@@ -645,7 +669,7 @@ export function CashRegisterView({ token, tabs }: CashRegisterViewProps) {
                 rows={items}
                 columns={columns}
                 getRowKey={(payment) => payment.id}
-                getRowLabel={(payment) => copy.rowLabel(payment.patient.fullName)}
+                getRowLabel={(payment) => copy.rowLabel(patientName(payment))}
                 rowActions={(payment) => [
                   // DX-090: recibo y comprobante, quien cobra; la factura externa, los
                   // roles de cobro. Con solo FINANCIAL_REPORTS_VIEW la caja es de lectura.
@@ -661,7 +685,7 @@ export function CashRegisterView({ token, tabs }: CashRegisterViewProps) {
                             setInvoiceTarget({
                               paymentId: payment.id,
                               subject: copy.invoiceSubject(
-                                payment.patient.fullName,
+                                patientName(payment),
                                 payment.amount !== null && payment.currency !== null
                                   ? stamp.money(payment.amount, payment.currency, payment.location.id)
                                   : stamp.civilDate(payment.paidOn, payment.location.id),
@@ -688,7 +712,7 @@ export function CashRegisterView({ token, tabs }: CashRegisterViewProps) {
                               amount: payment.amount,
                               currency: payment.currency,
                               paidOn: payment.paidOn,
-                              patientName: payment.patient.fullName,
+                              patientName: patientName(payment),
                               splitLines: payment.splitLines,
                               fmt: stamp.fmtOf(payment.location.id),
                               periodLocked: payment.periodLocked,
@@ -714,6 +738,20 @@ export function CashRegisterView({ token, tabs }: CashRegisterViewProps) {
       </div>
 
       {proofViewer.dialog}
+
+      {selling.key > 0 ? (
+        <SellProductsModal
+          key={selling.key}
+          open={selling.open}
+          onOpenChange={(open) => setSelling((s) => ({ ...s, open }))}
+          token={token}
+          onSold={(paymentId) => {
+            setSelling((s) => ({ ...s, open: false }));
+            setReloadKey((k) => k + 1);
+            setReceiptPaymentId(paymentId);
+          }}
+        />
+      ) : null}
 
       <PaymentReceiptDialog
         token={token}
@@ -757,8 +795,16 @@ export function CashRegisterView({ token, tabs }: CashRegisterViewProps) {
   );
 }
 
-/** A qué fue el abono: un plan o un saldo migrado (QA D2). */
+/** El paciente del abono; una venta de mostrador puede no tenerlo (DX-579). */
+function patientName(payment: CashPayment): string {
+  return payment.patient?.fullName ?? copy.noPatient;
+}
+
+/** A qué fue el abono: un plan, un saldo migrado (QA D2) o productos (DX-579). */
 function targetLabel(payment: CashPayment, stamp: SedeStamp): string {
+  if (payment.productSale) {
+    return copy.productsLabel(payment.productSale.lines.map((l) => `${l.quantity} × ${l.name}`).join(', '));
+  }
   return payment.treatmentPlan
     ? copy.planLabel(stamp.date(payment.treatmentPlan.createdAt, payment.location.id))
     : copy.openingLabel(payment.openingBalance?.concept ?? '');

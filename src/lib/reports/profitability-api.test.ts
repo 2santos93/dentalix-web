@@ -22,6 +22,8 @@ const money = (currency: string, categories: string[]) => ({
   currency,
   income: 0,
   incomeCount: 0,
+  products: 0,
+  productsCount: 0,
   expenses: 0,
   expenseCount: 0,
   net: 0,

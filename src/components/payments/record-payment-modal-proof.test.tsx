@@ -111,6 +111,7 @@ function saved() {
     tenantId: 't-1',
     treatmentPlanId: 'plan-eur',
     openingBalanceId: null,
+    productSaleId: null,
     patientId: 'pat-1',
     amount: 150000,
     currency: 'EUR',
