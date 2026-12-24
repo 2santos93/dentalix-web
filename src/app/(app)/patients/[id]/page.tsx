@@ -35,7 +35,6 @@ import { PatientResponsiblePartiesSection } from '@/components/patients/patient-
 import { MajorityReviewBanner } from '@/components/patients/majority-review-banner';
 import { canReviewMajority } from '@/lib/patients/majority-review-api';
 import { usePatientMemberships } from '@/lib/memberships/use-patient-memberships';
-import { PatientAgreementSection } from '@/components/patients/patient-agreement-section';
 import { PatientCoverageSection } from '@/components/patients/patient-coverage-section';
 import { canEditCommunication, withCommunication } from '@/lib/patients/communication-api';
 import { SectionError } from '@/components/errors/section-error';
@@ -52,6 +51,7 @@ import { canSeeAnamnesisInbox } from '@/lib/anamnesis/anamnesis-api';
 // DX-117 (FE-021): todo lo que no es la pestaña «Datos» llega en su propio
 // trozo de JS al abrir su pestaña (ver `patient-lazy-tabs`).
 import {
+  PatientAgreementSection,
   PatientMembershipSection,
   AccountStatementView,
   AnamnesisSendDialog,
