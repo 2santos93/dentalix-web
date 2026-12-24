@@ -180,6 +180,7 @@ function FeeItemLine({
   disabled?: boolean;
   onVoid?: (item: TreatmentPlanItem) => void;
 }) {
+  if (item.membershipFee) return <span className="t-caption text-muted">{copy.membershipFeeNote}</span>;
   if (!item.cancellationFeeAppointmentId) return null;
   return (
     <span className="flex flex-col items-start gap-1 t-caption text-muted">
@@ -370,8 +371,8 @@ export function ItemsTable({
     (value) =>
       formatListPrice(value, item.catalogCurrency, listPriceFormat);
   // SEC-050: el ítem de un cargo vigente no se quita, no cambia de estado ni
-  // entra en «Descuento %».
-  const isFee = (item: TreatmentPlanItem) => Boolean(item.cancellationFeeAppointmentId);
+  // entra en «Descuento %». DX-206: ni la cuota de un plan de la clínica.
+  const isFee = (item: TreatmentPlanItem) => Boolean(item.cancellationFeeAppointmentId) || item.membershipFee;
   // DX-217: ni el de un retratamiento sin cobro, que sigue a 0.
   const selectable = (item: TreatmentPlanItem) => !isFee(item) && !isWaivedRedo(item);
   const removable = (item: TreatmentPlanItem) => !locked && !closed && !isFee(item);

@@ -226,6 +226,7 @@ function repricePreview(overrides: Partial<AcceptanceRepricePreview['repricing']
     priceSource: 'CATALOG' as const,
     agreementId: null,
     agreementName: null,
+    membershipId: null,
   });
   return {
     repricing: {

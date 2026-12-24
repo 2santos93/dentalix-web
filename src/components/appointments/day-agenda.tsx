@@ -6,6 +6,7 @@ import { OnlineChip } from '@/components/appointments/online-chip';
 import { AppointmentTaskChip } from '@/components/tasks/appointment-task-flags';
 import { SeriesChip } from '@/components/appointments/series-chip';
 import { OverdueChip } from '@/components/collections/overdue-chip';
+import { MembershipChip } from '@/components/memberships/membership-chip';
 import { OrthoOverdueChip } from '@/components/ortho/ortho-overdue-chip';
 import { CoverageChip } from '@/components/patients/coverage-chip';
 import { MedicalAlertIndicator } from '@/components/clinical/medical-alert-indicator';
@@ -285,6 +286,7 @@ export function DayAgenda({
                       <ConfirmationBadge appointment={appointment} />
                       <OverdueChip balance={appointment.balance} fmt={clock.fmt} />
                       <OrthoOverdueChip flag={appointment.orthoBalance} />
+                      <MembershipChip flag={appointment.membership} />
                       <CoverageChip coverage={appointment.coverage} compact />
                       <AttendanceBadge counts={appointment.attendance} />
                       {/* DX-509: solo mientras es sobrecupo. */}
@@ -383,6 +385,7 @@ export function DayAgenda({
               <ConfirmationBadge appointment={appointment} className="mt-2" />
               <OverdueChip balance={appointment.balance} className="mt-2" fmt={clock.fmt} />
               <OrthoOverdueChip flag={appointment.orthoBalance} className="mt-2" />
+              <MembershipChip flag={appointment.membership} className="mt-2" />
               <CoverageChip coverage={appointment.coverage} compact className="mt-2" />
               <AttendanceBadge counts={appointment.attendance} className="mt-2" />
               <OverbookedChip overbooked={appointment.overbooked} status={appointment.status} className="mt-2" />

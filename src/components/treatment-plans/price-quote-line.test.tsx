@@ -101,4 +101,26 @@ describe('origen del precio (DX-105)', () => {
       expect(text).toBe('Convenio Seguros Sol · precio de lista oculto: moneda del catálogo desconocida');
     });
   });
+
+  describe('DX-206: plan de la clínica', () => {
+    it('el formulario nombra el plan y el precio de lista', () => {
+      const text = flat(
+        priceSourceText(
+          { source: 'MEMBERSHIP_PERCENT', agreementName: null, membershipName: 'Sonrisa al día', basePrice: 100, price: 90 },
+          usd,
+        ),
+      );
+      expect(text).toMatch(/· Sonrisa al día · precio de lista 100,00 USD$/);
+    });
+    it.each([
+      ['MEMBERSHIP_BENEFIT', 'Membresía Sonrisa al día · incluido · precio de lista 100,00 USD'],
+      ['MEMBERSHIP_PERCENT', 'Membresía Sonrisa al día · precio de lista 100,00 USD'],
+    ])('el ítem agregado con %s', (priceSource, expected) => {
+      const text = itemPriceOriginText(
+        { priceSource, agreementName: null, membershipName: 'Sonrisa al día', basePrice: 100, catalogPrice: 100 },
+        usd,
+      );
+      expect(flat(text)).toBe(expected);
+    });
+  });
 });

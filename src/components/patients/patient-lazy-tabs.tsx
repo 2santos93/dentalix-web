@@ -68,6 +68,12 @@ export const PatientAcquisitionSection = dynamic(
   { ssr: false },
 );
 
+// DX-206: «Plan de la clínica» de la pestaña Datos.
+export const PatientMembershipSection = dynamic(
+  () => import('@/components/memberships/patient-membership-section').then((m) => m.PatientMembershipSection),
+  { ssr: false, loading: () => <SectionSkeleton /> },
+);
+
 // Odontograma, periodontograma y plan de tratamiento.
 export const OdontogramTab = dynamic(
   () => import('@/components/odontogram/odontogram-tab').then((m) => m.OdontogramTab),

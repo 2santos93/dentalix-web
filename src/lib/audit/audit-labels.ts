@@ -190,6 +190,8 @@ export const AUDIT_RESOURCE_LABELS: Record<AuditResourceType, string> = {
   // DX-578: la API pública de la clínica.
   API_KEY: 'Clave de la API',
   WEBHOOK_ENDPOINT: 'Destino de avisos',
+  MEMBERSHIP_PLAN: 'Plan de la clínica',
+  PATIENT_MEMBERSHIP: 'Socio de un plan',
   // DX-053: pedir y descargar la exportación de los datos de la clínica.
   CLINIC_EXPORT: 'Exportación de datos',
   // DX-201: tareas internas (alta, edición, notas, cierre y reapertura).

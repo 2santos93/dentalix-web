@@ -31,6 +31,7 @@ import {
   type ScheduleBlockLike,
 } from '@/lib/appointments/schedule-blocks';
 import { OverdueChip } from '@/components/collections/overdue-chip';
+import { MembershipChip } from '@/components/memberships/membership-chip';
 import { OrthoOverdueChip } from '@/components/ortho/ortho-overdue-chip';
 import { CoverageMarker } from '@/components/patients/coverage-chip';
 import { MedicalAlertIndicator } from '@/components/clinical/medical-alert-indicator';
@@ -385,6 +386,8 @@ export function WeekTimeGrid({
                     <OverdueChip balance={a.balance} compact className="mt-0.5 px-1" fmt={clock.fmt} />{' '}
                     {/* DX-285: «Ortodoncia: saldo vencido» (sin importe). */}
                     <OrthoOverdueChip flag={a.orthoBalance} compact className="mt-0.5 px-1" />{' '}
+                    {/* DX-206: «Socio · al día / en mora». */}
+                    <MembershipChip flag={a.membership} compact className="mt-0.5 px-1" />{' '}
                     {/* DX-279: inasistencias y cancelaciones tardías (12 meses). */}
                     <AttendanceBadge counts={a.attendance} compact className="mt-0.5 px-1" />{' '}
                     {/* DX-509: solo mientras es sobrecupo. */}

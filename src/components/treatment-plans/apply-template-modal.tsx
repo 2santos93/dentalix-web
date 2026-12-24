@@ -44,6 +44,10 @@ export const applyTemplateCopy = {
   quantity: (n: number) => `× ${n}`,
   visit: (n: number, label: string | null) => (label ? `Visita ${n} · ${label}` : `Visita ${n}`),
   unitPrice: (amount: string) => `${amount} c/u`,
+  // DX-206: lo que sale gratis por el plan de la clínica del paciente.
+  included: (units: number, quantity: number, plan: string) =>
+    units === quantity ? `Incluido en ${plan}` : `${units} de ${quantity} ${units === 1 ? 'incluido' : 'incluidos'} en ${plan}`,
+  membership: (plan: string) => `Con ${plan}`,
   skipped: 'Desactivado en el catálogo, no se añadirá',
   priceMissing: 'Sin precio en la lista vigente',
   rateMissing: 'Falta la tasa de cambio de hoy para convertir su precio',
@@ -331,8 +335,15 @@ export function ApplyTemplateModal({ open, onOpenChange, token, plan, fmt, onApp
                       {line.lineTotal !== null && line.unitPrice !== null ? (
                         <div className="flex shrink-0 flex-col items-end text-right tabular-nums">
                           <span className="text-sm font-medium text-ink">{money(line.lineTotal)}</span>
-                          {line.quantity > 1 ? (
+                          {line.quantity > 1 && line.includedUnits < line.quantity ? (
                             <span className="text-xs text-muted">{copy.unitPrice(money(line.unitPrice))}</span>
+                          ) : null}
+                          {line.membershipName ? (
+                            <span className="text-xs text-muted">
+                              {line.includedUnits > 0
+                                ? copy.included(line.includedUnits, line.quantity, line.membershipName)
+                                : copy.membership(line.membershipName)}
+                            </span>
                           ) : null}
                         </div>
                       ) : null}

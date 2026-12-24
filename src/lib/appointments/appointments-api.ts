@@ -145,6 +145,8 @@ export interface Appointment {
    * clínica. Sin importe.
    */
   orthoBalance?: components['schemas']['OrthoBalanceFlagDto'];
+  /** DX-206: socio de un plan de la clínica; `null` si no lo es. */
+  membership?: components['schemas']['MembershipFlagDto'] | null;
   /**
    * DX-122: solo en la respuesta de crear o mover — avisos que no impidieron la
    * operación (p. ej. «La cita cae en un bloqueo que permite agendar…»).

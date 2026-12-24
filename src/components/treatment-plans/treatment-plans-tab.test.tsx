@@ -446,6 +446,8 @@ function quoteOf(catalogItemId: string, overrides: Partial<PriceQuote> = {}, cur
     source: 'CATALOG',
     agreementId: null,
     agreementName: null,
+    membershipId: null,
+    membershipName: null,
     allowDiscount: true,
     currency,
     // DX-513-bis: la referencia ya en la moneda del plan (a la par: la misma
@@ -1203,6 +1205,8 @@ describe('TreatmentPlansTab', () => {
         source: 'AGREEMENT_PRICE_LIST',
         agreementId: 'ag-1',
         agreementName: 'Seguros Sol',
+        membershipId: null,
+        membershipName: null,
         allowDiscount: true,
         currency: 'EUR',
         referenceCurrency: 'EUR',
@@ -1231,6 +1235,8 @@ describe('TreatmentPlansTab', () => {
         source: 'AGREEMENT_PRICE_LIST',
         agreementId: 'ag-1',
         agreementName: 'Seguros Sol',
+        membershipId: null,
+        membershipName: null,
         allowDiscount: true,
         currency: 'EUR',
         referenceCurrency: 'EUR',
@@ -1257,6 +1263,8 @@ describe('TreatmentPlansTab', () => {
         source: 'CATALOG',
         agreementId: null,
         agreementName: null,
+        membershipId: null,
+        membershipName: null,
         allowDiscount: true,
         currency: 'EUR',
         referenceCurrency: 'VES',
@@ -1287,6 +1295,8 @@ describe('TreatmentPlansTab', () => {
         source: 'CATALOG',
         agreementId: null,
         agreementName: null,
+        membershipId: null,
+        membershipName: null,
         allowDiscount: true,
         currency: 'EUR',
         referenceCurrency: null,
@@ -1622,6 +1632,26 @@ describe('TreatmentPlansTab', () => {
       await waitFor(() => expect(back).toHaveTextContent(`Resto del plan aceptado el ${day}`));
       await user.click(back);
       await waitFor(() => expect(select).toHaveValue('plan-1'));
+    });
+
+    it('DX-206: el plan de las cuotas de socio no se abre por defecto y, abierto, no deja presupuestar en él', async () => {
+      const user = userEvent.setup();
+      const fees = plan({ id: 'plan-fees', status: 'ACCEPTED', membershipFeesOf: 'Sonrisa al día' });
+      mockedListPlans.mockResolvedValue([fees, plan1]);
+      mockedGetPlan.mockImplementation((_t, id) =>
+        Promise.resolve(id === fees.id ? { ...plan1Detail, ...fees, items: [] } : plan1Detail),
+      );
+      render(<TreatmentPlansTab patientId="pat-1" token={tok} />);
+      const select = await screen.findByLabelText('Plan');
+      await waitFor(() => expect(select).toHaveValue('plan-1'));
+      expect(await screen.findByRole('form', { name: 'Agregar ítem' })).toBeInTheDocument();
+      expect(within(select).getAllByRole('option')[0].textContent).toMatch(/^Cuotas de Sonrisa al día · /);
+
+      await user.selectOptions(select, fees.id);
+      expect(await screen.findByText(/Aquí solo se cobran las cuotas de «Sonrisa al día»/)).toBeInTheDocument();
+      expect(screen.queryByRole('form', { name: 'Agregar ítem' })).not.toBeInTheDocument();
+      expect(screen.queryByLabelText('Estado del plan')).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: /Imprimir presupuesto/ })).not.toBeInTheDocument();
     });
 
     it('un plan sin partir no lleva chip ni enlace', async () => {

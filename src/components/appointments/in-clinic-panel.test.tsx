@@ -66,6 +66,7 @@ function item(overrides: Partial<InClinicItem> & { appointmentId: string }): InC
     waitedMinutes: 12,
     punctuality: 'ON_TIME',
     orthoBalance: { hasOverdue: false, overdueDays: null },
+    membership: null,
     medicalAlerts: {
       hasCriticalAlert: false,
       requiresPremedication: false,

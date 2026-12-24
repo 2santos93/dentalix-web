@@ -3683,6 +3683,136 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/membership-plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Planes de la clínica, con sus socios de hoy */
+        get: operations["MembershipPlansController_list"];
+        put?: never;
+        /** Crear un plan */
+        post: operations["MembershipPlansController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/membership-plans/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Guardar un plan
+         * @description Solo afecta a las altas nuevas: cada socio conserva las condiciones con las que entró.
+         */
+        put: operations["MembershipPlansController_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/{patientId}/memberships": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Altas del paciente, la más reciente primero */
+        get: operations["PatientMembershipsController_list"];
+        put?: never;
+        /**
+         * Dar de alta al paciente en un plan, desde hoy
+         * @description En la sede de escritura. Congela las condiciones del plan y crea la cuota de alta, si la hay, y la primera cuota: se cobran con el abono de siempre en `feePlanId`.
+         */
+        post: operations["PatientMembershipsController_enroll"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/{patientId}/memberships/{membershipId}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dar de baja, hoy o en una fecha
+         * @description Desde ese día no hay cuotas nuevas, prestaciones incluidas ni descuento. Las cuotas ya creadas se siguen debiendo. Antes de la permanencia mínima, solo ADMIN y con motivo.
+         */
+        post: operations["PatientMembershipsController_end"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/{patientId}/memberships/{membershipId}/charges/{chargeId}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Anular una cuota sin abonos, con motivo */
+        post: operations["PatientMembershipsController_voidCharge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/memberships": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Socios: activos, en mora, altas, bajas e ingreso recurrente */
+        get: operations["MembershipReportController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/memberships.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Socios en CSV (mismo mes) */
+        get: operations["MembershipReportController_csv"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/locations/{locationId}/check-in-settings": {
         parameters: {
             query?: never;
@@ -13392,7 +13522,7 @@ export interface components {
         /** @enum {string} */
         AuditAction: "VIEW" | "CREATE" | "UPDATE" | "DELETE" | "SIGN" | "VOID" | "LOGIN" | "LOGIN_FAILED" | "PASSWORD_RESET" | "EXPORT" | "PRINT" | "SEND" | "PASSWORD_CHANGE";
         /** @enum {string} */
-        AuditResourceType: "SESSION" | "PATIENT" | "MEDICAL_HISTORY" | "CLINICAL_ENTRY" | "ODONTOGRAM" | "PERIO_EXAM" | "CONSENT" | "DATA_CONSENT" | "PRESCRIPTION" | "TREATMENT_PLAN" | "TREATMENT_PLAN_ITEM" | "PAYMENT" | "PAYMENT_PLAN" | "ACCOUNT_STATEMENT" | "CLINICAL_ENTRY_ADDENDUM" | "APPOINTMENT" | "SCHEDULE_BLOCK" | "WAITLIST_ENTRY" | "STAFF_MEMBER" | "PAYMENT_RECEIPT" | "PAYMENT_RECEIPT_SUMMARY" | "CLINICAL_NOTE_TEMPLATE" | "PATIENT_IMPLANT" | "TENANT_DOMAIN" | "COLLECTION_NOTE" | "PAYMENT_PROMISE" | "DISCOUNT_POLICY" | "WAITLIST_OFFER" | "CASH_SESSION" | "DENTAL_CATALOG_ITEM" | "LOCATION" | "POSTOP_TEMPLATE" | "POSTOP_DELIVERY" | "PATIENT_DOCUMENT" | "MEDICAL_HISTORY_SUBMISSION" | "AGREEMENT" | "PRICE_LIST" | "PROVIDER_SCHEDULE" | "PATIENT_IMPORT_BATCH" | "EXPENSE" | "CANCELLATION_POLICY" | "PAYMENT_ALLOCATION" | "CLINIC_SETTINGS" | "LOCATION_CALENDAR" | "EXCHANGE_RATE" | "STAFF_INVITATION" | "CLINIC" | "PAYMENT_METHOD" | "ANESTHETIC_PRODUCT" | "ANESTHESIA_ADMINISTRATION" | "SEDATION_RECORD" | "CLOSING_QUEUE_DISMISSAL" | "SIGNATURE_REQUEST" | "PATIENT_CREDIT" | "LOCATION_SCHEDULE" | "REMINDER_SETTINGS" | "PRIVACY_POLICY" | "APPOINTMENT_TYPE" | "PAYER" | "CONSENT_TEMPLATE" | "PRESCRIPTION_TEMPLATE" | "INVENTORY_ITEM" | "INVENTORY_MOVEMENT" | "INVENTORY_SUPPLIER" | "CHAIR" | "EQUIPMENT" | "EQUIPMENT_MAINTENANCE" | "PATIENT_RECALL" | "RECALL_CONTACT" | "RECALL_TYPE" | "PATIENT_CERTIFICATE" | "PAYMENT_LINK" | "PAYMENT_REPORT" | "TREATMENT_PLAN_TEMPLATE" | "EXTERNAL_ORDER" | "EXTERNAL_ORDER_TEMPLATE" | "ORTHO_CASE" | "ORTHO_VISIT" | "DENTAL_LAB" | "DENTAL_LAB_ORDER" | "COMMISSION_SETTLEMENT" | "POST_OP_CHECK" | "PATIENT_ACCESS_LINK" | "ONLINE_BOOKING" | "LEAD" | "BANK_ACCOUNT" | "BANK_STATEMENT_IMPORT" | "BANK_RECONCILIATION_MATCH" | "WAITING_ROOM_SCREEN" | "CLINIC_EXPORT" | "STAFF_TASK" | "STERILIZER" | "STERILIZATION_LOAD" | "PATIENT_PHOTO_SERIES" | "API_KEY" | "WEBHOOK_ENDPOINT";
+        AuditResourceType: "SESSION" | "PATIENT" | "MEDICAL_HISTORY" | "CLINICAL_ENTRY" | "ODONTOGRAM" | "PERIO_EXAM" | "CONSENT" | "DATA_CONSENT" | "PRESCRIPTION" | "TREATMENT_PLAN" | "TREATMENT_PLAN_ITEM" | "PAYMENT" | "PAYMENT_PLAN" | "ACCOUNT_STATEMENT" | "CLINICAL_ENTRY_ADDENDUM" | "APPOINTMENT" | "SCHEDULE_BLOCK" | "WAITLIST_ENTRY" | "STAFF_MEMBER" | "PAYMENT_RECEIPT" | "PAYMENT_RECEIPT_SUMMARY" | "CLINICAL_NOTE_TEMPLATE" | "PATIENT_IMPLANT" | "TENANT_DOMAIN" | "COLLECTION_NOTE" | "PAYMENT_PROMISE" | "DISCOUNT_POLICY" | "WAITLIST_OFFER" | "CASH_SESSION" | "DENTAL_CATALOG_ITEM" | "LOCATION" | "POSTOP_TEMPLATE" | "POSTOP_DELIVERY" | "PATIENT_DOCUMENT" | "MEDICAL_HISTORY_SUBMISSION" | "AGREEMENT" | "PRICE_LIST" | "PROVIDER_SCHEDULE" | "PATIENT_IMPORT_BATCH" | "EXPENSE" | "CANCELLATION_POLICY" | "PAYMENT_ALLOCATION" | "CLINIC_SETTINGS" | "LOCATION_CALENDAR" | "EXCHANGE_RATE" | "STAFF_INVITATION" | "CLINIC" | "PAYMENT_METHOD" | "ANESTHETIC_PRODUCT" | "ANESTHESIA_ADMINISTRATION" | "SEDATION_RECORD" | "CLOSING_QUEUE_DISMISSAL" | "SIGNATURE_REQUEST" | "PATIENT_CREDIT" | "LOCATION_SCHEDULE" | "REMINDER_SETTINGS" | "PRIVACY_POLICY" | "APPOINTMENT_TYPE" | "PAYER" | "CONSENT_TEMPLATE" | "PRESCRIPTION_TEMPLATE" | "INVENTORY_ITEM" | "INVENTORY_MOVEMENT" | "INVENTORY_SUPPLIER" | "CHAIR" | "EQUIPMENT" | "EQUIPMENT_MAINTENANCE" | "PATIENT_RECALL" | "RECALL_CONTACT" | "RECALL_TYPE" | "PATIENT_CERTIFICATE" | "PAYMENT_LINK" | "PAYMENT_REPORT" | "TREATMENT_PLAN_TEMPLATE" | "EXTERNAL_ORDER" | "EXTERNAL_ORDER_TEMPLATE" | "ORTHO_CASE" | "ORTHO_VISIT" | "DENTAL_LAB" | "DENTAL_LAB_ORDER" | "COMMISSION_SETTLEMENT" | "POST_OP_CHECK" | "PATIENT_ACCESS_LINK" | "ONLINE_BOOKING" | "LEAD" | "BANK_ACCOUNT" | "BANK_STATEMENT_IMPORT" | "BANK_RECONCILIATION_MATCH" | "WAITING_ROOM_SCREEN" | "CLINIC_EXPORT" | "STAFF_TASK" | "STERILIZER" | "STERILIZATION_LOAD" | "PATIENT_PHOTO_SERIES" | "API_KEY" | "WEBHOOK_ENDPOINT" | "MEMBERSHIP_PLAN" | "PATIENT_MEMBERSHIP";
         /**
          * @description Rol con el que actuó (del token). `null` en un login fallido.
          * @enum {string}
@@ -19419,6 +19549,12 @@ export interface components {
             /** @description Días del cargo vencido más antiguo */
             overdueDays: number | null;
         };
+        MembershipFlagDto: {
+            /** @example Sonrisa al día */
+            planName: string;
+            /** @enum {string} */
+            status: "ACTIVE" | "PAST_DUE";
+        };
         MedicalAlertFlagsDto: {
             /** @description La versión vigente de la anamnesis tiene alguna alerta (derivada en el servidor). false sin anamnesis. */
             hasCriticalAlert: boolean;
@@ -19564,6 +19700,8 @@ export interface components {
             coverage: components["schemas"]["CoverageSummaryDto"];
             /** @description DX-285: «Ortodoncia: saldo vencido»: un cargo de ortodoncia realizado y sin pagar de hace más de los días del ajuste de la clínica (30 de fábrica). Por lote, sin importe. */
             orthoBalance: components["schemas"]["OrthoBalanceFlagDto"];
+            /** @description DX-206: «Socio · al día / en mora» de un plan de la clínica; null si no es socio. */
+            membership: components["schemas"]["MembershipFlagDto"] | null;
             /** @description DX-247: banderas médicas del paciente (alerta, premedicación, anamnesis al día / caducada / ausente). Sin alérgenos, condiciones, medicamentos ni notas. */
             medicalAlerts: components["schemas"]["MedicalAlertFlagsDto"];
         };
@@ -19841,6 +19979,8 @@ export interface components {
             medicalAlerts: components["schemas"]["MedicalAlertFlagsDto"];
             /** @description DX-285: la misma marca «Ortodoncia: saldo vencido» que la tarjeta de la agenda (sin importe). */
             orthoBalance: components["schemas"]["OrthoBalanceFlagDto"];
+            /** @description DX-206: «Socio · al día / en mora» de un plan de la clínica; null si no es socio. */
+            membership: components["schemas"]["MembershipFlagDto"] | null;
             /** @description DX-470: la cita es de un tipo de urgencia (insignia «Urgencia» en el panel). */
             urgent: boolean;
             /** @description DX-470: llegó sin cita («Atender sin cita»). */
@@ -21277,6 +21417,167 @@ export interface components {
             total: number;
             page: number;
             pageSize: number;
+        };
+        /** @enum {string} */
+        MembershipInterval: "MONTHLY" | "YEARLY";
+        MembershipPlanBenefitDto: {
+            /** Format: uuid */
+            catalogItemId: string;
+            /** @example Limpieza dental */
+            label: string;
+            quantityPerYear: number;
+        };
+        MembershipPlanDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example Sonrisa al día */
+            name: string;
+            currency: string;
+            interval: components["schemas"]["MembershipInterval"];
+            fee: number;
+            signupFee: number;
+            minimumTermMonths: number;
+            discountPercent: number;
+            graceDays: number;
+            active: boolean;
+            /** @description Tuvo o tiene socios: su cuota, moneda y periodicidad ya no cambian. */
+            hasMembers: boolean;
+            /** @description Socios hoy */
+            activeMembers: number;
+            benefits: components["schemas"]["MembershipPlanBenefitDto"][];
+        };
+        MembershipBenefitInputDto: {
+            /**
+             * Format: uuid
+             * @description Prestación del catálogo
+             */
+            catalogItemId: string;
+            quantityPerYear: number;
+        };
+        SaveMembershipPlanDto: {
+            name: string;
+            /** @description Código ISO 4217 de 3 letras. Con socios, no cambia. */
+            currency: string;
+            /** @description Con socios, no cambia. */
+            interval: components["schemas"]["MembershipInterval"];
+            /** @description Cuota de cada periodo, mayor que 0. Con socios, no cambia. */
+            fee: number;
+            /** @description 0 = sin ella */
+            signupFee: number;
+            minimumTermMonths: number;
+            /** @description Descuento general en lo que no está incluido. No se aplica a las prestaciones que no admiten descuentos. */
+            discountPercent: number;
+            /** @description Días completos tras el vencimiento de una cuota antes de contar como en mora. */
+            graceDays: number;
+            /** @description Desactivado no admite socios nuevos. */
+            active: boolean;
+            /** @description Prestaciones incluidas cada año. Cambiarlas solo afecta a las altas nuevas. */
+            benefits: components["schemas"]["MembershipBenefitInputDto"][];
+        };
+        /**
+         * @description En mora (`PAST_DUE`) no se aplican ni las prestaciones incluidas ni el descuento; al pagar vuelve sola a `ACTIVE`.
+         * @enum {string}
+         */
+        MembershipStatus: "ACTIVE" | "PAST_DUE" | "ENDED";
+        PatientMembershipBenefitDto: {
+            /** Format: uuid */
+            catalogItemId: string;
+            /** @example Limpieza dental */
+            label: string;
+            quantityPerYear: number;
+            /** @description Lo que queda este año */
+            remaining: number;
+        };
+        /** @enum {string} */
+        MembershipChargeKind: "SIGNUP" | "FEE";
+        PatientMembershipChargeDto: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["MembershipChargeKind"];
+            /** @description 0 = la primera */
+            sequence: number;
+            /** @example 2027-03-10 */
+            dueOn: string;
+            amount: number;
+            /** @description Lo que falta por pagar */
+            balance: number;
+            /** Format: date-time */
+            voidedAt: string | null;
+            voidReason: string | null;
+        };
+        PatientMembershipDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            patientId: string;
+            /** Format: uuid */
+            planId: string;
+            /** @example Sonrisa al día */
+            planName: string;
+            /** Format: uuid */
+            locationId: string;
+            locationName: string;
+            /**
+             * Format: uuid
+             * @description Plan de tratamiento donde se cobran sus cuotas
+             */
+            feePlanId: string;
+            currency: string;
+            interval: components["schemas"]["MembershipInterval"];
+            fee: number;
+            signupFee: number;
+            discountPercent: number;
+            graceDays: number;
+            /** @description En mora (`PAST_DUE`) no se aplican ni las prestaciones incluidas ni el descuento; al pagar vuelve sola a `ACTIVE`. */
+            status: components["schemas"]["MembershipStatus"];
+            /** @example 2027-03-10 */
+            startsOn: string;
+            /** @example 2027-09-10 */
+            minimumTermEndsOn: string;
+            /** @description Primer día sin plan */
+            endsOn: string | null;
+            endReason: string | null;
+            earlyEnd: boolean;
+            nextFeeDueOn: string | null;
+            /** @example 2028-03-10 */
+            benefitsRenewOn: string;
+            /** @description Lo que falta por pagar de sus cuotas */
+            balance: number;
+            benefits: components["schemas"]["PatientMembershipBenefitDto"][];
+            charges: components["schemas"]["PatientMembershipChargeDto"][];
+        };
+        EnrollPatientMembershipDto: {
+            /** Format: uuid */
+            planId: string;
+        };
+        EndPatientMembershipDto: {
+            /** @description Primer día sin plan (AAAA-MM-DD, día de la sede del alta). Sin él, hoy. */
+            endsOn?: string;
+            /** @description Obligatorio en una baja anticipada. */
+            reason?: string;
+        };
+        VoidMembershipChargeDto: {
+            reason: string;
+        };
+        MembershipReportRowDto: {
+            /** Format: uuid */
+            locationId: string;
+            locationName: string;
+            currency: string;
+            /** @description Socios al cierre del mes (hoy, en el mes en curso) */
+            active: number;
+            /** @description De ellos, en mora ahora */
+            pastDue: number;
+            joined: number;
+            left: number;
+            /** @description Cuotas de los activos llevadas a un mes (la anual, entre 12) */
+            monthlyRecurring: number;
+        };
+        MembershipReportDto: {
+            /** @example 2027-03 */
+            month: string;
+            /** @description Una fila por sede y moneda */
+            rows: components["schemas"]["MembershipReportRowDto"][];
         };
         CheckInSettingsDto: {
             /** Format: uuid */
@@ -23657,7 +23958,7 @@ export interface components {
              * @description DX-105: de dónde salió `catalogPrice` (convenio por %, lista del convenio, lista de la sede o catálogo). Null en ítems anteriores a DX-105.
              * @enum {string|null}
              */
-            priceSource: "CATALOG" | "PRICE_LIST" | "AGREEMENT_PERCENT" | "AGREEMENT_PRICE_LIST" | null;
+            priceSource: "CATALOG" | "PRICE_LIST" | "AGREEMENT_PERCENT" | "AGREEMENT_PRICE_LIST" | "MEMBERSHIP_BENEFIT" | "MEMBERSHIP_PERCENT" | "MEMBERSHIP_LIST_PERCENT" | null;
             /** @description DX-513-bis: moneda de `catalogPrice` al escribir el ítem (la del plan para las listas, la del catálogo para el resto). Null si no se supo, en los libres y en los anteriores sin foto. */
             referenceCurrency: string | null;
             /** @description DX-513-bis: `catalogPrice` en la moneda del plan, congelado al escribir el ítem (convertido con `referenceRate` si su moneda era otra). Es la referencia del descuento: un precio por debajo cuenta (tope por rol y motivo). Null en los libres y en los anteriores sin foto (se miden como en DX-513). */
@@ -23675,6 +23976,12 @@ export interface components {
             agreementId: string | null;
             /** @description DX-105: nombre del convenio en el alta (foto: no cambia si se renombra) */
             agreementName: string | null;
+            /** Format: uuid */
+            membershipId: string | null;
+            /** @description DX-206: plan de la clínica (socio) con el que se preció; null si ninguno */
+            membershipName: string | null;
+            /** @description DX-206: el ítem ES una cuota de un plan de la clínica: no se cambia ni se quita desde aquí; se anula en la ficha del paciente. */
+            membershipFee: boolean;
             /**
              * Format: uuid
              * @description DX-105: sede con la que se resolvió el precio
@@ -23818,6 +24125,8 @@ export interface components {
              * @description DX-417: este plan se aceptó en parte («Aceptado parcialmente») y lo no aceptado está en ese plan pendiente; null si no. En la lista y en GET by id
              */
             partialPendingPlanId?: string | null;
+            /** @description DX-206: este plan solo lleva las cuotas de un socio de ese plan de la clínica (su nombre): no admite procedimientos, firma ni cambios de estado; null si no. En la lista y en GET by id */
+            membershipFeesOf?: string | null;
             /** Format: date-time */
             presentedAt: string | null;
             /**
@@ -23995,7 +24304,7 @@ export interface components {
              * @description DX-105: de dónde salió `catalogPrice` (convenio por %, lista del convenio, lista de la sede o catálogo). Null en ítems anteriores a DX-105.
              * @enum {string|null}
              */
-            priceSource: "CATALOG" | "PRICE_LIST" | "AGREEMENT_PERCENT" | "AGREEMENT_PRICE_LIST" | null;
+            priceSource: "CATALOG" | "PRICE_LIST" | "AGREEMENT_PERCENT" | "AGREEMENT_PRICE_LIST" | "MEMBERSHIP_BENEFIT" | "MEMBERSHIP_PERCENT" | "MEMBERSHIP_LIST_PERCENT" | null;
             /** @description DX-513-bis: moneda de `catalogPrice` al escribir el ítem (la del plan para las listas, la del catálogo para el resto). Null si no se supo, en los libres y en los anteriores sin foto. */
             referenceCurrency: string | null;
             /** @description DX-513-bis: `catalogPrice` en la moneda del plan, congelado al escribir el ítem (convertido con `referenceRate` si su moneda era otra). Es la referencia del descuento: un precio por debajo cuenta (tope por rol y motivo). Null en los libres y en los anteriores sin foto (se miden como en DX-513). */
@@ -24013,6 +24322,12 @@ export interface components {
             agreementId: string | null;
             /** @description DX-105: nombre del convenio en el alta (foto: no cambia si se renombra) */
             agreementName: string | null;
+            /** Format: uuid */
+            membershipId: string | null;
+            /** @description DX-206: plan de la clínica (socio) con el que se preció; null si ninguno */
+            membershipName: string | null;
+            /** @description DX-206: el ítem ES una cuota de un plan de la clínica: no se cambia ni se quita desde aquí; se anula en la ficha del paciente. */
+            membershipFee: boolean;
             /**
              * Format: uuid
              * @description DX-105: sede con la que se resolvió el precio
@@ -24414,7 +24729,7 @@ export interface components {
          * @description De dónde sale la referencia; null en un ítem libre.
          * @enum {string}
          */
-        PriceSource: "CATALOG" | "PRICE_LIST" | "AGREEMENT_PERCENT" | "AGREEMENT_PRICE_LIST";
+        PriceSource: "CATALOG" | "PRICE_LIST" | "AGREEMENT_PERCENT" | "AGREEMENT_PRICE_LIST" | "MEMBERSHIP_BENEFIT" | "MEMBERSHIP_PERCENT" | "MEMBERSHIP_LIST_PERCENT";
         RepricingPriceDto: {
             /** @description Precio del ítem, en la moneda del plan. */
             price: number;
@@ -24429,6 +24744,11 @@ export interface components {
             /** Format: uuid */
             agreementId: string | null;
             agreementName: string | null;
+            /**
+             * Format: uuid
+             * @description DX-206: plan de socio con el que se preció; null si ninguno
+             */
+            membershipId: string | null;
         };
         RepricingLineDto: {
             /** Format: uuid */
@@ -24450,7 +24770,7 @@ export interface components {
          * @description NOT_PROPOSED: aceptado, realizado o descartado. CANCELLATION_FEE: cargo vigente por inasistencia. WAIVED_REDO: retratamiento sin coste (DX-217). NO_CURRENT_PRICE: el procedimiento no tiene precio vigente (o es 0, o ya no está en el catálogo): no se pone a 0. NO_RATE: el precio vigente está en otra moneda y no hay tasa de hoy (`currency`).
          * @enum {string}
          */
-        RepricingSkipReason: "NOT_PROPOSED" | "CANCELLATION_FEE" | "WAIVED_REDO" | "NO_CURRENT_PRICE" | "NO_RATE";
+        RepricingSkipReason: "NOT_PROPOSED" | "CANCELLATION_FEE" | "WAIVED_REDO" | "NO_CURRENT_PRICE" | "NO_RATE" | "MEMBERSHIP_BENEFIT";
         RepricingSkipDto: {
             /** Format: uuid */
             itemId: string;
@@ -24566,10 +24886,14 @@ export interface components {
              * @description De dónde sale `price`
              * @enum {string}
              */
-            source: "CATALOG" | "PRICE_LIST" | "AGREEMENT_PERCENT" | "AGREEMENT_PRICE_LIST";
+            source: "CATALOG" | "PRICE_LIST" | "AGREEMENT_PERCENT" | "AGREEMENT_PRICE_LIST" | "MEMBERSHIP_BENEFIT" | "MEMBERSHIP_PERCENT" | "MEMBERSHIP_LIST_PERCENT";
             /** Format: uuid */
             agreementId: string | null;
             agreementName: string | null;
+            /** Format: uuid */
+            membershipId: string | null;
+            /** @description DX-206: plan de la clínica (socio) con el que se preció; null si ninguno */
+            membershipName: string | null;
             /** @description false = la prestación no admite descuentos (ni % del convenio ni discrecionales) */
             allowDiscount: boolean;
             /** @description Código ISO 4217 de 3 letras. */
@@ -24662,8 +24986,12 @@ export interface components {
             /** @description Precio unitario vigente para este paciente en la moneda del plan (convenio, lista de la sede o catálogo), sin descuento; null sin precio u omitida */
             unitPrice: number | null;
             /** @enum {string|null} */
-            priceSource: "CATALOG" | "PRICE_LIST" | "AGREEMENT_PERCENT" | "AGREEMENT_PRICE_LIST" | null;
+            priceSource: "CATALOG" | "PRICE_LIST" | "AGREEMENT_PERCENT" | "AGREEMENT_PRICE_LIST" | "MEMBERSHIP_BENEFIT" | "MEMBERSHIP_PERCENT" | "MEMBERSHIP_LIST_PERCENT" | null;
             agreementName: string | null;
+            /** @description DX-206: plan de la clínica (socio) con el que se preció; null si ninguno */
+            membershipName: string | null;
+            /** @description DX-206: unidades de la línea incluidas en ese plan (gratis). `lineTotal` ya las descuenta. */
+            includedUnits: number;
             /** @description `unitPrice × quantity`; null sin precio u omitida */
             lineTotal: number | null;
             /** @description Sin precio en la moneda del plan (o sin la tasa del día): aplicar daría 422 */
@@ -24944,7 +25272,7 @@ export interface components {
              * @description DX-105: de dónde salió el precio de referencia (null en ítems anteriores)
              * @enum {string|null}
              */
-            priceSource: "CATALOG" | "PRICE_LIST" | "AGREEMENT_PERCENT" | "AGREEMENT_PRICE_LIST" | null;
+            priceSource: "CATALOG" | "PRICE_LIST" | "AGREEMENT_PERCENT" | "AGREEMENT_PRICE_LIST" | "MEMBERSHIP_BENEFIT" | "MEMBERSHIP_PERCENT" | "MEMBERSHIP_LIST_PERCENT" | null;
             /** @description Convenio con el que se resolvió el precio al dar de alta el ítem */
             agreementName: string | null;
             /** @description DX-105: precio de catálogo al dar de alta el ítem (sin convenio) */
@@ -50383,6 +50711,318 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    MembershipPlansController_list: {
+        parameters: {
+            query?: {
+                /** @description Con `true`, también los desactivados. */
+                includeInactive?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembershipPlanDto"][];
+                };
+            };
+        };
+    };
+    MembershipPlansController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveMembershipPlanDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembershipPlanDto"];
+                };
+            };
+            /** @description Datos, moneda o prestaciones no válidos */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Ya existe un plan con ese nombre. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MembershipPlansController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveMembershipPlanDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembershipPlanDto"];
+                };
+            };
+            /** @description Datos, moneda o prestaciones no válidos */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Plan de la clínica no encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Ya existe un plan con ese nombre. / Este plan ya tiene socios: su cuota, moneda y periodicidad no cambian. Crea otro plan con las condiciones nuevas y desactiva este. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PatientMembershipsController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientMembershipDto"][];
+                };
+            };
+            /** @description Paciente no encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PatientMembershipsController_enroll: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnrollPatientMembershipDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientMembershipDto"];
+                };
+            };
+            /** @description Paciente o plan no encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El paciente ya es socio de un plan. Dalo de baja antes de darle de alta en otro. / Este plan está desactivado: no admite socios nuevos. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PatientMembershipsController_end: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+                membershipId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EndPatientMembershipDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientMembershipDto"];
+                };
+            };
+            /** @description La baja no puede ser anterior a hoy. / Indica el motivo de la baja anticipada. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `MEMBERSHIP_EARLY_END` (con `minimumTermEndsOn`): baja anticipada sin ser ADMIN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Este paciente no tiene ese plan. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Esta membresía ya está dada de baja. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PatientMembershipsController_voidCharge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+                membershipId: string;
+                chargeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoidMembershipChargeDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientMembershipDto"];
+                };
+            };
+            /** @description Cuota no encontrada. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Esta cuota tiene abonos. Anula antes el abono. / Esta cuota ya está anulada. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MembershipReportController_get: {
+        parameters: {
+            query?: {
+                /** @description AAAA-MM. Sin él, el mes en curso. */
+                month?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembershipReportDto"];
+                };
+            };
+        };
+    };
+    MembershipReportController_csv: {
+        parameters: {
+            query?: {
+                /** @description AAAA-MM. Sin él, el mes en curso. */
+                month?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Fichero CSV */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
             };
         };
     };

@@ -23,6 +23,8 @@ import { cn } from '@/lib/utils';
 import { IncompleteBalanceChip, OverdueChip } from '@/components/collections/overdue-chip';
 import { CoverageChip } from '@/components/patients/coverage-chip';
 import { AgreementChip } from '@/components/patients/agreement-chip';
+import { MembershipChip } from '@/components/memberships/membership-chip';
+import type { MembershipFlag } from '@/lib/memberships/membership-flag';
 import { agreementChipText } from '@/lib/patients/agreement-presentation';
 import { coverageChipText } from '@/lib/patients/coverage-presentation';
 import { MedicalAlertIndicator } from '@/components/clinical/medical-alert-indicator';
@@ -125,6 +127,8 @@ interface PatientRecordHeaderProps {
   menuActions?: RowAction[];
   /** DX-039: retención como chip neutro; `null` = sin retención que contar. */
   retention?: RetentionChip | null;
+  /** DX-206: socio de un plan de la clínica; `null` si no lo es o no se sabe. */
+  membership?: MembershipFlag | null;
   /**
    * DX-247: banderas médicas del paciente. La cabecera encabeza todas las
    * pestañas (también el plan de tratamiento y el odontograma), así que la
@@ -183,6 +187,7 @@ export function PatientRecordHeader({
   onEdit,
   menuActions = [],
   retention = null,
+  membership = null,
   medicalAlerts,
   medicalAlertsFailed = false,
   onRetryMedicalAlerts,
@@ -217,6 +222,7 @@ export function PatientRecordHeader({
       !!patient.balance?.incomplete ||
       !!coverageChipText(patient.coverage) ||
       !!agreementChipText(patient.agreement) ||
+      !!membership ||
       !!alertSeverity ||
       alertsPending ||
       medicalAlertsFailed ||
@@ -346,6 +352,7 @@ export function PatientRecordHeader({
           {/* DX-153: «Cobertura vencida». DX-105: «Convenio: X». */}
           <CoverageChip coverage={patient.coverage} />
           <AgreementChip agreement={patient.agreement} />
+          <MembershipChip flag={membership} />
           {retention ? <RetentionBadge chip={retention} /> : null}
         </div>
       ) : null}

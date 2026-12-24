@@ -82,6 +82,7 @@ import { canManageNoteTemplates } from '@/lib/clinical-notes/note-templates-api'
 import { canManagePlanTemplates } from '@/lib/treatment-plans/plan-templates-api';
 import { canManagePostOpTemplates } from '@/lib/postop/postop-api';
 import { canManageReminders } from '@/lib/reminders/reminders-api';
+import { canManageMembershipPlans } from '@/lib/memberships/memberships-api';
 import { canManageSurvey } from '@/lib/satisfaction-surveys/satisfaction-surveys-api';
 import { canManageDiscounts } from '@/lib/discounts/discounts-api';
 import { canManageCashSessions } from '@/lib/cash-sessions/cash-sessions-api';
@@ -384,6 +385,14 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
         description: 'Condiciones pactadas con un pagador: descuento o lista de precios.',
         icon: Handshake,
         visible: canManageAgreements,
+      },
+      // DX-206.
+      {
+        href: '/settings/planes-de-la-clinica',
+        label: 'Planes de la clínica',
+        description: 'Cuota, prestaciones incluidas al año y descuento para los pacientes que se hacen socios.',
+        icon: IdCard,
+        visible: canManageMembershipPlans,
       },
       {
         href: '/settings/listas-de-precios',

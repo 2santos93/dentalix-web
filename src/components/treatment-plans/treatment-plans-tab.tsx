@@ -452,7 +452,9 @@ export function TreatmentPlansTab({
   if (plans.length !== prevPlansLen) {
     setPrevPlansLen(plans.length);
     if (!selectedPlanId && plans.length > 0) {
-      setSelectedPlanId(plans.find((p) => p.id === initialPlanId)?.id ?? plans[0].id);
+      // DX-206: el de las cuotas de socio, solo si no hay otro.
+      const first = plans.find((p) => !p.membershipFeesOf) ?? plans[0];
+      setSelectedPlanId(plans.find((p) => p.id === initialPlanId)?.id ?? first.id);
     }
   }
 
@@ -986,6 +988,8 @@ export function TreatmentPlansTab({
   // DX-109: lo mismo que la API aplica con 409, para no ofrecerlo.
   const closed = planDetail ? isPlanClosed(planDetail.status) : false;
   const billable = planDetail ? isPlanBillable(planDetail.status) : true;
+  // DX-206: solo lleva cuotas de socio; la API rechaza ítems, firma y estado.
+  const feesOf = planDetail?.membershipFeesOf ?? null;
   const role = getTokenRole(token);
   const sessionUserId = getTokenUserId(token);
   // DX-051: cobrado por ítem y abonos fijados a mano. Solo existen si el saldo
@@ -1011,8 +1015,8 @@ export function TreatmentPlansTab({
         role,
         signed,
         itemCount: planDetail.items?.length ?? 0,
-        canAddItems: !closed && catalogItems.length > 0,
-        hasSchedulableVisit,
+        canAddItems: !closed && feesOf === null && catalogItems.length > 0,
+        hasSchedulableVisit: hasSchedulableVisit && feesOf === null,
         canBill: canSeeBilling && billable,
         balance: planBalance?.balance ?? null,
         // DX-379 B: vencido, la vía para renovarlo es «Actualizar precios».
@@ -1102,26 +1106,32 @@ export function TreatmentPlansTab({
               {/* El presupuesto del plan (DX-012): imprimirlo y aceptarlo con
                   firma. Va antes de las cifras porque es lo que se presenta al
                   paciente. */}
-              <PlanQuoteActions
-                token={token}
-                patientId={patientId}
-                plan={planDetail}
-                role={role}
-                onAccepted={handlePlanAccepted}
-                acceptPrimary={primary === 'accept'}
-                stamp={stamp}
-                procedureOf={(item) => procedureName(item, catalogById)}
-                onRepriced={handlePlanRepriced}
-                repricePrimary={primary === 'reprice'}
-                onPartiallyAccepted={handlePlanPartiallyAccepted}
-                presentFinancing={presentFinancing?.planId === planDetail.id ? presentFinancing.value : null}
-                autoAccept={initialAccept && planDetail.id === initialPlanId}
-                onAutoAcceptHandled={onInitialAcceptHandled}
-              />
+              {feesOf === null ? (
+                <PlanQuoteActions
+                  token={token}
+                  patientId={patientId}
+                  plan={planDetail}
+                  role={role}
+                  onAccepted={handlePlanAccepted}
+                  acceptPrimary={primary === 'accept'}
+                  stamp={stamp}
+                  procedureOf={(item) => procedureName(item, catalogById)}
+                  onRepriced={handlePlanRepriced}
+                  repricePrimary={primary === 'reprice'}
+                  onPartiallyAccepted={handlePlanPartiallyAccepted}
+                  presentFinancing={presentFinancing?.planId === planDetail.id ? presentFinancing.value : null}
+                  autoAccept={initialAccept && planDetail.id === initialPlanId}
+                  onAutoAcceptHandled={onInitialAcceptHandled}
+                />
+              ) : (
+                <p role="status" className="text-sm text-muted">
+                  {copy.membershipFeesNotice(feesOf)}
+                </p>
+              )}
 
               {/* DX-041: opciones de pago en cuotas del presupuesto (simular,
                   imprimir, WhatsApp y aceptar con una). */}
-              {canPrintPlanQuote(role) && isPlanAcceptable(planDetail) && isPlanBillable(planDetail.status) ? (
+              {feesOf === null && canPrintPlanQuote(role) && isPlanAcceptable(planDetail) && isPlanBillable(planDetail.status) ? (
                 <PlanFinancing
                   token={token}
                   patientId={patientId}
@@ -1137,15 +1147,17 @@ export function TreatmentPlansTab({
 
               {/* La opción que se le presenta al paciente (DX-040): presentar,
                   rechazar, crear alternativa y comparar. */}
-              <PlanOptionsPanel
-                token={token}
-                plan={planDetail}
-                group={optionGroup}
-                role={role}
-                onChanged={handlePlanOptionsChanged}
-                onSelectPlan={setSelectedPlanId}
-                stamp={stamp}
-              />
+              {feesOf === null ? (
+                <PlanOptionsPanel
+                  token={token}
+                  plan={planDetail}
+                  group={optionGroup}
+                  role={role}
+                  onChanged={handlePlanOptionsChanged}
+                  onSelectPlan={setSelectedPlanId}
+                  stamp={stamp}
+                />
+              ) : null}
 
               {/* UNA región de dinero: las cuatro cifras del PLAN en una fila
                   etiquetada; las del financiamiento se quedan bajo «Plan de
@@ -1264,7 +1276,7 @@ export function TreatmentPlansTab({
                     : copy.closedItemsNotice(PLAN_STATUS_LABELS[planDetail.status])}
                 </p>
               ) : null}
-              {signed || closed ? null : (
+              {signed || closed || feesOf !== null ? null : (
                 <div className="border-t border-border-subtle pt-6">
                   {catalogItems.length === 0 ? (
                     <EmptyState

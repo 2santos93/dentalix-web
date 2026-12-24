@@ -112,6 +112,8 @@ export function previewLine(over: Partial<TemplatePreviewLine> & { lineId: strin
     unitPrice: 100,
     priceSource: 'CATALOG',
     agreementName: null,
+    membershipName: null,
+    includedUnits: 0,
     lineTotal: 100,
     priceMissing: false,
     priceIssue: null,

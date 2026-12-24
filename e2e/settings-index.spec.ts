@@ -26,7 +26,7 @@ const reception = { fullName: 'Rosa Ajustes', email: '' };
 const dentist = { fullName: 'Odontóloga Ajustes', email: '' };
 
 /** Las pantallas de Ajustes que ve un ADMIN: una entrada nueva en `settings-sections.ts` sube este número. */
-const ADMIN_SETTINGS_COUNT = 52;
+const ADMIN_SETTINGS_COUNT = 53;
 
 test.beforeAll(async ({ playwright }) => {
   const suffix = randomUUID().slice(0, 8);
