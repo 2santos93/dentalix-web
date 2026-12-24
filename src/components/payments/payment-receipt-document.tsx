@@ -41,6 +41,8 @@ const copy = {
   reference: 'Referencia',
   paidOn: 'Fecha del abono',
   concept: 'Concepto',
+  // DX-579: lo vendido en el mostrador.
+  products: 'Productos',
   // DX-262: abono contra el saldo migrado (sin plan).
   // DX-521: la fecha de corte llega ya con el formato del recibo.
   openingLabel: (opening: { concept: string; asOfDate: string } | null, asOfDate: string) =>
@@ -268,8 +270,9 @@ export function PaymentReceiptDocument({ receipt, format = 'a4' }: PaymentReceip
       ) : null}
 
       <dl className={cn('mt-4 grid gap-3', narrow ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2')}>
-        <Field label={copy.receivedFrom}>{patient.fullName}</Field>
-        {patient.docNumberMasked ? (
+        {/* DX-579: una venta de productos puede no tener paciente. */}
+        {patient ? <Field label={copy.receivedFrom}>{patient.fullName}</Field> : null}
+        {patient?.docNumberMasked ? (
           <Field label={copy.document}>
             <span className="tabular-nums">
               {documentText(dtoDocTypeName(patient), patient.docNumberMasked)}
@@ -355,6 +358,10 @@ export function PaymentReceiptDocument({ receipt, format = 'a4' }: PaymentReceip
         <Field label={copy.paidOn}>
           <span className="tabular-nums">{civilDate(payment.paidOn)}</span>
         </Field>
+        {snapshot.productSale ? (
+          <SoldLines sale={snapshot.productSale} narrow={narrow} voided={receipt.voided} money={money} />
+        ) : (
+          <>
         <Field label={copy.concept}>
           {plan
             ? copy.planLabel(date(plan.createdAt), plan.optionLabel)
@@ -370,6 +377,8 @@ export function PaymentReceiptDocument({ receipt, format = 'a4' }: PaymentReceip
               : copy.balanceUnavailable}
           </span>
         </Field>
+          </>
+        )}
         {cashier ? <Field label={copy.cashier}>{cashier.fullName}</Field> : null}
       </dl>
 
@@ -386,6 +395,34 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
     <div className="min-w-0">
       <dt className="text-xs font-medium uppercase tracking-wide text-[#6b7280]">{label}</dt>
       <dd className="break-words">{children}</dd>
+    </div>
+  );
+}
+
+/** DX-579: lo vendido, con el nombre y el precio que tenía al venderlo. */
+function SoldLines({
+  sale,
+  narrow,
+  voided,
+  money,
+}: {
+  sale: NonNullable<PaymentReceipt['snapshot']['productSale']>;
+  narrow: boolean;
+  voided: boolean;
+  money: (amount: number, currency: string) => string;
+}) {
+  return (
+    <div className={cn('min-w-0', !narrow && 'sm:col-span-2')} data-testid="receipt-products">
+      <dt className="text-xs font-medium uppercase tracking-wide text-[#6b7280]">{copy.products}</dt>
+      {sale.lines.map((line, index) => (
+        <dd key={index} className="flex items-baseline justify-between gap-3">
+          <span className="min-w-0 break-words">
+            {line.quantity} × {line.name}{' '}
+            <span className="text-xs text-[#4b5563] tabular-nums">({money(line.unitPrice, sale.currency)})</span>
+          </span>
+          <span className={cn('shrink-0 tabular-nums', voided && 'line-through')}>{money(line.amount, sale.currency)}</span>
+        </dd>
+      ))}
     </div>
   );
 }

@@ -52,6 +52,7 @@ const CASH: ProfitabilityDefinition = {
   basis: 'CASH',
   label: 'Caja',
   incomeLabel: 'Cobrado',
+  productsLabel: 'Productos',
   expensesLabel: 'Gastos pagados',
   formula: 'Resultado = cobrado − gastos pagados, por fecha de pago.',
   howItIsCalculated: ['Cobrado: los abonos no anulados.', 'Cada moneda va por separado y sin convertir.'],
@@ -60,6 +61,7 @@ const ACCRUAL: ProfitabilityDefinition = {
   basis: 'ACCRUAL',
   label: 'Devengo',
   incomeLabel: 'Producción realizada',
+  productsLabel: 'Productos',
   expensesLabel: 'Gastos facturados',
   formula: 'Resultado = producción realizada − gastos por fecha de factura, pagados o no.',
   howItIsCalculated: ['Producción realizada: precio neto.'],
@@ -70,6 +72,8 @@ function usd(overrides: Partial<ProfitabilityCurrency> = {}): ProfitabilityCurre
     currency: 'USD',
     income: 1500,
     incomeCount: 12,
+    products: 0,
+    productsCount: 0,
     expenses: 600,
     expenseCount: 3,
     net: 900,
@@ -159,6 +163,24 @@ describe('ProfitabilityView (DX-410)', () => {
       clinicLocation({ id: 'loc-2', name: 'Sede Valencia' }),
     ]);
     mockedGet.mockResolvedValue(report());
+  });
+
+  it('DX-579: «Productos» es una columna aparte, solo si hubo ventas', async () => {
+    const { unmount } = render(<ProfitabilityView token="t" />);
+    await screen.findByTestId('profitability-header');
+    expect(screen.queryByRole('columnheader', { name: 'Productos' })).not.toBeInTheDocument();
+    unmount();
+
+    const sold = usd({ products: 60, productsCount: 2 });
+    const base = report();
+    mockedGet.mockResolvedValue({
+      ...base,
+      locations: [{ ...base.locations[0], currencies: [sold] }],
+      total: { ...base.total, currencies: [sold] },
+    });
+    render(<ProfitabilityView token="t" />);
+    expect(await screen.findByRole('columnheader', { name: 'Productos' })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /Ver qué forma productos de Sede Chacao/ })).toHaveLength(1);
   });
 
   it('pide «Caja» del mes en curso y escribe la base en la cabecera', async () => {

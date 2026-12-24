@@ -345,6 +345,7 @@ const payment1: Payment = {
   splitLine: null,
   treatmentPlanId: 'plan-1',
   openingBalanceId: null,
+  productSaleId: null,
   patientId: 'pat-1',
   amount: 50000,
   currency: 'USD',

@@ -149,7 +149,8 @@ export function ReconciliationList({ status, items, stamp, actions }: Reconcilia
             id: 'patient',
             header: copy.colPatient,
             cell: (item: ReconciliationItem) =>
-              item.payment ? (
+              // DX-579: un cobro de productos puede no tener paciente (id vacío).
+              item.payment?.patient.id ? (
                 <Link
                   href={`/patients/${item.payment.patient.id}`}
                   className="relative z-10 text-ink underline-offset-4 hover:text-primary-text hover:underline"
@@ -159,7 +160,7 @@ export function ReconciliationList({ status, items, stamp, actions }: Reconcilia
               ) : (
                 copy.none
               ),
-            mobileCell: (item: ReconciliationItem) => item.payment?.patient.fullName ?? null,
+            mobileCell: (item: ReconciliationItem) => item.payment?.patient.fullName || null,
           },
           {
             id: 'receipt',

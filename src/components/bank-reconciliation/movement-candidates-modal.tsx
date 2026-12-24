@@ -21,6 +21,8 @@ import { RadioCard, RadioGroup } from '@/components/ui/radio-group';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export const candidatesCopy = {
+  // DX-579: un cobro de productos puede no tener paciente.
+  noPatient: 'Sin paciente',
   title: 'Emparejar con un abono',
   description:
     'Abonos sin emparejar de los medios de esta cuenta, y pagos que reportaron los pacientes y aún esperan confirmación. Elige el que corresponde a este movimiento.',
@@ -127,7 +129,7 @@ export function MovementCandidatesModal({
   }
 
   const paymentTitle = (p: CandidatePayment) =>
-    `${p.patient.fullName} · ${stamp.money(p.collectedAmount, p.currency, p.location.id)}`;
+    `${p.patient.fullName || copy.noPatient} · ${stamp.money(p.collectedAmount, p.currency, p.location.id)}`;
   const paymentLine = (p: CandidatePayment) =>
     [
       stamp.civilDate(p.paidOn, p.location.id),
@@ -227,7 +229,7 @@ export function MovementCandidatesModal({
               title={
                 <span className="flex flex-wrap items-center gap-2">
                   <span className="tnum">
-                    {r.patient.fullName} · {stamp.money(r.amount, r.currency)}
+                    {r.patient.fullName || copy.noPatient} · {stamp.money(r.amount, r.currency)}
                   </span>
                   <Badge variant="warning">{copy.reported}</Badge>
                   {r.referenceMatches ? <Badge variant="success">{copy.sameReference}</Badge> : null}

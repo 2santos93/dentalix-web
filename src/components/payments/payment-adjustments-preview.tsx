@@ -40,6 +40,7 @@ export function PaymentAdjustmentsPreview({
   currency,
   id,
   money,
+  planNote = true,
 }: {
   token: string;
   method: ClinicPaymentMethod | null;
@@ -47,6 +48,8 @@ export function PaymentAdjustmentsPreview({
   amount: number | null;
   currency: string;
   id: string;
+  /** DX-579: `false` en una venta de productos: no hay saldo de un plan. */
+  planNote?: boolean;
   /** Cómo se pintan los importes: el formato de la sede de la pantalla (`stamp.money`, DX-354b). */
   money: (amount: number, currency: string) => string;
 }) {
@@ -100,7 +103,7 @@ export function PaymentAdjustmentsPreview({
           {lines && amount !== null ? money(collectedAmount(amount, lines), currency) : copy.pending}
         </span>
       </p>
-      <p className="t-caption text-muted">{copy.note}</p>
+      {planNote ? <p className="t-caption text-muted">{copy.note}</p> : null}
     </section>
   );
 }

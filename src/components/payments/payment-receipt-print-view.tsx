@@ -95,7 +95,10 @@ export function PaymentReceiptPrintView({
     }
   }, [receipt, docFormat]);
 
-  const backHref = receipt
+  // DX-579: la venta sin paciente vuelve a la Caja.
+  const backHref = receipt?.snapshot.productSale
+    ? '/caja'
+    : receipt?.snapshot.patient
     ? `/patients/${encodeURIComponent(receipt.snapshot.patient.id)}?tab=treatment-plans`
     : '/patients';
 

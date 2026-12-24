@@ -49,14 +49,14 @@ const guantes = {
   id: 'i1', name: 'Guantes de nitrilo', sku: 'GUA-N', unit: 'caja', minStock: 5,
   notes: null, createdById: null, createdAt: '2026-07-31T10:00:00.000Z',
   updatedAt: '2026-07-31T10:00:00.000Z', stock: 2, lowStock: true,
-  locationId: 'sede-norte', supplierId: null, supplierName: null, maxStock: null, tracksLots: false,
+  locationId: 'sede-norte', supplierId: null, supplierName: null, maxStock: null, tracksLots: false, sellable: false, salePrice: null, salePriceCurrency: null,
 };
 const gasa = { ...guantes, id: 'i2', name: 'Gasa estéril', sku: null, unit: 'unidad', minStock: 10, stock: 40, lowStock: false };
 const algodon = {
   id: 'i3', name: 'Algodón', sku: null, unit: 'unidad', minStock: 3,
   notes: null, createdById: null, createdAt: '2026-07-31T10:00:00.000Z',
   updatedAt: '2026-07-31T10:00:00.000Z',
-  locationId: 'sede-norte', supplierId: null, supplierName: null, maxStock: null, tracksLots: false,
+  locationId: 'sede-norte', supplierId: null, supplierName: null, maxStock: null, tracksLots: false, sellable: false, salePrice: null, salePriceCurrency: null,
   // stock/lowStock intentionally absent: item with no movements yet.
 };
 

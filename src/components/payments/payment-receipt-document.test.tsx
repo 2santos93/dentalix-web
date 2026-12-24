@@ -121,7 +121,7 @@ it('sin documento ni saldo no inventa datos', () => {
         ...receipt,
         snapshot: {
           ...receipt.snapshot,
-          patient: { ...receipt.snapshot.patient, docNumberMasked: null },
+          patient: { ...receipt.snapshot.patient!, docNumberMasked: null },
           planBalance: null,
           cashier: null,
         },
@@ -171,7 +171,7 @@ it('prints the docTypeName of the DTO, or the generic name when it is missing', 
   expect(screen.getByTestId('receipt-document')).toHaveTextContent('ID local ******5678');
 
   // API anterior en el hueco del despliegue: sin `docTypeName`, el genérico.
-  const { docTypeName: _omit, ...withoutName } = receipt.snapshot.patient;
+  const { docTypeName: _omit, ...withoutName } = receipt.snapshot.patient!;
   void _omit;
   rerender(
     <PaymentReceiptDocument
@@ -635,4 +635,35 @@ it('DX-570: muestra recibido, aplicado y vuelto con su medio, su referencia, su 
 it('DX-570: sin vuelto, el recibo es el de antes', () => {
   render(<PaymentReceiptDocument receipt={paymentReceiptFixture()} />);
   expect(screen.queryByTestId('receipt-cash-change')).not.toBeInTheDocument();
+});
+
+it('DX-579: una venta de productos dice lo vendido en su moneda, sin plan ni saldo y sin paciente', () => {
+  const receipt = paymentReceiptFixture();
+  render(
+    <PaymentReceiptDocument
+      receipt={{
+        ...receipt,
+        snapshot: {
+          ...receipt.snapshot,
+          patient: null,
+          plan: null,
+          planBalance: null,
+          productSale: {
+            id: 's-1',
+            currency: 'USD',
+            lines: [
+              { name: 'Cepillo', unit: 'unidad', quantity: 2, unitPrice: 3, amount: 6 },
+              { name: 'Hilo dental', unit: 'unidad', quantity: 1, unitPrice: 2.5, amount: 2.5 },
+            ],
+          },
+        },
+      }}
+    />,
+  );
+  const products = screen.getByTestId('receipt-products');
+  expect(products).toHaveTextContent(/2 × Cepillo \(3,00\sUSD\)6,00\sUSD/);
+  expect(products).toHaveTextContent(/1 × Hilo dental/);
+  expect(screen.queryByText('Recibido de')).not.toBeInTheDocument();
+  expect(screen.queryByText('Concepto')).not.toBeInTheDocument();
+  expect(screen.queryByText(/Saldo/)).not.toBeInTheDocument();
 });

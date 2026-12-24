@@ -1,5 +1,6 @@
 'use client';
 import * as React from 'react';
+import { useCatalogCurrency } from '@/lib/odontogram/use-catalog-currency';
 import { useEffect, useRef, useState } from 'react';
 import { apiErrorMessage } from '@/lib/api/error-message';
 import {
@@ -51,6 +52,7 @@ import {
   buildUpdateItemPayload,
   itemDraftFrom,
   ItemFormFields,
+  savedSalePrice,
   type ItemDraft,
 } from '@/components/inventory/inventory-item-form';
 import { ConsumedLots, MovementFields } from '@/components/inventory/inventory-movement-form';
@@ -248,6 +250,8 @@ export function InventoryView({ token }: InventoryViewProps) {
   );
 
   const abilities = useInventoryAbilities(token);
+  // DX-579: la moneda del precio de venta, solo con el formulario abierto.
+  const saleCurrency = useCatalogCurrency(token, showForm && abilities.canSeeCost);
   const locations = useLocationsState(token);
   const activeLocationId = locations.status === 'ready' ? locations.activeLocationId : null;
   const todayFor = useLocationTodayResolver(token);
@@ -366,7 +370,7 @@ export function InventoryView({ token }: InventoryViewProps) {
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setFormError(null);
-    const options = { canSeeCost: abilities.canSeeCost, currency: formCurrency };
+    const options = { canSeeCost: abilities.canSeeCost, currency: formCurrency, saleCurrency: saleCurrency ?? null };
     // Vacíos: en el alta no viajan; en la edición viajan como `null` (un PATCH
     // que omite el campo lo dejaría como estaba).
     let save: () => Promise<unknown>;
@@ -664,6 +668,8 @@ export function InventoryView({ token }: InventoryViewProps) {
           suppliers={suppliers}
           canSeeCost={abilities.canSeeCost}
           currency={formCurrency}
+          saleCurrency={saleCurrency}
+          savedPrice={savedSalePrice(editingItem)}
           money={stamp.money}
           currentStock={editingItem ? editingItem.stock : undefined}
         />

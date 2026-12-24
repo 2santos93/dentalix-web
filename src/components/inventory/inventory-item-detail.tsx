@@ -1,5 +1,6 @@
 'use client';
 import * as React from 'react';
+import { useCatalogCurrency } from '@/lib/odontogram/use-catalog-currency';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ApiError } from '@/lib/api/client';
@@ -52,6 +53,7 @@ import {
   buildUpdateItemPayload,
   itemDraftFrom,
   ItemFormFields,
+  savedSalePrice,
   type ItemDraft,
 } from '@/components/inventory/inventory-item-form';
 import { ConsumedLots, MovementFields } from '@/components/inventory/inventory-movement-form';
@@ -72,6 +74,8 @@ const copy = {
   supplierLabel: 'Proveedor habitual',
   unitCostLabel: 'Coste de referencia',
   tracksLotsLabel: 'Lotes',
+  salePriceLabel: 'Precio de venta',
+  salePriceOffLabel: 'Precio de venta (ahora no se vende)',
   tracksLotsYes: 'Controla lotes y caducidad',
   tracksLotsNo: 'Sin control de lotes',
   skuLabel: 'SKU',
@@ -182,6 +186,8 @@ export function InventoryItem({ token, id }: InventoryItemDetailProps) {
 
   // Edit form
   const [showEdit, setShowEdit] = useState(false);
+  // DX-579: la moneda del precio de venta, solo con el formulario abierto.
+  const saleCurrency = useCatalogCurrency(token, showEdit && abilities.canSeeCost);
   const [eDraft, setEDraft] = useState<ItemDraft>(() => itemDraftFrom());
   const [saving, setSaving] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
@@ -255,7 +261,11 @@ export function InventoryItem({ token, id }: InventoryItemDetailProps) {
     e.preventDefault();
     setEditError(null);
     if (!item) return;
-    const built = buildUpdateItemPayload(eDraft, item, { canSeeCost: abilities.canSeeCost, currency });
+    const built = buildUpdateItemPayload(eDraft, item, {
+      canSeeCost: abilities.canSeeCost,
+      currency,
+      saleCurrency: saleCurrency ?? null,
+    });
     if (!built.ok) {
       setEditError(built.error);
       return;
@@ -463,6 +473,11 @@ export function InventoryItem({ token, id }: InventoryItemDetailProps) {
                 : stamp.money(item.unitCost, currency, item.locationId)}
             </DescriptionItem>
           ) : null}
+          {item.salePrice !== null && item.salePriceCurrency ? (
+            <DescriptionItem label={item.sellable ? copy.salePriceLabel : copy.salePriceOffLabel} numeric>
+              {stamp.money(item.salePrice, item.salePriceCurrency, item.locationId)}
+            </DescriptionItem>
+          ) : null}
           {item.notes ? (
             <DescriptionItem label={copy.notesLabel} wide>
               {item.notes}
@@ -576,6 +591,8 @@ export function InventoryItem({ token, id }: InventoryItemDetailProps) {
           suppliers={suppliers}
           canSeeCost={abilities.canSeeCost}
           currency={currency}
+          saleCurrency={saleCurrency}
+          savedPrice={savedSalePrice(item)}
           money={stamp.money}
           currentStock={item.stock}
         />

@@ -32,6 +32,7 @@ export const profitabilityLinesCopy = {
   concept: {
     INCOME_CASH: 'Recibo',
     INCOME_ACCRUAL: 'Procedimiento',
+    PRODUCTS: 'Recibo',
     EXPENSE: 'Proveedor o descripción',
   },
   category: 'Categoría',
@@ -107,6 +108,7 @@ export function ProfitabilityLinesDialog({
 
   const figure = opened?.figure;
   const income = figure?.side === 'INCOME';
+  const expense = figure?.side === 'EXPENSE';
   const cash = filters.basis === 'CASH';
   const currency = figure?.currency ?? '';
   const columns: Column[] = figure
@@ -114,14 +116,20 @@ export function ProfitabilityLinesDialog({
         { header: c.date, cell: (l) => <span className="whitespace-nowrap tabular-nums">{fmt.civilDate(l.date)}</span> },
         ...(figure.locationId ? [] : [{ header: c.location, cell: (l: ProfitabilityLine) => l.locationName }]),
         {
-          header: income ? (cash ? c.concept.INCOME_CASH : c.concept.INCOME_ACCRUAL) : c.concept.EXPENSE,
+          header: expense
+            ? c.concept.EXPENSE
+            : !income
+              ? c.concept.PRODUCTS
+              : cash
+                ? c.concept.INCOME_CASH
+                : c.concept.INCOME_ACCRUAL,
           cell: (l) => l.concept ?? <span className="text-muted">{c.noValue}</span>,
         },
-        ...(!income && figure.category === undefined
+        ...(expense && figure.category === undefined
           ? [{ header: c.category, cell: (l: ProfitabilityLine) => l.category ?? c.noValue }]
           : []),
         ...(cash ? [{ header: c.method, cell: (l: ProfitabilityLine) => l.method ?? c.noValue }] : []),
-        ...(!income && !cash
+        ...(expense && !cash
           ? [
               {
                 header: c.status,

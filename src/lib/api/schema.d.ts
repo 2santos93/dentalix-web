@@ -9204,6 +9204,43 @@ export interface paths {
         patch: operations["InventorySuppliersController_update"];
         trace?: never;
     };
+    "/api/v1/product-sales/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Productos a la venta en la sede (hasta 30) */
+        get: operations["ProductSalesController_products"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/product-sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Vender productos: cobro, recibo y salida de existencias
+         * @description Todo en una transacción. El paciente es opcional y la compra no cuenta como abono de su deuda. Repetir la MISMA petición con la misma Idempotency-Key devuelve la venta original. Anular el cobro (`DELETE /payments/:id`) anula la venta entera y devuelve las existencias.
+         */
+        post: operations["ProductSalesController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/locations/{id}/cancellation-policy/email-preview": {
         parameters: {
             query?: never;
@@ -25008,6 +25045,17 @@ export interface components {
             /** @example Saldo migrado */
             concept: string;
         };
+        SoldProductDto: {
+            /** @example Cepillo dental */
+            name: string;
+            /** @example 2 */
+            quantity: number;
+        };
+        ProductSaleRefDto: {
+            /** Format: uuid */
+            id: string;
+            lines: components["schemas"]["SoldProductDto"][];
+        };
         PaymentRateUsedDto: {
             /**
              * @description Unidades de `currency` por 1 `unit` (hasta 8 decimales). `unit` es la más fuerte de las dos monedas.
@@ -25098,11 +25146,14 @@ export interface components {
             externalInvoiceNumber: string | null;
             notes: string | null;
             location: components["schemas"]["CashLocationRefDto"];
-            patient: components["schemas"]["CashPatientRefDto"];
+            /** @description null en una venta de productos sin paciente (DX-579) */
+            patient: components["schemas"]["CashPatientRefDto"] | null;
             /** @description null si el abono es contra un saldo migrado (DX-262) */
             treatmentPlan: components["schemas"]["CashTreatmentPlanRefDto"] | null;
             /** @description Saldo migrado del abono (DX-262); null si es a un plan */
             openingBalance: components["schemas"]["CashOpeningBalanceRefDto"] | null;
+            /** @description Venta de productos que cobra (DX-579), o null */
+            productSale: components["schemas"]["ProductSaleRefDto"] | null;
             /**
              * Format: uuid
              * @description DX-390: el cobro dividido del abono (el id de su línea 1); `null` en un abono de una sola forma de pago. Anular una línea anula el cobro entero.
@@ -25392,8 +25443,16 @@ export interface components {
              * @description Saldo migrado del abono (DX-262); null si es a un plan
              */
             openingBalanceId: string | null;
-            /** Format: uuid */
-            patientId: string;
+            /**
+             * Format: uuid
+             * @description null en el abono de una venta de productos (DX-579)
+             */
+            patientId: string | null;
+            /**
+             * Format: uuid
+             * @description Venta de productos que cobra (DX-579); null en los demás
+             */
+            productSaleId: string | null;
             /** @example 100 */
             amount: number;
             /** @description Código ISO 4217 de 3 letras. */
@@ -25829,6 +25888,25 @@ export interface components {
              */
             asOfDate: string;
         };
+        ReceiptSoldLineDto: {
+            /** @example Cepillo dental */
+            name: string;
+            /** @example unidad */
+            unit: string;
+            /** @example 2 */
+            quantity: number;
+            /** @example 3 */
+            unitPrice: number;
+            /** @example 6 */
+            amount: number;
+        };
+        ReceiptProductSaleDto: {
+            /** Format: uuid */
+            id: string;
+            /** @description Moneda de los precios (la del cobro puede ser otra) */
+            currency: string;
+            lines: components["schemas"]["ReceiptSoldLineDto"][];
+        };
         ReceiptPlanBalanceDto: {
             /** @description Código ISO 4217 de 3 letras. */
             currency: string;
@@ -25928,12 +26006,15 @@ export interface components {
             location: components["schemas"]["ReceiptLocationDto"];
             /** @description Falta la razón social o el identificador fiscal: el recibo dice «Datos fiscales pendientes». */
             fiscalDataPending: boolean;
-            patient: components["schemas"]["ReceiptPatientDto"];
+            /** @description null en una venta de productos sin paciente (DX-579) */
+            patient: components["schemas"]["ReceiptPatientDto"] | null;
             payment: components["schemas"]["ReceiptPaymentDto"];
-            /** @description null si el abono es contra un saldo migrado (DX-262) */
+            /** @description null si el abono es contra un saldo migrado (DX-262) o cobra una venta (DX-579) */
             plan: components["schemas"]["ReceiptPlanDto"] | null;
             /** @description DX-262: saldo migrado del abono (concepto y fecha de corte); ausente o null si es a un plan */
             openingBalance?: components["schemas"]["ReceiptOpeningBalanceDto"] | null;
+            /** @description DX-579: la venta de productos que cobra; ausente si no lo es */
+            productSale?: components["schemas"]["ReceiptProductSaleDto"];
             /** @description Saldo tras el abono: el del plan (en su moneda) o, si el abono va a un saldo migrado (DX-262), lo que queda pendiente de ese saldo; null si no se pudo calcular. */
             planBalance: components["schemas"]["ReceiptPlanBalanceDto"] | null;
             /** @description Quién cobró. */
@@ -28236,9 +28317,14 @@ export interface components {
             label: string;
             /** @example Cobrado */
             incomeLabel: string;
+            /**
+             * @description La venta de productos, aparte de los ingresos (DX-579)
+             * @example Productos
+             */
+            productsLabel: string;
             /** @example Gastos pagados */
             expensesLabel: string;
-            /** @example Resultado = cobrado − gastos pagados, por fecha de pago. */
+            /** @example Resultado = cobrado + productos − gastos pagados, por fecha de pago. */
             formula: string;
             /** @description Las reglas de la base, una por línea («Cómo se calcula») */
             howItIsCalculated: string[];
@@ -28265,6 +28351,13 @@ export interface components {
             /** @description Abonos (Caja) o procedimientos realizados (Devengo) que forman los ingresos */
             incomeCount: number;
             /**
+             * @description DX-579: venta de productos, aparte de `income`
+             * @example 60
+             */
+            products: number;
+            /** @description Cobros (Caja) o ventas (Devengo) que la forman */
+            productsCount: number;
+            /**
              * @description Gastos en esta moneda
              * @example 600
              */
@@ -28272,12 +28365,12 @@ export interface components {
             /** @description Pagos de gastos (Caja) o gastos (Devengo) */
             expenseCount: number;
             /**
-             * @description Ingresos − gastos; puede ser negativo
+             * @description Ingresos + productos − gastos; puede ser negativo
              * @example 900
              */
             net: number;
             /**
-             * @description Resultado ÷ ingresos en %, con 1 decimal; null sin ingresos (puede ser negativo)
+             * @description Resultado ÷ (ingresos + productos) en %, con 1 decimal; null sin ingresos (puede ser negativo)
              * @example 60
              */
             margin: number | null;
@@ -28324,7 +28417,7 @@ export interface components {
         ProfitabilityLineDto: {
             /**
              * Format: uuid
-             * @description Id del abono, del ítem realizado, del pago del gasto (Caja) o del gasto (Devengo)
+             * @description Id del abono, de la venta de productos (Devengo), del ítem realizado, del pago del gasto (Caja) o del gasto (Devengo)
              */
             id: string;
             /**
@@ -28339,7 +28432,7 @@ export interface components {
             /** @example 80 */
             amount: number;
             /**
-             * @description Abono: nº de recibo (o la referencia antigua REC-…). Procedimiento: código · nombre del catálogo. Gasto: proveedor o, sin él, descripción. Nunca el paciente.
+             * @description Abono o venta de productos: nº de recibo (o la referencia antigua REC-…). Procedimiento: código · nombre del catálogo. Gasto: proveedor o, sin él, descripción. Nunca el paciente.
              * @example CCS-000123
              */
             concept: string | null;
@@ -28364,7 +28457,7 @@ export interface components {
             /** @enum {string} */
             basis: "CASH" | "ACCRUAL";
             /** @enum {string} */
-            side: "INCOME" | "EXPENSE";
+            side: "INCOME" | "PRODUCTS" | "EXPENSE";
             /** @description Código ISO 4217 de 3 letras */
             currency: string;
             /** Format: uuid */
@@ -32118,7 +32211,8 @@ export interface components {
              * @example PRI-000012
              */
             receiptNumber: string | null;
-            patient: components["schemas"]["CashPatientRefDto"];
+            /** @description null en una venta de productos sin paciente (DX-579) */
+            patient: components["schemas"]["CashPatientRefDto"] | null;
             createdBy: components["schemas"]["CashStaffRefDto"] | null;
             /** @description DX-516: lo cobrado = importe + impuestos + recargos − descuentos (sin ajustes, el importe). */
             collectedAmount: number;
@@ -32143,7 +32237,8 @@ export interface components {
              * @example PRI-000012
              */
             receiptNumber: string | null;
-            patient: components["schemas"]["CashPatientRefDto"];
+            /** @description null en una venta de productos sin paciente (DX-579) */
+            patient: components["schemas"]["CashPatientRefDto"] | null;
             createdBy: components["schemas"]["CashStaffRefDto"] | null;
             /** @description DX-570: lo recibido y el vuelto entregado (en efectivo); null sin vuelto. SEC-043: null con `amountHidden`. */
             cashChange: components["schemas"]["CashPaymentChangeDto"] | null;
@@ -32227,7 +32322,8 @@ export interface components {
         CashAdjustmentPaymentDto: {
             /** Format: uuid */
             id: string;
-            patient: components["schemas"]["CashPatientRefDto"];
+            /** @description null en una venta de productos sin paciente (DX-579) */
+            patient: components["schemas"]["CashPatientRefDto"] | null;
             /** @example 2026-10-16 */
             paidOn: string;
             /** @description Número del recibo del abono; una forma de pago de un cobro dividido lleva el del recibo único del cobro (DX-390). `null` si el abono es anterior a la numeración. */
@@ -33005,6 +33101,13 @@ export interface components {
             maxStock?: number | null;
             /** @description Si el insumo controla lotes con caducidad. Si no se envía, false al crear y sin cambios al editar. Solo se cambia con el stock a 0 (409 INVENTORY_TRACKS_LOTS_STOCK). Sin `default` en el esquema: openapi-typescript lo volvería obligatorio en la web. */
             tracksLots?: boolean;
+            /** @description DX-579: si se vende en el mostrador (exige `salePrice`). Solo ADMIN: otro rol recibe 403. Si no se envía, false al crear y sin cambios al editar. */
+            sellable?: boolean;
+            /**
+             * @description DX-579: precio de venta por unidad, mayor que 0, en la moneda del catálogo de la clínica (409 INVENTORY_SALE_CURRENCY_MISSING si no la tiene). Solo ADMIN. `null` lo borra.
+             * @example 3
+             */
+            salePrice?: number | null;
         };
         InventoryMovementDto: {
             /** Format: uuid */
@@ -33095,6 +33198,12 @@ export interface components {
             maxStock: number | null;
             /** @description Si el insumo controla lotes con caducidad */
             tracksLots: boolean;
+            /** @description DX-579: si se vende en el mostrador */
+            sellable: boolean;
+            /** @description DX-579: precio de venta por unidad */
+            salePrice: number | null;
+            /** @description Moneda del precio (la del catálogo cuando se guardó), ISO 4217 */
+            salePriceCurrency: string | null;
             /**
              * @description Semáforo: OUT sin stock (≤ 0), LOW bajo mínimo (≤ mínimo), OK suficiente. Solo en lista y detalle.
              * @enum {string}
@@ -33140,6 +33249,13 @@ export interface components {
             maxStock?: number | null;
             /** @description Si el insumo controla lotes con caducidad. Si no se envía, false al crear y sin cambios al editar. Solo se cambia con el stock a 0 (409 INVENTORY_TRACKS_LOTS_STOCK). Sin `default` en el esquema: openapi-typescript lo volvería obligatorio en la web. */
             tracksLots?: boolean;
+            /** @description DX-579: si se vende en el mostrador (exige `salePrice`). Solo ADMIN: otro rol recibe 403. Si no se envía, false al crear y sin cambios al editar. */
+            sellable?: boolean;
+            /**
+             * @description DX-579: precio de venta por unidad, mayor que 0, en la moneda del catálogo de la clínica (409 INVENTORY_SALE_CURRENCY_MISSING si no la tiene). Solo ADMIN. `null` lo borra.
+             * @example 3
+             */
+            salePrice?: number | null;
         };
         RecordInventoryMovementDto: {
             /** @enum {string} */
@@ -33306,6 +33422,61 @@ export interface components {
             name?: string;
             contact?: string | null;
             notes?: string | null;
+        };
+        SellableProductDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example Cepillo dental */
+            name: string;
+            sku: string | null;
+            /** @example unidad */
+            unit: string;
+            /** @example 3 */
+            salePrice: number;
+            /** @description Moneda del precio (ISO 4217) */
+            salePriceCurrency: string;
+            /** @description Lo que se puede vender ahora: el stock o, con lotes, el de los lotes sin caducar. */
+            available: number;
+            /** @description Con lotes no se vende sin existencias, ni confirmándolo. */
+            tracksLots: boolean;
+        };
+        ProductSaleLineInputDto: {
+            /**
+             * Format: uuid
+             * @description Artículo a la venta
+             */
+            itemId: string;
+            quantity: number;
+        };
+        RecordProductSaleDto: {
+            /**
+             * Format: uuid
+             * @description Paciente al que se vende. Sin él, venta de mostrador: no se crea ninguna ficha.
+             */
+            patientId?: string | null;
+            lines: components["schemas"]["ProductSaleLineInputDto"][];
+            /** @description Cómo se paga: una forma de pago o varias. Juntas suman el total de la venta (409 PRODUCT_SALE_AMOUNT_MISMATCH si no). En otra moneda, con la tasa de hoy de la clínica. */
+            payments: components["schemas"]["SplitPaymentLineDto"][];
+            /** @description Lo que entrega el cliente, en la moneda del cobro. Solo con una forma de pago en efectivo. */
+            tendered?: number;
+            /** @description El vuelto, con las reglas de un abono (DX-570). Tiene que cubrir toda la diferencia: una venta no deja saldo a favor. */
+            change?: components["schemas"]["CashChangeLineDto"][];
+            /** @description Vender aunque no queden existencias. Solo cuenta si vende un ADMIN y el artículo no controla lotes. */
+            confirmNegativeStock?: boolean;
+            notes?: string;
+        };
+        ProductSaleDto: {
+            /**
+             * Format: uuid
+             * @description Id del cobro: su abono (o la línea 1 si va dividido). Con él se pide el recibo y se anula la venta (DELETE /payments/:id).
+             */
+            id: string;
+            /** Format: uuid */
+            saleId: string;
+            receiptNumber: string | null;
+            /** @description Moneda de la venta (la de los precios) */
+            currency: string;
+            payments: components["schemas"]["PaymentDto"][];
         };
         ReminderEmailPreviewDto: {
             /** @example Recordatorio de tu cita en Clínica Sonrisa */
@@ -57342,8 +57513,8 @@ export interface operations {
                 basis: "CASH" | "ACCRUAL";
                 /** @description Solo esta sede (403 si no es de las del usuario, no es de la clínica o está retirada: la misma respuesta). Sin él, todas las sedes que ve. La cabecera X-Location-Id no acota. */
                 locationId?: string;
-                /** @description `INCOME`: lo que forma los ingresos; `EXPENSE`: los gastos */
-                side: "INCOME" | "EXPENSE";
+                /** @description `INCOME`: lo que forma los ingresos; `PRODUCTS`: las ventas de productos; `EXPENSE`: los gastos */
+                side: "INCOME" | "PRODUCTS" | "EXPENSE";
                 /** @description La moneda de la cifra (ISO 4217) */
                 currency: string;
                 /** @description Solo con `side=EXPENSE`: la categoría de la cifra (el nombre tal como sale en el informe). Sin ella, todos los gastos. */
@@ -64178,6 +64349,82 @@ export interface operations {
             };
             /** @description Id que no es UUID */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ProductSalesController_products: {
+        parameters: {
+            query?: {
+                /** @description Nombre o código (SKU). El artículo cuyo código es exactamente este texto sale el primero: es lo que escribe un lector de códigos de barras. */
+                query?: string;
+            };
+            header?: {
+                /** @description Sede en la que se vende. Sin ella, la de escritura. */
+                "X-Location-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SellableProductDto"][];
+                };
+            };
+        };
+    };
+    ProductSalesController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordProductSaleDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductSaleDto"];
+                };
+            };
+            /** @description Producto repetido, cantidades o formas de pago no válidas, precios en monedas distintas, o un medio que pide referencia o comprobante. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Producto o paciente no encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `PRODUCT_SALE_STOCK_INSUFFICIENT` (con `shortages` y `canOverride`), `PRODUCT_SALE_AMOUNT_MISMATCH` (con `total`, `collected` y `currency`), `PRODUCT_SALE_PRODUCT_CHANGED`, `PRODUCT_SALE_NOT_FOR_SALE`, `PRODUCT_SALE_OTHER_LOCATION`, `PAYMENT_REFERENCE_DUPLICATE`, `PERIOD_LOCKED` o sin caja abierta. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `PRODUCT_SALE_RATE_UNAVAILABLE` sin tasa de hoy, `CASH_CHANGE_REMAINDER` si el vuelto no cubre la diferencia, o la Idempotency-Key ya se usó con otros datos. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -123,6 +123,7 @@ const anaCash: CashPayment = {
     createdAt: '2026-09-01T15:00:00.000Z',
   },
   openingBalance: null,
+  productSale: null,
   splitId: null,
   splitLines: null,
   receiptNumber: null,
@@ -334,7 +335,7 @@ it('DX-516: sin ajustes no hay bloque nuevo; con ellos, lo cobrado por fila y en
   });
   render(<CashRegisterView token="tok" />);
   const table = await screen.findByRole('table', { name: /abonos/i });
-  const row = within(table).getByRole('row', { name: new RegExp(betoCard.patient.fullName, 'i') });
+  const row = within(table).getByRole('row', { name: new RegExp(betoCard.patient!.fullName, 'i') });
   expect(money(row.textContent)).toMatch(/Cobrado USD 103,00/);
   const summary = screen.getByRole('region', { name: /resumen del período/i });
   const adjustments = within(summary).getByRole('list', { name: 'Ajustes por medio de pago' });
@@ -1344,4 +1345,21 @@ it('DX-389: «Ver comprobante» solo en el abono que lo tiene', async () => {
   expect(await rowMenuItems(user, within(table).getByRole('row', { name: /beto ruiz/i }))).not.toContain(
     'Ver comprobante',
   );
+});
+
+it('DX-579: una venta sin paciente dice «Sin paciente» y lo vendido, con su recibo; quien cobra puede vender', async () => {
+  const sale: CashPayment = {
+    ...anaCash,
+    id: 'pay-sale',
+    patient: null,
+    treatmentPlan: null,
+    productSale: { id: 's-1', lines: [{ name: 'Cepillo', quantity: 2 }, { name: 'Hilo dental', quantity: 1 }] },
+  };
+  mockedList.mockResolvedValue(response({ items: [sale] }));
+  render(<CashRegisterView token="tok" />);
+  const table = await screen.findByRole('table', { name: /abonos/i });
+  const row = within(table).getByRole('row', { name: /Sin paciente/ });
+  expect(row).toHaveTextContent('Productos · 2 × Cepillo, 1 × Hilo dental');
+  expect(within(row).queryByRole('link')).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Vender producto' })).toBeInTheDocument();
 });

@@ -58,6 +58,9 @@ function detail(overrides: Partial<ItemDetail> = {}): ItemDetail {
     supplierName: null,
     maxStock: null,
     tracksLots: false,
+    sellable: false,
+    salePrice: null,
+    salePriceCurrency: null,
     movements: [
       { id: 'm1', itemId: 'item1', type: 'IN', quantity: 5, reason: 'Compra', lotId: null, lotNumber: null, lotExpiresOn: null, occurredAt: '2026-07-02T10:00:00.000Z', createdById: null, createdAt: '2026-07-02T10:00:00.000Z' },
       { id: 'm2', itemId: 'item1', type: 'OUT', quantity: 3, reason: null, lotId: null, lotNumber: null, lotExpiresOn: null, occurredAt: '2026-07-03T10:00:00.000Z', createdById: null, createdAt: '2026-07-03T10:00:00.000Z' },
