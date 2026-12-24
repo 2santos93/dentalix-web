@@ -116,6 +116,8 @@ test('ADMIN crea la lista «Tarifa» en USD y le pone precio a un procedimiento;
   await loginAs(page, origin, admin.email, password);
   await page.goto(`${origin}/settings/listas-de-precios`);
 
+  // Al acabar de cargar vacía, el botón de la cabecera se va y sale el del aviso: un clic en ese cambio se pierde.
+  await expect(page.getByText('Todavía no hay listas de precios.')).toBeVisible({ timeout: 15_000 });
   await page.getByRole('button', { name: 'Nueva lista' }).first().click();
   const dialog = page.getByRole('dialog', { name: 'Nueva lista de precios' });
   await dialog.getByLabel('Nombre').fill(listName);
@@ -201,6 +203,7 @@ test('ADMIN crea el convenio «Surco −20 %» y lo ve activo; a 390 px sin scro
   await loginAs(page, origin, admin.email, password);
   await page.goto(`${origin}/settings/convenios`);
 
+  await expect(page.getByText('Todavía no hay convenios.')).toBeVisible({ timeout: 15_000 });
   await page.getByRole('button', { name: 'Nuevo convenio' }).first().click();
   const dialog = page.getByRole('dialog', { name: 'Nuevo convenio' });
   await dialog.getByLabel('Nombre').fill(agreementName);
