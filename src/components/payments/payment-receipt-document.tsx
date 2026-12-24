@@ -43,6 +43,7 @@ const copy = {
   concept: 'Concepto',
   // DX-579: lo vendido en el mostrador.
   products: 'Productos',
+  soldOn: 'Fecha de la venta',
   // DX-262: abono contra el saldo migrado (sin plan).
   // DX-521: la fecha de corte llega ya con el formato del recibo.
   openingLabel: (opening: { concept: string; asOfDate: string } | null, asOfDate: string) =>
@@ -355,7 +356,7 @@ export function PaymentReceiptDocument({ receipt, format = 'a4' }: PaymentReceip
             ) : null}
           </>
         )}
-        <Field label={copy.paidOn}>
+        <Field label={snapshot.productSale ? copy.soldOn : copy.paidOn}>
           <span className="tabular-nums">{civilDate(payment.paidOn)}</span>
         </Field>
         {snapshot.productSale ? (

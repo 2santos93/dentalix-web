@@ -88,7 +88,7 @@ async function openSale(patient?: { id: string; fullName: string }) {
   render(<SellProductsModal open onOpenChange={jest.fn()} token="tok" patient={patient} onSold={onSold} />);
   const dialog = await screen.findByRole('dialog', { name: 'Vender producto' });
   const box = within(dialog);
-  await box.findByRole('button', { name: 'Añadir Cepillo' });
+  await box.findByRole('button', { name: /^Añadir Cepillo/ });
   return { user, box, onSold };
 }
 const submit = (user: ReturnType<typeof userEvent.setup>, box: ReturnType<typeof within>) =>
@@ -118,7 +118,7 @@ it('dos lecturas del mismo código: 2 cepillos, 6 USD, sin paciente', async () =
 it('en otra moneda calcula lo que hay que cobrar; con dos formas de pago, la primera cubre el resto', async () => {
   const { user, box } = await openSale({ id: 'pat-1', fullName: 'Ana Gómez' });
   expect(box.getByText(/Venta a Ana Gómez/)).toBeInTheDocument();
-  await user.click(box.getByRole('button', { name: 'Añadir Cepillo' }));
+  await user.click(box.getByRole('button', { name: /^Añadir Cepillo/ }));
   await user.clear(box.getByLabelText('Cantidad de Cepillo'));
   await user.type(box.getByLabelText('Cantidad de Cepillo'), '2');
   await user.selectOptions(box.getByLabelText('Medio de pago'), 'Pago móvil');
@@ -144,7 +144,7 @@ it('en otra moneda calcula lo que hay que cobrar; con dos formas de pago, la pri
 
 it('si las otras formas de pago ya cubren la venta, lo dice y no cobra', async () => {
   const { user, box } = await openSale();
-  await user.click(box.getByRole('button', { name: 'Añadir Cepillo' }));
+  await user.click(box.getByRole('button', { name: /^Añadir Cepillo/ }));
   await user.selectOptions(box.getByLabelText('Medio de pago'), 'Efectivo');
   await user.click(box.getByRole('button', { name: 'Añadir otra forma de pago' }));
   await user.type(within(box.getByTestId('split-line-2')).getByLabelText('Importe'), '3');
@@ -155,7 +155,7 @@ it('si las otras formas de pago ya cubren la venta, lo dice y no cobra', async (
 
 it('el vuelto tiene que ser completo: no ofrece dejarlo a favor', async () => {
   const { user, box } = await openSale();
-  await user.click(box.getByRole('button', { name: 'Añadir Cepillo' }));
+  await user.click(box.getByRole('button', { name: /^Añadir Cepillo/ }));
   await user.selectOptions(box.getByLabelText('Medio de pago'), 'Efectivo');
   await user.type(box.getByLabelText('Recibido'), '10');
   const change = within(await box.findByRole('group', { name: 'Vuelto 1' }));
@@ -170,7 +170,7 @@ it('el vuelto tiene que ser completo: no ofrece dejarlo a favor', async () => {
 
 it('sin existencias: quien puede lo confirma, con la misma clave; quien no, ve cuántas quedan', async () => {
   const { user, box, onSold } = await openSale();
-  await user.click(box.getByRole('button', { name: 'Añadir Hilo dental' }));
+  await user.click(box.getByRole('button', { name: /^Añadir Hilo dental/ }));
   await user.clear(box.getByLabelText('Cantidad de Hilo dental'));
   await user.type(box.getByLabelText('Cantidad de Hilo dental'), '2');
   expect(box.getByText('Quedan 1')).toBeInTheDocument();
@@ -204,9 +204,9 @@ it('sin productos no cobra, y una moneda distinta se vende aparte', async () => 
   const { user, box } = await openSale();
   await submit(user, box);
   expect(await box.findByText('Añade al menos un producto.')).toBeInTheDocument();
-  await user.click(box.getByRole('button', { name: 'Añadir Cepillo' }));
+  await user.click(box.getByRole('button', { name: /^Añadir Cepillo/ }));
   await act(async () => undefined);
-  await user.click(await box.findByRole('button', { name: 'Añadir Hilo dental' }));
+  await user.click(await box.findByRole('button', { name: /^Añadir Hilo dental/ }));
   expect(await box.findByText(/precio en otra moneda/)).toBeInTheDocument();
   expect(mockedSell).not.toHaveBeenCalled();
 });

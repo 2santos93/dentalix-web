@@ -599,7 +599,7 @@ function CartRow({
   const inputId = `sale-quantity-${product.id}`;
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2">
-      <div className="min-w-0 flex-1 basis-40">
+      <div className="min-w-0 flex-1 max-sm:basis-full">
         <p className="truncate text-sm font-medium text-ink">{product.name}</p>
         <p className="t-caption text-muted tabular-nums">{copy.each(money(product.salePrice, product.salePriceCurrency))}</p>
       </div>
@@ -618,7 +618,7 @@ function CartRow({
         aria-describedby={invalid || short ? `${inputId}-note` : undefined}
         className="w-16 text-center tabular-nums max-sm:h-11"
       />
-      <span className="min-w-20 text-right text-sm font-medium tabular-nums text-ink">
+      <span className="min-w-20 text-right text-sm max-sm:flex-1 font-medium tabular-nums text-ink">
         {quantity === null ? '—' : money(centsToAmount(amountCents(product.salePrice) * quantity), product.salePriceCurrency)}
       </span>
       <Button

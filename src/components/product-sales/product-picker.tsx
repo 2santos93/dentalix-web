@@ -16,7 +16,7 @@ export const productPickerCopy = {
   placeholder: 'Nombre o código',
   hint: 'Escribe el nombre o pasa el lector de códigos de barras.',
   results: 'Productos a la venta',
-  add: (name: string) => `Añadir ${name}`,
+  add: 'Añadir',
   available: (n: number, unit: string) => (n > 0 ? `Quedan ${n} · ${unit}` : 'Sin existencias'),
   noMatch: 'Ningún producto a la venta coincide.',
   none: 'Esta sede no tiene productos a la venta. En Inventario, edita un artículo y activa «Se vende en el mostrador».',
@@ -146,11 +146,13 @@ export function ProductPicker({ id, token, onPick, money, disabled, error }: Pro
                 type="button"
                 disabled={disabled}
                 onClick={() => pick(product)}
-                aria-label={copy.add(product.name)}
                 className="flex min-h-11 w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-surface-sunken focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-text disabled:opacity-60"
               >
                 <span className="min-w-0">
-                  <span className="block truncate font-medium text-ink">{product.name}</span>
+                  <span className="block truncate font-medium text-ink">
+                    <span className="sr-only">{copy.add} </span>
+                    {product.name}
+                  </span>
                   <span className="t-caption block truncate text-muted">
                     {product.sku ? `${product.sku} · ` : ''}
                     {copy.available(product.available, product.unit)}

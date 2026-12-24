@@ -119,7 +119,7 @@ test('1440 px: Caja por sede y total, con el detalle de cada importe', async ({ 
   await page.setViewportSize({ width: 1440, height: 900 });
   await openTab(page);
   await expect(page.getByRole('heading', { name: 'Rentabilidad en base Caja' })).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByTestId('profitability-header')).toContainText('cobrado − gastos pagados, por fecha de pago');
+  await expect(page.getByTestId('profitability-header')).toContainText('cobrado + productos − gastos pagados, por fecha de pago');
   const table = page.getByRole('table', { name: SUMMARY });
   const sede = table.getByRole('row').filter({ hasText: locationName });
   await expect(sede).toContainText(money(130));
