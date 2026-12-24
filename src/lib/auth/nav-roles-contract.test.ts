@@ -214,6 +214,7 @@ const SETTINGS_CONTRACT: Record<string, Contract> = {
   '/settings/tipos-de-cita': w('POST /appointment-types', 'GET /appointment-types'),
   '/settings/sillones': w('POST /chairs', 'GET /chairs'),
   '/settings/pantallas-de-sala': w('POST /waiting-room-screens', 'GET /waiting-room-screens'),
+  '/settings/integraciones': w('POST /integrations/api-keys', 'GET /integrations/api-keys', 'GET /integrations/webhooks'),
   '/settings/exportar-datos': w('POST /clinic-exports', 'GET /clinic-exports'),
   '/settings/equipos': w('POST /equipment', 'GET /equipment'),
   [STERILIZATION_SETTINGS_HREF]: w('PUT /sterilization/settings', 'GET /sterilization/settings', 'GET /sterilization/sterilizers'),

@@ -7783,6 +7783,256 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/integrations/api-keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Claves de la API (las vivas primero) */
+        get: operations["IntegrationsController_listKeys"];
+        put?: never;
+        /** Crear una clave de solo lectura */
+        post: operations["IntegrationsController_createKey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/api-keys/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revocar una clave
+         * @description Corta el acceso en la siguiente petición. Idempotente. No pide verificación en dos pasos.
+         */
+        post: operations["IntegrationsController_revokeKey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/webhooks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Destinos de avisos */
+        get: operations["IntegrationsController_listEndpoints"];
+        put?: never;
+        /** Crear un destino de avisos */
+        post: operations["IntegrationsController_createEndpoint"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/webhooks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Quitar un destino (y destruir su secreto) */
+        delete: operations["IntegrationsController_removeEndpoint"];
+        options?: never;
+        head?: never;
+        /** Cambiar, pausar o reanudar un destino */
+        patch: operations["IntegrationsController_updateEndpoint"];
+        trace?: never;
+    };
+    "/api/v1/integrations/webhooks/{id}/deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Las últimas 50 entregas de un destino */
+        get: operations["IntegrationsController_listDeliveries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/webhook-deliveries/{id}/resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Volver a enviar un aviso */
+        post: operations["IntegrationsController_resend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/v1/locations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sedes de la clave y quién atiende en cada una */
+        get: operations["PublicApiController_locations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/v1/appointments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Citas por hora de inicio
+         * @description Sin el motivo ni las notas.
+         */
+        get: operations["PublicApiController_appointments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/v1/appointments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Una cita */
+        get: operations["PublicApiController_appointment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/v1/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Huecos libres de un profesional en una sede */
+        get: operations["PublicApiController_availability"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/v1/patients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pacientes (datos de contacto) por fecha de alta
+         * @description Con una clave limitada a unas sedes, los que tienen una cita o un cobro en ellas.
+         */
+        get: operations["PublicApiController_patients"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/v1/patients/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Un paciente (datos de contacto) */
+        get: operations["PublicApiController_patient"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/v1/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cobros por fecha, también los anulados */
+        get: operations["PublicApiController_payments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/v1/payments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Un cobro, aunque esté anulado */
+        get: operations["PublicApiController_payment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/waiting-room-screens": {
         parameters: {
             query?: never;
@@ -13142,7 +13392,7 @@ export interface components {
         /** @enum {string} */
         AuditAction: "VIEW" | "CREATE" | "UPDATE" | "DELETE" | "SIGN" | "VOID" | "LOGIN" | "LOGIN_FAILED" | "PASSWORD_RESET" | "EXPORT" | "PRINT" | "SEND" | "PASSWORD_CHANGE";
         /** @enum {string} */
-        AuditResourceType: "SESSION" | "PATIENT" | "MEDICAL_HISTORY" | "CLINICAL_ENTRY" | "ODONTOGRAM" | "PERIO_EXAM" | "CONSENT" | "DATA_CONSENT" | "PRESCRIPTION" | "TREATMENT_PLAN" | "TREATMENT_PLAN_ITEM" | "PAYMENT" | "PAYMENT_PLAN" | "ACCOUNT_STATEMENT" | "CLINICAL_ENTRY_ADDENDUM" | "APPOINTMENT" | "SCHEDULE_BLOCK" | "WAITLIST_ENTRY" | "STAFF_MEMBER" | "PAYMENT_RECEIPT" | "PAYMENT_RECEIPT_SUMMARY" | "CLINICAL_NOTE_TEMPLATE" | "PATIENT_IMPLANT" | "TENANT_DOMAIN" | "COLLECTION_NOTE" | "PAYMENT_PROMISE" | "DISCOUNT_POLICY" | "WAITLIST_OFFER" | "CASH_SESSION" | "DENTAL_CATALOG_ITEM" | "LOCATION" | "POSTOP_TEMPLATE" | "POSTOP_DELIVERY" | "PATIENT_DOCUMENT" | "MEDICAL_HISTORY_SUBMISSION" | "AGREEMENT" | "PRICE_LIST" | "PROVIDER_SCHEDULE" | "PATIENT_IMPORT_BATCH" | "EXPENSE" | "CANCELLATION_POLICY" | "PAYMENT_ALLOCATION" | "CLINIC_SETTINGS" | "LOCATION_CALENDAR" | "EXCHANGE_RATE" | "STAFF_INVITATION" | "CLINIC" | "PAYMENT_METHOD" | "ANESTHETIC_PRODUCT" | "ANESTHESIA_ADMINISTRATION" | "SEDATION_RECORD" | "CLOSING_QUEUE_DISMISSAL" | "SIGNATURE_REQUEST" | "PATIENT_CREDIT" | "LOCATION_SCHEDULE" | "REMINDER_SETTINGS" | "PRIVACY_POLICY" | "APPOINTMENT_TYPE" | "PAYER" | "CONSENT_TEMPLATE" | "PRESCRIPTION_TEMPLATE" | "INVENTORY_ITEM" | "INVENTORY_MOVEMENT" | "INVENTORY_SUPPLIER" | "CHAIR" | "EQUIPMENT" | "EQUIPMENT_MAINTENANCE" | "PATIENT_RECALL" | "RECALL_CONTACT" | "RECALL_TYPE" | "PATIENT_CERTIFICATE" | "PAYMENT_LINK" | "PAYMENT_REPORT" | "TREATMENT_PLAN_TEMPLATE" | "EXTERNAL_ORDER" | "EXTERNAL_ORDER_TEMPLATE" | "ORTHO_CASE" | "ORTHO_VISIT" | "DENTAL_LAB" | "DENTAL_LAB_ORDER" | "COMMISSION_SETTLEMENT" | "POST_OP_CHECK" | "PATIENT_ACCESS_LINK" | "ONLINE_BOOKING" | "LEAD" | "BANK_ACCOUNT" | "BANK_STATEMENT_IMPORT" | "BANK_RECONCILIATION_MATCH" | "WAITING_ROOM_SCREEN" | "CLINIC_EXPORT" | "STAFF_TASK" | "STERILIZER" | "STERILIZATION_LOAD" | "PATIENT_PHOTO_SERIES";
+        AuditResourceType: "SESSION" | "PATIENT" | "MEDICAL_HISTORY" | "CLINICAL_ENTRY" | "ODONTOGRAM" | "PERIO_EXAM" | "CONSENT" | "DATA_CONSENT" | "PRESCRIPTION" | "TREATMENT_PLAN" | "TREATMENT_PLAN_ITEM" | "PAYMENT" | "PAYMENT_PLAN" | "ACCOUNT_STATEMENT" | "CLINICAL_ENTRY_ADDENDUM" | "APPOINTMENT" | "SCHEDULE_BLOCK" | "WAITLIST_ENTRY" | "STAFF_MEMBER" | "PAYMENT_RECEIPT" | "PAYMENT_RECEIPT_SUMMARY" | "CLINICAL_NOTE_TEMPLATE" | "PATIENT_IMPLANT" | "TENANT_DOMAIN" | "COLLECTION_NOTE" | "PAYMENT_PROMISE" | "DISCOUNT_POLICY" | "WAITLIST_OFFER" | "CASH_SESSION" | "DENTAL_CATALOG_ITEM" | "LOCATION" | "POSTOP_TEMPLATE" | "POSTOP_DELIVERY" | "PATIENT_DOCUMENT" | "MEDICAL_HISTORY_SUBMISSION" | "AGREEMENT" | "PRICE_LIST" | "PROVIDER_SCHEDULE" | "PATIENT_IMPORT_BATCH" | "EXPENSE" | "CANCELLATION_POLICY" | "PAYMENT_ALLOCATION" | "CLINIC_SETTINGS" | "LOCATION_CALENDAR" | "EXCHANGE_RATE" | "STAFF_INVITATION" | "CLINIC" | "PAYMENT_METHOD" | "ANESTHETIC_PRODUCT" | "ANESTHESIA_ADMINISTRATION" | "SEDATION_RECORD" | "CLOSING_QUEUE_DISMISSAL" | "SIGNATURE_REQUEST" | "PATIENT_CREDIT" | "LOCATION_SCHEDULE" | "REMINDER_SETTINGS" | "PRIVACY_POLICY" | "APPOINTMENT_TYPE" | "PAYER" | "CONSENT_TEMPLATE" | "PRESCRIPTION_TEMPLATE" | "INVENTORY_ITEM" | "INVENTORY_MOVEMENT" | "INVENTORY_SUPPLIER" | "CHAIR" | "EQUIPMENT" | "EQUIPMENT_MAINTENANCE" | "PATIENT_RECALL" | "RECALL_CONTACT" | "RECALL_TYPE" | "PATIENT_CERTIFICATE" | "PAYMENT_LINK" | "PAYMENT_REPORT" | "TREATMENT_PLAN_TEMPLATE" | "EXTERNAL_ORDER" | "EXTERNAL_ORDER_TEMPLATE" | "ORTHO_CASE" | "ORTHO_VISIT" | "DENTAL_LAB" | "DENTAL_LAB_ORDER" | "COMMISSION_SETTLEMENT" | "POST_OP_CHECK" | "PATIENT_ACCESS_LINK" | "ONLINE_BOOKING" | "LEAD" | "BANK_ACCOUNT" | "BANK_STATEMENT_IMPORT" | "BANK_RECONCILIATION_MATCH" | "WAITING_ROOM_SCREEN" | "CLINIC_EXPORT" | "STAFF_TASK" | "STERILIZER" | "STERILIZATION_LOAD" | "PATIENT_PHOTO_SERIES" | "API_KEY" | "WEBHOOK_ENDPOINT";
         /**
          * @description Rol con el que actuó (del token). `null` en un login fallido.
          * @enum {string}
@@ -13192,7 +13442,7 @@ export interface components {
          * @description DX-128: de dónde salió un cambio de canal, opt-in o baja de recordatorios (en persona, enlace, mensaje del paciente o anotado por el personal). DX-361: en la confirmación de cita por enlace, STAFF = recepción generó o reenvió el enlace; LINK = el paciente respondió desde él.
          * @enum {string}
          */
-        AuditOrigin: "IN_PERSON" | "LINK" | "MESSAGE" | "STAFF" | "JOB" | "PUBLIC_LINK" | "ONLINE_BOOKING" | "PATIENT_LINK" | "SEDE_QR" | "WHATSAPP" | "ASSISTANT";
+        AuditOrigin: "IN_PERSON" | "LINK" | "MESSAGE" | "STAFF" | "JOB" | "PUBLIC_LINK" | "ONLINE_BOOKING" | "PATIENT_LINK" | "SEDE_QR" | "WHATSAPP" | "ASSISTANT" | "API_KEY";
         AuditSearchDto: {
             /** @example LOT-AB12 */
             lot?: string;
@@ -30690,6 +30940,269 @@ export interface components {
         ConfirmPatientImportDto: {
             /** @description SKIP: no tocar a los pacientes que ya existen · FILL_EMPTY: rellenar solo sus campos vacíos (nunca pisa un dato) */
             duplicateMode: components["schemas"]["PatientImportDuplicateMode"];
+        };
+        /** @enum {string} */
+        ApiKeyScope: "appointments:read" | "availability:read" | "patients:read" | "payments:read";
+        IntegrationLocationDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example Sede Este */
+            name: string;
+        };
+        /** @enum {string} */
+        ApiKeyStatus: "ACTIVE" | "EXPIRED" | "REVOKED";
+        ApiKeyDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example Contabilidad */
+            name: string;
+            /**
+             * @description Principio de la clave, para reconocerla.
+             * @example dxk_a1B2c3D4
+             */
+            prefix: string;
+            scopes: components["schemas"]["ApiKeyScope"][];
+            /** @description Vale para todas las sedes, también las nuevas. */
+            allLocations: boolean;
+            /** @description Vacía si vale para todas. */
+            locations: components["schemas"]["IntegrationLocationDto"][];
+            status: components["schemas"]["ApiKeyStatus"];
+            /** Format: date-time */
+            expiresAt: string | null;
+            /**
+             * Format: date-time
+             * @description Con precisión de un minuto.
+             */
+            lastUsedAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            revokedAt: string | null;
+            /** @example Ana Rivas */
+            createdByName: string;
+        };
+        CreateApiKeyDto: {
+            /** @example Contabilidad */
+            name: string;
+            scopes: components["schemas"]["ApiKeyScope"][];
+            /** @description Sedes que puede leer. Sin este campo, todas. */
+            locationIds?: string[];
+            /**
+             * Format: date-time
+             * @description Con zona horaria. Sin este campo, no caduca.
+             * @example 2027-12-31T23:59:59-04:00
+             */
+            expiresAt?: string;
+        };
+        CreatedApiKeyDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example Contabilidad */
+            name: string;
+            /**
+             * @description Principio de la clave, para reconocerla.
+             * @example dxk_a1B2c3D4
+             */
+            prefix: string;
+            scopes: components["schemas"]["ApiKeyScope"][];
+            /** @description Vale para todas las sedes, también las nuevas. */
+            allLocations: boolean;
+            /** @description Vacía si vale para todas. */
+            locations: components["schemas"]["IntegrationLocationDto"][];
+            status: components["schemas"]["ApiKeyStatus"];
+            /** Format: date-time */
+            expiresAt: string | null;
+            /**
+             * Format: date-time
+             * @description Con precisión de un minuto.
+             */
+            lastUsedAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            revokedAt: string | null;
+            /** @example Ana Rivas */
+            createdByName: string;
+            /** @description La clave entera. Se muestra UNA sola vez: solo queda su hash. */
+            key: string;
+        };
+        /** @enum {string} */
+        WebhookEvent: "appointment.created" | "appointment.updated" | "appointment.cancelled" | "payment.created" | "payment.voided";
+        WebhookEndpointDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example Panel propio */
+            name: string;
+            /** @example https://hooks.example.com/dentalix */
+            url: string;
+            events: components["schemas"]["WebhookEvent"][];
+            /** @description En pausa no se crean avisos. */
+            active: boolean;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        CreateWebhookEndpointDto: {
+            /** @example Panel propio */
+            name: string;
+            /**
+             * @description Dirección pública con https, sin usuario, puerto ni IP.
+             * @example https://hooks.example.com/dentalix
+             */
+            url: string;
+            events: components["schemas"]["WebhookEvent"][];
+        };
+        CreatedWebhookEndpointDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example Panel propio */
+            name: string;
+            /** @example https://hooks.example.com/dentalix */
+            url: string;
+            events: components["schemas"]["WebhookEvent"][];
+            /** @description En pausa no se crean avisos. */
+            active: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            /** @description Secreto para comprobar la firma. Se muestra UNA sola vez. */
+            secret: string;
+        };
+        UpdateWebhookEndpointDto: {
+            name?: string;
+            url?: string;
+            events?: components["schemas"]["WebhookEvent"][];
+            active?: boolean;
+        };
+        /** @enum {string} */
+        WebhookDeliveryState: "PENDING" | "DELIVERED" | "FAILED";
+        WebhookDeliveryDto: {
+            /**
+             * Format: uuid
+             * @description El `id` del aviso, el mismo en cada reintento.
+             */
+            id: string;
+            eventType: components["schemas"]["WebhookEvent"];
+            /**
+             * Format: uuid
+             * @description La cita o el cobro.
+             */
+            resourceId: string;
+            /** Format: date-time */
+            occurredAt: string;
+            state: components["schemas"]["WebhookDeliveryState"];
+            attempts: number;
+            /** Format: date-time */
+            lastAttemptAt: string | null;
+            /** @description Código HTTP del último intento. */
+            responseStatus: number | null;
+            durationMs: number | null;
+            /** @description Sin respuesta: `TIMEOUT`, `ADDRESS_NOT_ALLOWED`, `ENDPOINT_DISABLED`, `INTERRUPTED` o el código de red. */
+            errorCode: string | null;
+        };
+        PublicApiRefDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        PublicApiLocationDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @example America/Caracas */
+            timeZone: string;
+            /** @description Quienes atienden en la sede. */
+            providers: components["schemas"]["PublicApiRefDto"][];
+        };
+        PublicApiAppointmentDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+            status: components["schemas"]["AppointmentStatus"];
+            /** Format: uuid */
+            patientId: string;
+            /** Format: uuid */
+            providerId: string;
+            location: components["schemas"]["PublicApiRefDto"];
+            appointmentType: components["schemas"]["PublicApiRefDto"] | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        PublicApiAppointmentPageDto: {
+            data: components["schemas"]["PublicApiAppointmentDto"][];
+            /** @description Para pedir la página siguiente; null en la última. */
+            nextCursor: string | null;
+        };
+        PublicApiOpeningDto: {
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+        };
+        PublicApiAvailabilityDto: {
+            /** @example America/Caracas */
+            timeZone: string;
+            openings: components["schemas"]["PublicApiOpeningDto"][];
+            /** @description Hay más huecos de los que se devuelven. */
+            truncated: boolean;
+        };
+        PublicApiPatientDto: {
+            /** Format: uuid */
+            id: string;
+            /** @description Número de paciente en la clínica. */
+            patientCode: number;
+            /** @example Ana */
+            firstName: string;
+            /** @example Rivas */
+            lastName: string;
+            phone: string | null;
+            /** @example ana@example.com */
+            email: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        PublicApiPatientPageDto: {
+            data: components["schemas"]["PublicApiPatientDto"][];
+            /** @description Para pedir la página siguiente; null en la última. */
+            nextCursor: string | null;
+        };
+        /** @enum {string} */
+        PublicApiPaymentStatus: "ACTIVE" | "VOIDED";
+        PublicApiPaymentDto: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description Texto con dos decimales, para no perder precisión.
+             * @example 45.00
+             */
+            amount: string;
+            /** @description Código ISO 4217. */
+            currency: string;
+            /** Format: date-time */
+            paidAt: string;
+            method: components["schemas"]["PaymentMethod"] | null;
+            paymentMethod: components["schemas"]["PublicApiRefDto"] | null;
+            /**
+             * Format: uuid
+             * @description null en una venta de productos.
+             */
+            patientId: string | null;
+            location: components["schemas"]["PublicApiRefDto"];
+            status: components["schemas"]["PublicApiPaymentStatus"];
+            /** Format: date-time */
+            voidedAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        PublicApiPaymentPageDto: {
+            data: components["schemas"]["PublicApiPaymentDto"][];
+            /** @description Para pedir la página siguiente; null en la última. */
+            nextCursor: string | null;
         };
         /**
          * @description `NAME_INITIAL`: primer nombre e inicial del primer apellido («Ana R.», por defecto). `TURN_NUMBER`: el turno del día en la sede («Turno 7»), sin ningún nombre.
@@ -60569,6 +61082,724 @@ export interface operations {
             };
             /** @description El lote no está terminado o hay pacientes con actividad */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    IntegrationsController_listKeys: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiKeyDto"][];
+                };
+            };
+        };
+    };
+    IntegrationsController_createKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateApiKeyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedApiKeyDto"];
+                };
+            };
+            /** @description Campo no válido o caducidad pasada */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `INTEGRATIONS_MFA_REQUIRED` sin verificación en dos pasos, o sin acceso a todas las sedes que pide. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sede no encontrada */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Demasiadas claves activas */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    IntegrationsController_revokeKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiKeyDto"];
+                };
+            };
+            /** @description Clave no encontrada */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    IntegrationsController_listEndpoints: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookEndpointDto"][];
+                };
+            };
+        };
+    };
+    IntegrationsController_createEndpoint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateWebhookEndpointDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedWebhookEndpointDto"];
+                };
+            };
+            /** @description `WEBHOOK_URL_NOT_ALLOWED` u otro campo no válido */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `INTEGRATIONS_MFA_REQUIRED` sin verificación en dos pasos, o sin acceso a todas las sedes que pide. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Demasiados destinos */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    IntegrationsController_removeEndpoint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Destino no encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    IntegrationsController_updateEndpoint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateWebhookEndpointDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookEndpointDto"];
+                };
+            };
+            /** @description `WEBHOOK_URL_NOT_ALLOWED` u otro campo no válido */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `INTEGRATIONS_MFA_REQUIRED` sin verificación en dos pasos, o sin acceso a todas las sedes que pide. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Destino no encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    IntegrationsController_listDeliveries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookDeliveryDto"][];
+                };
+            };
+            /** @description Destino no encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    IntegrationsController_resend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookDeliveryDto"];
+                };
+            };
+            /** @description Entrega no encontrada */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Ya está en camino o destino en pausa */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PublicApiController_locations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicApiLocationDto"][];
+                };
+            };
+            /** @description `API_KEY_INVALID` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `API_KEY_SCOPE_REQUIRED` o `LOCATION_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Demasiadas solicitudes. La cabecera Retry-After indica los segundos de espera. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PublicApiController_appointments: {
+        parameters: {
+            query?: {
+                /** @description Registros por página (50 si no se indica). */
+                limit?: number;
+                /** @description El `nextCursor` de la página anterior. */
+                cursor?: string;
+                /** @description Desde este instante, incluido. */
+                from?: string;
+                /** @description Hasta este instante, sin incluirlo. */
+                to?: string;
+                /** @description Una sede. Sin ella, todas las de la clave. */
+                locationId?: string;
+                status?: components["schemas"]["AppointmentStatus"];
+                patientId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicApiAppointmentPageDto"];
+                };
+            };
+            /** @description Parámetro no válido */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `API_KEY_INVALID` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `API_KEY_SCOPE_REQUIRED` o `LOCATION_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Demasiadas solicitudes. La cabecera Retry-After indica los segundos de espera. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PublicApiController_appointment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicApiAppointmentDto"];
+                };
+            };
+            /** @description `API_KEY_INVALID` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `API_KEY_SCOPE_REQUIRED` o `LOCATION_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No existe, se borró o es de otra sede */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Demasiadas solicitudes. La cabecera Retry-After indica los segundos de espera. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PublicApiController_availability: {
+        parameters: {
+            query: {
+                /** @description Quien atiende (`GET /public/v1/locations`). */
+                providerId: string;
+                locationId: string;
+                /** @description Primer día, en la zona horaria de la sede. */
+                from: string;
+                /** @description Último día, incluido. Como mucho 31 días. */
+                to: string;
+                durationMinutes: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicApiAvailabilityDto"];
+                };
+            };
+            /** @description Parámetro no válido */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `API_KEY_INVALID` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `API_KEY_SCOPE_REQUIRED` o `LOCATION_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sede o profesional no encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Demasiadas solicitudes. La cabecera Retry-After indica los segundos de espera. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PublicApiController_patients: {
+        parameters: {
+            query?: {
+                /** @description Registros por página (50 si no se indica). */
+                limit?: number;
+                /** @description El `nextCursor` de la página anterior. */
+                cursor?: string;
+                /** @description Solo los modificados desde este instante. */
+                updatedSince?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicApiPatientPageDto"];
+                };
+            };
+            /** @description Parámetro no válido */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `API_KEY_INVALID` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `API_KEY_SCOPE_REQUIRED` o `LOCATION_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Demasiadas solicitudes. La cabecera Retry-After indica los segundos de espera. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PublicApiController_patient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicApiPatientDto"];
+                };
+            };
+            /** @description `API_KEY_INVALID` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `API_KEY_SCOPE_REQUIRED` o `LOCATION_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No existe o no es de las sedes */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Demasiadas solicitudes. La cabecera Retry-After indica los segundos de espera. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PublicApiController_payments: {
+        parameters: {
+            query?: {
+                /** @description Registros por página (50 si no se indica). */
+                limit?: number;
+                /** @description El `nextCursor` de la página anterior. */
+                cursor?: string;
+                /** @description Desde este instante, incluido. */
+                from?: string;
+                /** @description Hasta este instante, sin incluirlo. */
+                to?: string;
+                /** @description Una sede. Sin ella, todas las de la clave. */
+                locationId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicApiPaymentPageDto"];
+                };
+            };
+            /** @description Parámetro no válido */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `API_KEY_INVALID` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `API_KEY_SCOPE_REQUIRED` o `LOCATION_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Demasiadas solicitudes. La cabecera Retry-After indica los segundos de espera. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PublicApiController_payment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicApiPaymentDto"];
+                };
+            };
+            /** @description `API_KEY_INVALID` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `API_KEY_SCOPE_REQUIRED` o `LOCATION_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No existe o es de otra sede */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Demasiadas solicitudes. La cabecera Retry-After indica los segundos de espera. */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
