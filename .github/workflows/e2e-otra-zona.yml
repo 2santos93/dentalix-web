@@ -155,6 +155,13 @@ jobs:
         run: |
           scripts/e2e-ci.sh setup
           if [[ "${BROWSERS_CACHED}" == "true" ]]; then
+            # OPS-057-bis: el runner ya trae las librerías de Chromium; lo que
+            # baja `install-deps` son fuentes, y su mirror agotó el tope tres
+            # veces en un día. Si el navegador arranca, no hace falta apt.
+            if timeout 60 node -e "require('@playwright/test').chromium.launch().then((b) => b.close()).catch(() => process.exit(1))"; then
+              echo "Chromium de la caché arranca con las librerías del runner: sin apt."
+              exit 0
+            fi
             install=(install-deps chromium)
           else
             install=(install --with-deps chromium)

@@ -107,6 +107,26 @@ describe.each([
   });
 });
 
+describe('OPS-057-bis: con el navegador en caché y arrancando, no se toca apt', () => {
+  it.each([
+    ['ci.yml', 'Instalar Chromium para las pruebas de contraste'],
+    ['e2e.yml', 'Dependencias y Chromium'],
+    ['e2e-otra-zona.yml', 'Dependencias y Chromium'],
+    ['calendar-boundaries.yml', 'Instalar Chromium'],
+  ])('%s: prueba a arrancarlo antes de install-deps', (file, name) => {
+    const wf = yaml.load(readFileSync(path.join(WORKFLOWS_DIR, file), 'utf8')) as { jobs: Record<string, Job> };
+    const install = Object.values(wf.jobs)
+      .flatMap((j) => j.steps)
+      .find((s) => s.name?.startsWith(name) && s.run?.includes('install-deps chromium'));
+    const run = install?.run ?? '';
+    const cached = run.indexOf('"${BROWSERS_CACHED}" == "true"');
+    const launch = run.indexOf("require('@playwright/test').chromium.launch()");
+    expect(cached).toBeGreaterThan(-1);
+    expect(launch).toBeGreaterThan(cached);
+    expect(run.indexOf('install=(install-deps chromium)')).toBeGreaterThan(launch);
+  });
+});
+
 describe('e2e.yml: topes y duración de los pasos con apt (OPS-057)', () => {
   const j = job('e2e.yml', 'playwright');
 
