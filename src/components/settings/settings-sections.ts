@@ -1,5 +1,6 @@
 import { canManageCommissions } from '@/lib/commissions/commissions-api';
 import { canManageWaitingRoomScreens } from '@/lib/waiting-room/waiting-room-api';
+import { canManageIntegrations } from '@/lib/integrations/integrations-api';
 import { canExportClinicData } from '@/lib/clinic-exports/clinic-exports-api';
 import type { ComponentType } from 'react';
 import {
@@ -38,6 +39,7 @@ import {
   MonitorPlay,
   NotebookPen,
   Pill,
+  Plug,
   ScanBarcode,
   ShieldCheck,
   UserCheck,
@@ -559,6 +561,14 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
         description: 'Descargar todos los datos de la clínica en un ZIP de hojas CSV.',
         icon: Archive,
         visible: canExportClinicData,
+      },
+      // DX-578: claves de la API y avisos a otros programas, solo ADMIN.
+      {
+        href: '/settings/integraciones',
+        label: 'Integraciones',
+        description: 'Conectar otros programas: claves de lectura y avisos de citas y cobros.',
+        icon: Plug,
+        visible: canManageIntegrations,
       },
       // DX-191.
       {

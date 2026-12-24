@@ -304,6 +304,20 @@
       ],
       "permissions": []
     },
+    "GET /integrations/api-keys": {
+      "kind": "roles",
+      "roles": [
+        "ADMIN"
+      ],
+      "permissions": []
+    },
+    "GET /integrations/webhooks": {
+      "kind": "roles",
+      "roles": [
+        "ADMIN"
+      ],
+      "permissions": []
+    },
     "GET /inventory/expiring": {
       "kind": "roles",
       "roles": [
@@ -1078,6 +1092,13 @@
       "permissions": []
     },
     "POST /equipment": {
+      "kind": "roles",
+      "roles": [
+        "ADMIN"
+      ],
+      "permissions": []
+    },
+    "POST /integrations/api-keys": {
       "kind": "roles",
       "roles": [
         "ADMIN"

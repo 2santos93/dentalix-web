@@ -187,6 +187,9 @@ export const AUDIT_RESOURCE_LABELS: Record<AuditResourceType, string> = {
   BANK_RECONCILIATION_MATCH: 'Emparejado con el banco',
   // DX-588: el televisor de la sala de espera (alta, edición y revocación).
   WAITING_ROOM_SCREEN: 'Pantalla de sala de espera',
+  // DX-578: la API pública de la clínica.
+  API_KEY: 'Clave de la API',
+  WEBHOOK_ENDPOINT: 'Destino de avisos',
   // DX-053: pedir y descargar la exportación de los datos de la clínica.
   CLINIC_EXPORT: 'Exportación de datos',
   // DX-201: tareas internas (alta, edición, notas, cierre y reapertura).
@@ -237,6 +240,8 @@ const ORIGIN_LABELS: Record<AuditOrigin, string> = {
   WHATSAPP: 'por WhatsApp',
   // DX-575: el paciente con el asistente de WhatsApp.
   ASSISTANT: 'con el asistente de WhatsApp',
+  // DX-578: otro programa, con una clave de la API.
+  API_KEY: 'con una clave de la API',
 };
 
 /**
