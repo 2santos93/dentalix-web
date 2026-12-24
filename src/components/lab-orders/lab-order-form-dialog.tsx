@@ -103,13 +103,13 @@ interface PlanItemOption {
   procedure: string;
 }
 
-/** Los ítems de los planes vivos del paciente, sin cargos por inasistencia. */
+/** Los ítems de los planes vivos del paciente, sin cargos por inasistencia ni cuotas de socio (DX-206). */
 async function loadPlanItems(token: string, patientId: string): Promise<PlanItemOption[]> {
   const [plans, catalog] = await Promise.all([
     listPlans(token, patientId),
     listCatalogItems(token, { kind: 'PROCEDURE' }),
   ]);
-  const live = plans.filter((p) => p.status !== 'CANCELLED' && p.status !== 'REJECTED');
+  const live = plans.filter((p) => p.status !== 'CANCELLED' && p.status !== 'REJECTED' && !p.membershipFeesOf);
   const details = await Promise.all(live.map((p) => getPlan(token, p.id)));
   const byId = new Map<string, DentalCatalogItem>(catalog.map((c) => [c.id, c]));
   return details

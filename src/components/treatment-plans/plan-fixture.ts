@@ -56,6 +56,10 @@ export const ITEM_WITHOUT_DISCOUNT = {
   // DX-217: no repite otro tratamiento.
   redoOfItemId: null,
   redoWaivedAmount: null,
+  // DX-206: sin plan de socio, ni es una de sus cuotas.
+  membershipId: null,
+  membershipName: null,
+  membershipFee: false,
 } as const;
 
 /**

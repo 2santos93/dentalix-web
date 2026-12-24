@@ -55,6 +55,7 @@ export const repricePlanCopy = {
     CANCELLATION_FEE: 'Es un cargo por inasistencia: conserva su importe.',
     NO_CURRENT_PRICE: 'No tiene precio vigente en el catálogo: conserva su precio.',
     WAIVED_REDO: 'Es un retratamiento sin cobro: sigue a 0.',
+    MEMBERSHIP_BENEFIT: 'Está incluido en el plan de la clínica del paciente: sigue a 0.',
   } satisfies Record<Exclude<RepricingSkipReason, 'NO_RATE'>, string>,
   totalsLabel: 'Totales del plan',
   totalBefore: 'Total actual',

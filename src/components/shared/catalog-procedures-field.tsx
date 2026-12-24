@@ -41,10 +41,10 @@ function procedureOptions(
   catalog: readonly DentalCatalogItem[],
   current: readonly ChosenProcedure[],
 ): ProcedureOption[] {
-  const active = new Set(catalog.map((c) => c.id));
+  const active = new Map(catalog.map((c) => [c.id, c]));
   const chosen = new Set(current.map((p) => p.catalogItemId));
   return [
-    ...current.map((p) => ({ id: p.catalogItemId, code: p.code, name: p.name, retired: !active.has(p.catalogItemId) })),
+    ...current.map((p) => ({ id: p.catalogItemId, code: p.code || (active.get(p.catalogItemId)?.code ?? ''), name: p.name, retired: !active.has(p.catalogItemId) })),
     ...catalog
       .filter((c) => !chosen.has(c.id))
       .map((c) => ({ id: c.id, code: c.code, name: c.labelEs, retired: false })),
@@ -81,7 +81,8 @@ export function CatalogProceduresField({
   /** Los guardados hoy (con su código y nombre). */
   current: readonly ChosenProcedure[];
   value: readonly string[];
-  onChange: (ids: string[]) => void;
+  /** Los elegidos y, para quien pinta algo más de cada uno, su nombre. */
+  onChange: (ids: string[], names: Record<string, string>) => void;
 }) {
   const [catalog, setCatalog] = useState<DentalCatalogItem[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -109,7 +110,8 @@ export function CatalogProceduresField({
   const chosen = new Set(value);
 
   function toggle(id: string, checked: boolean) {
-    onChange(checked ? [...value, id] : value.filter((v) => v !== id));
+    const next = checked ? [...value, id] : value.filter((v) => v !== id);
+    onChange(next, Object.fromEntries(options.filter((o) => next.includes(o.id)).map((o) => [o.id, o.name])));
   }
 
   return (
@@ -150,7 +152,7 @@ export function CatalogProceduresField({
                   <li key={o.id} className="py-1">
                     <Checkbox
                       label={o.name}
-                      description={o.retired ? `${o.code} · ${copy.retired}` : o.code}
+                      description={[o.code, o.retired ? copy.retired : ''].filter(Boolean).join(' · ')}
                       checked={chosen.has(o.id)}
                       onChange={(e) => toggle(o.id, e.target.checked)}
                     />

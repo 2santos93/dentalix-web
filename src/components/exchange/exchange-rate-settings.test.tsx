@@ -118,6 +118,8 @@ function sede(currency: string | null) {
   >[number];
 }
 
+const NO_OTHER = { count: 0, currencies: [] };
+
 beforeEach(() => {
   jest.clearAllMocks();
   mockedLocations.mockResolvedValue([sede('VES')]);
@@ -134,6 +136,15 @@ beforeEach(() => {
     { code: 'VES', name: 'Bolívar', symbol: 'Bs.' },
     { code: 'EUR', name: 'Euro', symbol: '€' },
   ]);
+  // El aviso del modal consulta el día 300 ms después de teclear: en un runner
+  // lento llega a hacerlo en cualquier prueba, y sin respuesta lanzaba.
+  mockedDay.mockResolvedValue({
+    date: '2026-10-28',
+    currency: 'VES',
+    count: 0,
+    providerRateSaved: false,
+    otherRatesMissing: NO_OTHER,
+  });
 });
 
 /** El grupo de segmentos del `DatePicker` «Fecha» del modal. */
@@ -857,7 +868,6 @@ describe('ExchangeRateSettingsView (DX-374)', () => {
 describe('Registrar una tasa de un día anterior a «manual desde» (DX-402)', () => {
   const backup = rateFormCopy.backup;
   const SINCE = fmt.civilDate('2026-10-30');
-  const NO_OTHER = { count: 0, currencies: [] };
 
   async function openForm(settings: typeof MANUAL | typeof AUTO = MANUAL) {
     mockedGet.mockResolvedValue(settings);

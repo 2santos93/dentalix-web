@@ -13,4 +13,8 @@ export const PRICE_SOURCE_LABELS: Record<PriceSource, string> = {
   PRICE_LIST: 'Lista de precios de la sede',
   AGREEMENT_PERCENT: 'Convenio',
   AGREEMENT_PRICE_LIST: 'Convenio (lista de precios)',
+  // DX-206: el plan de la clínica del paciente.
+  MEMBERSHIP_BENEFIT: 'Incluido en su plan',
+  MEMBERSHIP_PERCENT: 'Descuento de su plan',
+  MEMBERSHIP_LIST_PERCENT: 'Descuento de su plan',
 };

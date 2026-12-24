@@ -65,6 +65,7 @@ function item(overrides: Partial<InClinicItem> = {}): InClinicItem {
     waitedMinutes: 12,
     punctuality: 'ON_TIME',
     orthoBalance: { hasOverdue: false, overdueDays: null },
+    membership: null,
     medicalAlerts: {
       hasCriticalAlert: false,
       requiresPremedication: false,

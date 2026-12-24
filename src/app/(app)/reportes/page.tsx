@@ -72,6 +72,12 @@ const SatisfactionView = dynamic(
   { ssr: false, loading: () => <SectionSkeleton /> },
 );
 
+// DX-206: «Socios», igual.
+const MembershipsView = dynamic(
+  () => import('@/components/reports/memberships-view').then((m) => m.MembershipsView),
+  { ssr: false, loading: () => <SectionSkeleton /> },
+);
+
 // DX-217: «Retratamientos», igual.
 const RedosView = dynamic(
   () => import('@/components/reports/redos-view').then((m) => m.RedosView),
@@ -187,6 +193,8 @@ function ReportesRoute() {
       <UrgenciesView token={accessToken} />
     ) : tab === 'satisfaccion' ? (
       <SatisfactionView token={accessToken} />
+    ) : tab === 'socios' ? (
+      <MembershipsView token={accessToken} />
     ) : tab === 'retratamientos' ? (
       <RedosView token={accessToken} />
     ) : tab === 'sin-imputar' ? (

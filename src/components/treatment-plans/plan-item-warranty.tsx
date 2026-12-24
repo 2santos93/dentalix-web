@@ -51,7 +51,7 @@ function WarrantyOfDone({
 }) {
   const { onRegisterRedo, onViewPlan } = context;
   const elsewhere = warranty.redoPlanId !== null && warranty.redoPlanId !== item.planId ? warranty.redoPlanId : null;
-  const canRegister = onRegisterRedo && !warranty.redoItemId && !item.cancellationFeeAppointmentId;
+  const canRegister = onRegisterRedo && !warranty.redoItemId && !item.cancellationFeeAppointmentId && !item.membershipFee;
   return (
     <>
       {warranty.warrantyUntil ? (

@@ -68,6 +68,18 @@ export const PatientAcquisitionSection = dynamic(
   { ssr: false },
 );
 
+// «Convenio» de la pestaña Datos (DX-105): bajo demanda desde DX-206, por el presupuesto de la ficha.
+export const PatientAgreementSection = dynamic(
+  () => import('@/components/patients/patient-agreement-section').then((m) => m.PatientAgreementSection),
+  { ssr: false, loading: () => <SectionSkeleton /> },
+);
+
+// DX-206: «Plan de la clínica» de la pestaña Datos.
+export const PatientMembershipSection = dynamic(
+  () => import('@/components/memberships/patient-membership-section').then((m) => m.PatientMembershipSection),
+  { ssr: false, loading: () => <SectionSkeleton /> },
+);
+
 // Odontograma, periodontograma y plan de tratamiento.
 export const OdontogramTab = dynamic(
   () => import('@/components/odontogram/odontogram-tab').then((m) => m.OdontogramTab),

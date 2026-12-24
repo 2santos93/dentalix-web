@@ -63,8 +63,10 @@ export const copy = {
     stamp: Pick<SedePainters, 'dateTime'>,
     // DX-417: el presupuesto pendiente de una aceptación parcial (no tiene etiqueta de opción).
     pendingRest = false,
+    // DX-206: el plan que solo lleva las cuotas de un socio.
+    feesOf: string | null = null,
   ) =>
-    `Plan ${number} · ${stamp.dateTime(createdAt)} — ${PLAN_STATUS_LABELS[status]}${optionLabel ? ` · ${optionLabel}` : ''}${pendingRest ? ' · pendiente' : ''}`,
+    `${feesOf === null ? `Plan ${number}` : `Cuotas de ${feesOf}`} · ${stamp.dateTime(createdAt)} — ${PLAN_STATUS_LABELS[status]}${optionLabel ? ` · ${optionLabel}` : ''}${pendingRest ? ' · pendiente' : ''}`,
   // DX-417: los enlaces entre el plan aceptado en parte y su presupuesto pendiente.
   partialPendingLink: (date: string) => `Lo no aceptado está en el presupuesto pendiente del ${date}`,
   partialRestLink: (date: string) => `Resto del plan aceptado el ${date}`,
@@ -103,6 +105,10 @@ export const copy = {
   feeItemNote: 'Cargo por inasistencia o cancelación tardía: su importe y su estado no se cambian aquí.',
   feeItemNoteAdmin:
     'Cargo por inasistencia o cancelación tardía: su importe y su estado no se cambian aquí; si se generó por error, anúlalo con motivo.',
+  // DX-206: la cuota de un plan de la clínica.
+  membershipFeeNote: 'Cuota del plan de la clínica: se gestiona en los datos del paciente.',
+  membershipFeesNotice: (name: string) =>
+    `Aquí solo se cobran las cuotas de «${name}». Para presupuestar un tratamiento, crea otro plan.`,
   // DX-343: cada «Anular cargo» se distingue por el ítem y su importe y, si
   // hay varios cargos en el plan, por la referencia visible «Cargo n de N».
   feeReference: (n: number, total: number) => `Cargo ${n} de ${total}`,

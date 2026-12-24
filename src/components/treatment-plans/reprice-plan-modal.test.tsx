@@ -83,6 +83,7 @@ const price = (total: number) => ({
   priceSource: 'CATALOG' as const,
   agreementId: null,
   agreementName: null,
+  membershipId: null,
 });
 
 function line(itemId: string, catalogItemId: string, tooth: string, before: number, after: number): RepricingLine {

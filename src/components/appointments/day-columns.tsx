@@ -1,5 +1,7 @@
 'use client';
 import { OverdueChip } from '@/components/collections/overdue-chip';
+import { MembershipChip } from '@/components/memberships/membership-chip';
+import { membershipChipText } from '@/lib/memberships/membership-flag';
 import { OrthoOverdueChip } from '@/components/ortho/ortho-overdue-chip';
 import { orthoOverdueChipText } from '@/lib/ortho/ortho-overdue';
 import { AttendanceBadge } from '@/components/appointments/attendance-badge';
@@ -755,6 +757,7 @@ export function DayColumns({
                             STATUS_LABELS[a.status],
                             overdueChipText(a.balance, fmt),
                             orthoOverdueChipText(a.orthoBalance),
+                            membershipChipText(a.membership),
                             attendanceBadgeText(a.attendance),
                             copy.detailFor(byChair ? providerName(a.providerId) : p.label),
                             coverageChipText(a.coverage),
@@ -830,6 +833,7 @@ export function DayColumns({
                           )}{' '}
                           <OverdueChip balance={a.balance} compact fmt={fmt} />{' '}
                           <OrthoOverdueChip flag={a.orthoBalance} compact />{' '}
+                          <MembershipChip flag={a.membership} compact />{' '}
                           {/* DX-279: inasistencias y cancelaciones tardías (12 meses). */}
                           <AttendanceBadge counts={a.attendance} compact />
                         </button>

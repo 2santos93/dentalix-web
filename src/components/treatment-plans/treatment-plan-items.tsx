@@ -142,8 +142,55 @@ export function PlanItemsSection({
   const [redo, setRedo] = useState<{ item: TreatmentPlanItem; key: number; open: boolean } | null>(null);
   const redoWarranty = redo ? warranties?.items.find((w) => w.itemId === redo.item.id) : undefined;
   // Un cargo o un retratamiento sin cobro no admiten descuento: «Seleccionar todos» no los marca.
-  const selectableItems = (planDetail.items ?? []).filter((i) => !i.cancellationFeeAppointmentId && !isWaivedRedo(i));
+  const selectableItems = (planDetail.items ?? []).filter((i) => !i.cancellationFeeAppointmentId && !i.membershipFee && !isWaivedRedo(i));
   const allSelected = selectedItemIds.size === selectableItems.length;
+  const renderItems: React.ComponentProps<typeof PlanVisitsBoard>['renderItems'] = (visitItems, { visit, ordered }) => (
+    <ItemsTable
+      items={visitItems}
+      visit={visit}
+      catalogById={catalogById}
+      currency={planDetail.currency}
+      feeStale={feeStale}
+      feeRefs={feeReferences(ordered)}
+      updatingItemId={updatingItemId}
+      focusedTooth={focusedToothOnPlan}
+      odontogramHref={odontogramHref}
+      implantHref={implantHref}
+      labOrderHref={labOrderHref}
+      onStatusChange={onItemStatusChange}
+      onRemove={onRemoveItem}
+      canLeaveDone={(item) => role === 'ADMIN' || item.performedById === sessionUserId}
+      onCorrectAttribution={onCorrectAttribution}
+      onVoidFee={onVoidFee}
+      itemBalances={itemBalances}
+      fmt={sedeFmt}
+      stamp={stamp}
+      warranty={{
+        warranties,
+        onRegisterRedo: canWriteClinicalHistory(role)
+          ? (item) => setRedo((prev) => ({ item, key: (prev?.key ?? 0) + 1, open: true }))
+          : undefined,
+        onViewPlan,
+      }}
+      locked={signed}
+      closed={closed}
+      markDoneOnly={planDetail?.status === 'COMPLETED'}
+      selection={
+        discountable
+          ? {
+              selectedIds: selectedItemIds,
+              onToggle: (itemId, checked) =>
+                setSelectedItemIds((prev) => {
+                  const next = new Set(prev);
+                  if (checked) next.add(itemId);
+                  else next.delete(itemId);
+                  return next;
+                }),
+            }
+          : undefined
+      }
+    />
+  );
   return (
     <div className="flex flex-col gap-4 border-t border-border-subtle pt-6">
       {/* El diente que trajo al usuario desde el odontograma, dicho
@@ -185,7 +232,7 @@ export function PlanItemsSection({
           </div>
         ) : null}
       </div>
-      {planDetail.status === 'ACCEPTED' && !signed ? (
+      {planDetail.status === 'ACCEPTED' && !signed && !planDetail.membershipFeesOf ? (
         <p role="status" className="text-sm text-muted">
           {copy.acceptedDiscountNotice}
         </p>
@@ -216,63 +263,22 @@ export function PlanItemsSection({
               {copy.feeRefreshing}
             </p>
           ) : null}
-          <PlanVisitsBoard
-            key={planDetail.id}
-            token={token}
-            plan={planDetail}
-            role={role}
-            onChanged={onPlanChanged}
-            primaryScheduling={primary === 'scheduleVisit'}
-            onSchedulableChange={onSchedulableChange}
-            procedureOf={(item) => procedureName(item, catalogById)}
-            renderItems={(visitItems, { visit, ordered }) => (
-              <ItemsTable
-                items={visitItems}
-                visit={visit}
-                catalogById={catalogById}
-                currency={planDetail.currency}
-                feeStale={feeStale}
-                feeRefs={feeReferences(ordered)}
-                updatingItemId={updatingItemId}
-                focusedTooth={focusedToothOnPlan}
-                odontogramHref={odontogramHref}
-                implantHref={implantHref}
-                labOrderHref={labOrderHref}
-                onStatusChange={onItemStatusChange}
-                onRemove={onRemoveItem}
-                canLeaveDone={(item) => role === 'ADMIN' || item.performedById === sessionUserId}
-                onCorrectAttribution={onCorrectAttribution}
-                onVoidFee={onVoidFee}
-                itemBalances={itemBalances}
-                fmt={sedeFmt}
-                stamp={stamp}
-                warranty={{
-                  warranties,
-                  onRegisterRedo: canWriteClinicalHistory(role)
-                    ? (item) => setRedo((prev) => ({ item, key: (prev?.key ?? 0) + 1, open: true }))
-                    : undefined,
-                  onViewPlan,
-                }}
-                locked={signed}
-                closed={closed}
-                markDoneOnly={planDetail?.status === 'COMPLETED'}
-                selection={
-                  discountable
-                    ? {
-                        selectedIds: selectedItemIds,
-                        onToggle: (itemId, checked) =>
-                          setSelectedItemIds((prev) => {
-                            const next = new Set(prev);
-                            if (checked) next.add(itemId);
-                            else next.delete(itemId);
-                            return next;
-                          }),
-                      }
-                    : undefined
-                }
-              />
-            )}
-          />
+          {/* DX-206: las cuotas de socio no se reparten en visitas. */}
+          {planDetail.membershipFeesOf ? (
+            renderItems(planDetail.items ?? [], { visit: null, ordered: planDetail.items ?? [] })
+          ) : (
+            <PlanVisitsBoard
+              key={planDetail.id}
+              token={token}
+              plan={planDetail}
+              role={role}
+              onChanged={onPlanChanged}
+              primaryScheduling={primary === 'scheduleVisit'}
+              onSchedulableChange={onSchedulableChange}
+              procedureOf={(item) => procedureName(item, catalogById)}
+              renderItems={renderItems}
+            />
+          )}
         </>
       )}
 

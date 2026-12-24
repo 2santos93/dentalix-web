@@ -79,6 +79,8 @@ export const REPORT_TABS = [
   { key: 'enlaces-paciente', label: 'Enlaces del paciente', roles: ['ADMIN'] },
   // DX-171: NPS, respuesta y comentarios de la encuesta tras la visita; solo ADMIN (SATISFACTION_REPORT_ROLES).
   { key: 'satisfaccion', label: 'Satisfacción', roles: ['ADMIN'] },
+  // DX-206: socios de los planes de la clínica, altas, bajas e ingreso al mes; solo ADMIN (MEMBERSHIP_REPORT_ROLES).
+  { key: 'socios', label: 'Socios', roles: ['ADMIN'] },
 ] as const satisfies readonly {
   key: string;
   label: string;

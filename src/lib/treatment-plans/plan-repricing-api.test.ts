@@ -23,6 +23,7 @@ const price = (total: number) => ({
   priceSource: 'CATALOG' as const,
   agreementId: null,
   agreementName: null,
+  membershipId: null,
 });
 
 function preview(overrides: Partial<RepricingPreview> = {}): RepricingPreview {

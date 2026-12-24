@@ -159,6 +159,7 @@ const REPORT_TABS_CONTRACT: Record<string, Contract> = {
   'enlaces-paciente': g('GET /reports/patient-links'),
   // DX-171: solo ADMIN (SATISFACTION_REPORT_ROLES).
   satisfaccion: g('GET /reports/satisfaction'),
+  socios: g('GET /reports/memberships'),
 };
 
 // --- Pestañas de la Caja que dependen del rol (caja/page.tsx) --------------
@@ -236,6 +237,7 @@ const SETTINGS_CONTRACT: Record<string, Contract> = {
   // pantalla de Ajustes edita y desactiva: PATCH, solo ADMIN.
   '/settings/pagadores': w('PATCH /payers/:id', 'GET /payers'),
   '/settings/convenios': w('POST /agreements', 'GET /agreements'),
+  '/settings/planes-de-la-clinica': w('POST /membership-plans', 'GET /membership-plans'),
   '/settings/listas-de-precios': w('POST /price-lists', 'GET /price-lists'),
   '/settings/presupuestos': g('GET /treatment-plan-settings'),
   '/settings/historia-clinica': w('PUT /medical-history/settings', 'GET /medical-history/settings'),

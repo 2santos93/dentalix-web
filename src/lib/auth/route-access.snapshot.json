@@ -420,6 +420,14 @@
       ],
       "permissions": []
     },
+    "GET /membership-plans": {
+      "kind": "roles",
+      "roles": [
+        "ADMIN",
+        "RECEPTION"
+      ],
+      "permissions": []
+    },
     "GET /message-templates": {
       "kind": "roles",
       "roles": [
@@ -727,6 +735,13 @@
       "permissions": [
         "FINANCIAL_REPORTS_VIEW"
       ]
+    },
+    "GET /reports/memberships": {
+      "kind": "roles",
+      "roles": [
+        "ADMIN"
+      ],
+      "permissions": []
     },
     "GET /reports/no-shows": {
       "kind": "roles",
@@ -1099,6 +1114,13 @@
       "permissions": []
     },
     "POST /integrations/api-keys": {
+      "kind": "roles",
+      "roles": [
+        "ADMIN"
+      ],
+      "permissions": []
+    },
+    "POST /membership-plans": {
       "kind": "roles",
       "roles": [
         "ADMIN"

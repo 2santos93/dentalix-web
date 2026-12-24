@@ -12,6 +12,8 @@ const quote = (price: number): PriceQuote => ({
   source: 'CATALOG',
   agreementId: null,
   agreementName: null,
+  membershipId: null,
+  membershipName: null,
   allowDiscount: true,
   currency: 'USD',
   referenceCurrency: 'VES',

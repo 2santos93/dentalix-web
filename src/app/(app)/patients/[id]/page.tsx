@@ -34,7 +34,7 @@ import { canManageRecall, canSetRecall } from '@/lib/recall/presentation';
 import { PatientResponsiblePartiesSection } from '@/components/patients/patient-responsible-parties-section';
 import { MajorityReviewBanner } from '@/components/patients/majority-review-banner';
 import { canReviewMajority } from '@/lib/patients/majority-review-api';
-import { PatientAgreementSection } from '@/components/patients/patient-agreement-section';
+import { usePatientMemberships } from '@/lib/memberships/use-patient-memberships';
 import { PatientCoverageSection } from '@/components/patients/patient-coverage-section';
 import { canEditCommunication, withCommunication } from '@/lib/patients/communication-api';
 import { SectionError } from '@/components/errors/section-error';
@@ -51,6 +51,8 @@ import { canSeeAnamnesisInbox } from '@/lib/anamnesis/anamnesis-api';
 // DX-117 (FE-021): todo lo que no es la pestaña «Datos» llega en su propio
 // trozo de JS al abrir su pestaña (ver `patient-lazy-tabs`).
 import {
+  PatientAgreementSection,
+  PatientMembershipSection,
   AccountStatementView,
   AnamnesisSendDialog,
   AuditLogView,
@@ -171,15 +173,20 @@ function PatientDetailView() {
   // DX-151: la cola de «Documentos» tiene archivos sin subir (o subiendo): su
   // panel sigue montado (oculto) al cambiar de pestaña para no perderlos.
   const [documentsPending, setDocumentsPending] = useState(false);
+  // DX-206: el plan de la clínica, para la marca de la cabecera y su bloque.
+  const memberships = usePatientMemberships(accessToken, patientId);
+  const { reload: reloadMemberships } = memberships;
   const onMoneyChanged = useCallback(() => {
     setMoneyVersion((v) => v + 1);
+    // DX-206: pagar una cuota lo pone al día.
+    reloadMemberships();
     if (!accessToken) return;
     getPatient(accessToken, patientId)
       .then((fresh) => setPatient((prev) => (prev ? { ...prev, balance: fresh.balance } : prev)))
       .catch(() => {
         /* la cabecera conserva la marca leída; se corrige al recargar */
       });
-  }, [accessToken, patientId]);
+  }, [accessToken, patientId, reloadMemberships]);
   // DX-153: guardar o quitar una cobertura cambia el resumen de la cabecera
   // («Cobertura vencida»): se relee y se copia solo `coverage`, como el saldo.
   const onCoverageChanged = useCallback(() => {
@@ -449,6 +456,7 @@ function PatientDetailView() {
         attendance={attendance.data}
         attendanceFailed={attendance.failed}
         onRetryAttendance={attendance.reload}
+        membership={memberships.flag}
         fmt={sedeFormat}
         today={stamp.today()}
       />
@@ -627,6 +635,17 @@ function PatientDetailView() {
               patientId={patientId}
               onChanged={onAgreementChanged}
               role={getTokenRole(accessToken)}
+            />
+            {/* DX-206: plan de la clínica (socio): alta, baja, cuotas y lo que
+                le queda incluido. */}
+            <PatientMembershipSection
+              key={`membership-${patientId}`}
+              token={accessToken}
+              patientId={patientId}
+              role={role}
+              memberships={memberships}
+              onMoneyChanged={onMoneyChanged}
+              accountHref={access['account-statement'] ? `${pathname}?tab=account-statement` : null}
             />
             {/* DX-039: retención (lo ven todos); los controles de ADMIN
                 están en el menú «⋯» de la cabecera. */}

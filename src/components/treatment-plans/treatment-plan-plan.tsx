@@ -101,6 +101,7 @@ export function PlanSelectorSection({
                   plan.optionLabel,
                   stamp,
                   isPendingRest(plan),
+                  plan.membershipFeesOf ?? null,
                 )}
               </option>
             ))}
@@ -174,7 +175,7 @@ export function PlanDetailHeader({
           </p>
         ))}
       </div>
-      {planDetail && (
+      {planDetail && !planDetail.membershipFeesOf && (
         <FormField
           htmlFor="tp-plan-status"
           label={copy.planStatusLabel}

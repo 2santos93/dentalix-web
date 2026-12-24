@@ -6,10 +6,17 @@ const copy = {
     amount === null ? 'precio de lista oculto: moneda del catálogo desconocida' : `precio de lista ${amount}`,
   agreementItem: (name: string) => `Convenio ${name}`,
   priceListItem: 'Lista de precios de la sede',
+  // DX-206: «Membresía» y el nombre del plan de la clínica.
+  membershipItem: (name: string) => `Membresía ${name}`,
+  membershipIncluded: (name: string) => `Membresía ${name} · incluido`,
 };
 
 function isAgreementSource(source: string | null | undefined): boolean {
   return Boolean(source && source.startsWith('AGREEMENT_'));
+}
+
+function isMembershipSource(source: string | null | undefined): boolean {
+  return Boolean(source && source.startsWith('MEMBERSHIP_'));
 }
 
 /**
@@ -28,6 +35,7 @@ export function priceSourceText(
   quote: {
     source: PriceSource;
     agreementName: string | null;
+    membershipName?: string | null;
     basePrice: number | null;
     price: number | null;
   },
@@ -35,6 +43,7 @@ export function priceSourceText(
 ): string {
   const parts: string[] = [PRICE_SOURCE_LABELS[quote.source]];
   if (isAgreementSource(quote.source) && quote.agreementName) parts.push(quote.agreementName);
+  if (isMembershipSource(quote.source) && quote.membershipName) parts.push(quote.membershipName);
   if (quote.basePrice !== null && quote.basePrice !== quote.price) {
     parts.push(copy.listPrice(listPrice(quote.basePrice)));
   }
@@ -50,6 +59,7 @@ export function itemPriceOriginText(
   item: {
     priceSource: string | null;
     agreementName: string | null;
+    membershipName?: string | null;
     basePrice: number | null;
     catalogPrice: number | null;
   },
@@ -58,6 +68,11 @@ export function itemPriceOriginText(
   const list = item.basePrice !== null ? copy.listPrice(listPrice(item.basePrice)) : null;
   if (isAgreementSource(item.priceSource)) {
     const head = copy.agreementItem(item.agreementName ?? '').trim();
+    return list ? `${head} · ${list}` : head;
+  }
+  if (isMembershipSource(item.priceSource)) {
+    const name = item.membershipName ?? '';
+    const head = item.priceSource === 'MEMBERSHIP_BENEFIT' ? copy.membershipIncluded(name) : copy.membershipItem(name);
     return list ? `${head} · ${list}` : head;
   }
   if (item.priceSource === 'PRICE_LIST' && list && item.basePrice !== item.catalogPrice) {
